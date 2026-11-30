@@ -4272,3 +4272,9 @@ service cloud.firestore {
      - `api/test2-subsidies.js`에서 `뉴 T끼리 맞춤형`(4~5만원대)이 요금 검사 없이 `SK 기본구간`으로 분류되어 `A18`/`A16`/`ZEM포켓몬`/`스타일폴더`의 `기본구간` 공시가 `S_33`보다 높게 나오던 버그 수정 (`fee < 33000` 엄격 제한 + `ZEM플랜 베스트 26,000원` `기본구간` 이동 + `ZEM플랜 퍼팩트 36,000원` `S_33` 이동).
      - `parseDantongHtml()`에서 동일 구간 내 최고액(`mnpMan > curTier.mnp`)을 뽑아 `L_69`가 `79요금제`, `M_50`이 `64요금제`, `R_43`이 `55요금제`로 부풀려지던 문제를 **`TARGET_TIER_FEE_WON` 기준 대표 요금제 우선 + 최신 공시일(`effDate`) 우선 + 일반 표준 요금제 우선**으로 재정비하고, `test2-subsidies-data.json` 전체 재크롤링(`TEST2_CATALOG_VERSION = '20261130v1'`, SK 119 · KT 97 · LG 143기종, SK/KT 역전 `0건`) 완료.
    - **원인 3 (`특별점 마스콜 미가입 차감 -1만` 오추출)**: `buildRebatePromptForSlot`의 `includedDeductions` 예시 문구(`마이스마트콜/부가 포함 조건`, `특별점`)를 제거하고, 실제 차감 금액(`-N만`)이 명시되지 않은 일반 부가 문구로 가짜 차감 항목을 생성하지 않도록 엄격 규칙 추가.
+8. **AI 자동단가입력 30분 무한 대기 해결: 타임아웃 안전장치 · 고속 정상 모델 우선순위 재편 · 분석 중단 버튼 추가 (`2026-11-30` 반영)**:
+   - **원인**: 기존 `executeGeminiGenerateContent()`에 `fetch` 타임아웃(`AbortController`)이 전혀 없었고, 우선순위 최상단이던 `gemini-3.5-flash`가 타임아웃·무응답 지연되는 데다 `gemini-2.5-flash-image`(쿼터 0), `gemini-flash-latest`(503/지연), `gemini-2.5-flash/lite`(404 종료) 실패 후 49종 모델 × `v1beta`/`v1` (~98회)을 순차 대기하며 수십 분간 멈추는 현상 발생.
+   - **해결**:
+     - `fetchWithTimeoutAndSignal()` 신설(`ListModels` 6초, 모델 호출당 45초 하드 타임아웃), 실제 응답 검증된 고속 모델(`gemini-3-flash-preview`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.1-flash-lite-preview`, `gemini-flash-lite-latest`) 우선 배치 및 1회 최대 6개 `v1beta` 후보 제한 + 최근 성공 모델 10분 캐싱(`_lastHealthyGeminiModel`).
+     - `#rebateAutoStepLoading`에 `[분석 중단하고 돌아가기]` 버튼(`cancelRebateAutoAnalysis`) 및 모델 시도 상태 실시간 표기 추가, `extractJsonFromGeminiResponse()` JSON 블록 fallback 파싱 보강.
+     - Edge CDP 점검(`aiTimeoutCheck` 포함 전 항목 `true`, JS 에러 `0건`) 통과.
