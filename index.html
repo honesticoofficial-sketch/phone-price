@@ -953,7 +953,7 @@
         </div>
 
         <div id="dailyMainSplitContainer" class="grid grid-cols-1 gap-4 items-start">
-          <div class="space-y-3 min-w-0">
+          <div id="dailyLeftTableCol" class="flex flex-col space-y-3 min-w-0 h-full">
             <!-- 테스트매장2 전용: 저가·유심 상단 유심개통 별도 표 -->
             <div id="test2UsimTopSection" class="hidden border border-indigo-200 rounded-xl bg-gradient-to-b from-indigo-50/50 to-white overflow-hidden shadow-2xs">
               <div class="px-3.5 py-2.5 border-b border-indigo-100 bg-indigo-50/70 flex flex-wrap items-center justify-between gap-2">
@@ -988,7 +988,7 @@
               </div>
             </div>
 
-            <div class="overflow-x-auto border border-slate-200 rounded-xl min-w-0">
+            <div id="dailyTableOuterBox" class="overflow-x-auto border border-slate-200 rounded-xl min-w-0 flex-1 bg-white">
               <table id="dailyTable" class="w-full text-xs text-left border-collapse" style="table-layout: fixed; min-width: 680px;">
                 <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 select-none">
                   <tr>
@@ -1056,22 +1056,22 @@
             </div>
           </div>
 
-          <!-- 테스트매장2 전용: 단가표 포함 · 미포함 정책 정리 사이드 패널 -->
-          <aside id="dailyUnlistedPolicyPanel" class="hidden border border-slate-200 rounded-xl bg-slate-50/70 p-4 space-y-3 min-w-0">
-            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-              <div class="flex items-center gap-2">
+          <!-- 테스트매장2 전용: 단가표 별도 정책 정리 사이드 패널 -->
+          <aside id="dailyUnlistedPolicyPanel" class="hidden border border-slate-200 rounded-xl bg-slate-50/70 p-4 space-y-3 min-w-0 h-full flex-col">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5 shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
                 <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
                 </span>
-                <div>
-                  <h3 class="text-xs font-extrabold text-slate-900">단가표 포함 · 미포함 정책 정리</h3>
+                <div class="min-w-0">
+                  <h3 class="text-xs font-extrabold text-slate-900">단가표 별도 정책 정리</h3>
                   <p id="dailyUnlistedPolicySubtitle" class="text-[11px] text-slate-500">AI 자동단가입력 후 대분류로 정리됩니다.</p>
                 </div>
               </div>
-              <button type="button" onclick="clearTest2PolicyNotesForCarrier()" class="text-[11px] font-bold text-slate-400 hover:text-rose-600 transition cursor-pointer" title="현재 통신사 정책 메모 비우기">비우기</button>
+              <button type="button" onclick="clearTest2PolicyNotesForCarrier()" class="text-[11px] font-bold text-slate-400 hover:text-rose-600 transition cursor-pointer shrink-0 whitespace-nowrap" title="현재 통신사 정책 메모 비우기">비우기</button>
             </div>
-            <div id="dailyUnlistedPolicyChangeNotice" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/90 px-3 py-2 text-[11px] font-bold text-indigo-950 flex items-center justify-between gap-2"></div>
-            <div id="dailyUnlistedPolicyBody" class="space-y-2.5 text-xs">
+            <div id="dailyUnlistedPolicyChangeNotice" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/90 px-3 py-2 text-[11px] font-bold text-indigo-950 flex items-center justify-between gap-2 shrink-0"></div>
+            <div id="dailyUnlistedPolicyBody" class="space-y-2.5 text-xs flex-1">
               <div class="text-center py-6 text-slate-400 text-[11px] leading-relaxed">
                 상단 <strong class="text-indigo-600">AI 자동단가입력</strong> 버튼으로 이미지와 구두정책을 넣으면, 조건별 대분류가 여기에 깔끔하게 정리됩니다.
               </div>
@@ -7223,6 +7223,7 @@ service cloud.firestore {
       }
       if (policyPanel) {
         policyPanel.classList.toggle('hidden', !enabled);
+        policyPanel.classList.toggle('flex', enabled);
       }
       if (!enabled && appliedBanner) {
         appliedBanner.classList.add('hidden');
@@ -7230,7 +7231,7 @@ service cloud.firestore {
       }
       if (splitWrap) {
         splitWrap.className = enabled
-          ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] gap-4 items-start'
+          ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] gap-4 items-stretch'
           : 'grid grid-cols-1 gap-4 items-start';
       }
       if (enabled && typeof renderTest2BonusSummary === 'function') {
@@ -7484,8 +7485,10 @@ service cloud.firestore {
         const chgCands = (isTest2 && typeof getTest2ChannelAgencyCandidates === 'function')
           ? getTest2ChannelAgencyCandidates(activeInputCarrier, d.id, rowRateType, 'chg', curLocChg, explicitTierId)
           : [];
-        const dispAgMnp = curAgMnp || (mnpCands.length > 0 && mnpCands[0].agencyName && mnpCands[0].agencyName !== '기본' ? mnpCands[0].agencyName : '');
-        const dispAgChg = curAgChg || (chgCands.length > 0 && chgCands[0].agencyName && chgCands[0].agencyName !== '기본' ? chgCands[0].agencyName : '');
+        const rawAgMnp = curAgMnp || (mnpCands.length > 0 ? mnpCands[0].agencyName : '');
+        const rawAgChg = curAgChg || (chgCands.length > 0 ? chgCands[0].agencyName : '');
+        const dispAgMnp = isTest2 ? formatTest2AgencyLabel(activeInputCarrier, rawAgMnp, curLocMnp) : curLocMnp;
+        const dispAgChg = isTest2 ? formatTest2AgencyLabel(activeInputCarrier, rawAgChg, curLocChg) : curLocChg;
         const altLabel = isSunyakView ? '공시' : '선약';
         const hasAltMnp = isTest2 && altObj && altObj.mnp !== undefined && altObj.mnp !== '' && altObj.mnp !== 0 && altObj.mnp !== '0';
         const hasAltChg = isTest2 && altObj && altObj.chg !== undefined && altObj.chg !== '' && altObj.chg !== 0 && altObj.chg !== '0';
@@ -7496,10 +7499,10 @@ service cloud.firestore {
         const mnpDeltaHtml = (isTest2 && typeof getRebateChangeBadgeHtml === 'function') ? getRebateChangeBadgeHtml(mnpCellId) : '';
         const chgDeltaHtml = (isTest2 && typeof getRebateChangeBadgeHtml === 'function') ? getRebateChangeBadgeHtml(chgCellId) : '';
         const altMnpHint = isTest2
-          ? `<div data-alt-hint="${d.id}_${activeInputCarrier}_mnp" class="mt-0.5 text-[10px] font-bold text-slate-400 inline-block ${hasAltMnp ? '' : 'hidden'}">${hasAltMnp ? `${altLabel} ${altObj.mnp}` : ''}</div>`
+          ? `<div data-alt-hint="${d.id}_${activeInputCarrier}_mnp" class="mt-0.5 text-[10px] font-bold text-slate-400 block text-center ${hasAltMnp ? '' : 'hidden'}">${hasAltMnp ? `${altLabel} ${altObj.mnp}` : ''}</div>`
           : '';
         const altChgHint = isTest2
-          ? `<div data-alt-hint="${d.id}_${activeInputCarrier}_chg" class="mt-0.5 text-[10px] font-bold text-slate-400 inline-block ${hasAltChg ? '' : 'hidden'}">${hasAltChg ? `${altLabel} ${altObj.chg}` : ''}</div>`
+          ? `<div data-alt-hint="${d.id}_${activeInputCarrier}_chg" class="mt-0.5 text-[10px] font-bold text-slate-400 block text-center ${hasAltChg ? '' : 'hidden'}">${hasAltChg ? `${altLabel} ${altObj.chg}` : ''}</div>`
           : '';
         const inputBorderCls = isSunyakView
           ? (isDeviceSunyakGongsi ? 'border-indigo-300 text-indigo-900 focus:ring-indigo-500' : 'border-amber-300 text-amber-900 focus:ring-amber-500')
@@ -7645,8 +7648,8 @@ service cloud.firestore {
                       data-cell-id="${isSunyakView ? 'locSunyak' : 'loc'}_${d.id}_${activeInputCarrier}_mnp"
                       onclick="openTest2ChannelPicker('${d.id}', '${rowRateType}', 'mnp')"
                       class="w-full max-w-[104px] inline-flex items-center justify-between gap-1 px-2 py-1 bg-white hover:bg-indigo-50/70 border border-slate-300 hover:border-indigo-400 rounded-lg text-xs font-bold text-slate-800 shadow-2xs transition cursor-pointer"
-                      title="클릭하여 단가처 및 세부 대리점별 단가 미리보기 선택">
-                <span class="truncate">${escapeHtml(curLocMnp)}${dispAgMnp ? `<span class="text-indigo-600 font-black ml-0.5">·${escapeHtml(dispAgMnp)}</span>` : ''}</span>
+                      title="클릭하여 단가처 및 대리점별 단가 비교 선택">
+                <span class="truncate flex-1 text-center">${escapeHtml(dispAgMnp)}</span>
                 <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
               </button>
               ${typeof getTest2ChannelCompareHintHtml === 'function' ? getTest2ChannelCompareHintHtml(activeInputCarrier, d.id, rowRateType, 'mnp', curLocMnp, curAgMnp) : ''}
@@ -7680,8 +7683,8 @@ service cloud.firestore {
                       data-cell-id="${isSunyakView ? 'locSunyak' : 'loc'}_${d.id}_${activeInputCarrier}_chg"
                       onclick="openTest2ChannelPicker('${d.id}', '${rowRateType}', 'chg')"
                       class="w-full max-w-[104px] inline-flex items-center justify-between gap-1 px-2 py-1 bg-white hover:bg-indigo-50/70 border border-slate-300 hover:border-indigo-400 rounded-lg text-xs font-bold text-slate-800 shadow-2xs transition cursor-pointer"
-                      title="클릭하여 단가처 및 세부 대리점별 단가 미리보기 선택">
-                <span class="truncate">${escapeHtml(curLocChg)}${dispAgChg ? `<span class="text-indigo-600 font-black ml-0.5">·${escapeHtml(dispAgChg)}</span>` : ''}</span>
+                      title="클릭하여 단가처 및 대리점별 단가 비교 선택">
+                <span class="truncate flex-1 text-center">${escapeHtml(dispAgChg)}</span>
                 <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
               </button>
               ${typeof getTest2ChannelCompareHintHtml === 'function' ? getTest2ChannelCompareHintHtml(activeInputCarrier, d.id, rowRateType, 'chg', curLocChg, curAgChg) : ''}
@@ -22003,6 +22006,19 @@ JSON 응답 스키마:
       return out.sort((a, b) => b.total - a.total);
     }
 
+    function formatTest2AgencyLabel(carrier, agencyName, channel = '도매') {
+      const cPrefix = String(carrier || '').trim().toUpperCase();
+      const raw = String(agencyName || '').trim();
+      if (!raw || raw === '기본') {
+        const ch = String(channel || '도매').trim();
+        return cPrefix ? `${cPrefix}-${ch}` : ch;
+      }
+      if (!cPrefix) return raw;
+      const prefixRe = new RegExp(`^(?:${cPrefix}|SKT|LGU\\+?|LG|KT|SK)[-_\\s]+`, 'i');
+      const stripped = raw.replace(prefixRe, '').trim();
+      return `${cPrefix}-${stripped || raw}`;
+    }
+
     function getTest2ChannelCompareHintInnerHtml(carrier, deviceId, contractType, moveType, activeChannel, activeAgency = '') {
       const noteObj = test2PolicyNotes && test2PolicyNotes[carrier];
       if (!noteObj) return '';
@@ -22020,7 +22036,8 @@ JSON 응답 스키마:
           const selAg = activeAgency || cands[0].agencyName;
           const agHtml = cands.slice(0, 3).map(c => {
             const isCurAg = c.agencyName === selAg;
-            return `<span class="${isCurAg ? 'text-indigo-700 font-black' : 'text-slate-500 font-semibold'}">${escapeHtml(c.agencyName)} ${c.total}</span>`;
+            const agDisp = formatTest2AgencyLabel(carrier, c.agencyName, sec.channel);
+            return `<span class="${isCurAg ? 'text-indigo-700 font-black' : 'text-slate-500 font-semibold'}">${escapeHtml(agDisp)} ${c.total}</span>`;
           }).join('<span class="text-slate-300 mx-0.5">·</span>');
           const moreTag = cands.length > 3 ? `<span class="text-slate-400 ml-0.5">+${cands.length - 3}</span>` : '';
           items.push(`${agHtml}${moreTag}`);
@@ -22055,7 +22072,7 @@ JSON 응답 스키마:
       const isSunyak = contractType === 'sunyak';
       const locMap = isSunyak ? d.locSunyak : d.loc;
       const curCh = (locMap && locMap[activeInputCarrier] && locMap[activeInputCarrier][moveType]) || '도매';
-      test2PickerState = { deviceId, contractType, moveType, channel: curCh };
+      test2PickerState = { deviceId, contractType, moveType, channel: curCh, step: 1 };
       const modal = document.getElementById('test2ChannelPickerModal');
       if (modal) modal.classList.remove('hidden');
       renderTest2ChannelPickerModal();
@@ -22068,6 +22085,12 @@ JSON 응답 스키마:
 
     function selectTest2PickerChannelTab(channel) {
       test2PickerState.channel = channel;
+      test2PickerState.step = 2;
+      renderTest2ChannelPickerModal();
+    }
+
+    function backToTest2PickerStep1() {
+      test2PickerState.step = 1;
       renderTest2ChannelPickerModal();
     }
 
@@ -22077,38 +22100,69 @@ JSON 응답 스키마:
       const subEl = document.getElementById('test2PickerSub');
       if (!body) return;
 
-      const { deviceId, contractType, moveType, channel } = test2PickerState;
+      const { deviceId, contractType, moveType, channel, step } = test2PickerState;
       const d = findDailyDeviceById(deviceId);
       if (!d) return;
       const carrier = activeInputCarrier;
       const isSunyak = contractType === 'sunyak';
       const curLoc = (isSunyak ? d.locSunyak?.[carrier]?.[moveType] : d.loc?.[carrier]?.[moveType]) || '도매';
       const curAg = (isSunyak ? d.agencySunyak?.[carrier]?.[moveType] : d.agency?.[carrier]?.[moveType]) || '';
+      const curAgLabel = formatTest2AgencyLabel(carrier, curAg, curLoc);
 
       if (titleEl) titleEl.innerText = `${d.name} · 단가처 및 대리점 선택`;
-      if (subEl) subEl.innerText = `${carrier} · ${isSunyak ? '선약' : '공시'} · ${moveType === 'mnp' ? '번호이동' : '기기변경'} | 현재: ${curLoc}${curAg && curAg !== '기본' ? ' (' + curAg + ')' : ''}`;
+      if (subEl) subEl.innerText = `${carrier} · ${isSunyak ? '선약' : '공시'} · ${moveType === 'mnp' ? '번호이동' : '기기변경'} | 현재: ${curAgLabel} (${curLoc})`;
 
       const noteObj = test2PolicyNotes && test2PolicyNotes[carrier];
       const sections = (noteObj && Array.isArray(noteObj.sections)) ? noteObj.sections : [];
       const hasRawData = !!(noteObj && noteObj.rawCandidatesByDevice && Object.keys(noteObj.rawCandidatesByDevice).length > 0);
-
       const isBudgetDev = !!(d.isTest2Budget && !d.isUsim);
-      const channelBtnsHtml = LOCATION_OPTIONS.map(ch => {
-        const isViewing = ch === channel;
-        const isActive = ch === curLoc;
+
+      // 1단계: 대리점 상관없이 각 단가처(도매/온라인/특판/K1)별 최고 유리 가격 미리보기
+      const channelSummaries = LOCATION_OPTIONS.map(ch => {
         const isAnalyzed = sections.some(s => s && s.channel === ch);
         const cands = hasRawData ? getTest2ChannelAgencyCandidates(carrier, deviceId, contractType, moveType, ch) : [];
-        const bestText = !hasRawData || !isAnalyzed
-          ? (isBudgetDev ? '확인불가' : '미분석')
-          : (cands.length > 0 ? `${cands[0].total}만` : (isBudgetDev ? '단가 확인불가' : '품절'));
-        return `
-          <button type="button" onclick="selectTest2PickerChannelTab('${ch}')"
-            class="flex flex-col items-center justify-center px-2 py-2.5 rounded-2xl border text-center transition cursor-pointer ${isViewing ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : (isActive ? 'bg-indigo-50 text-indigo-800 border-indigo-300' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200')}">
-            <span class="text-xs font-black">${escapeHtml(ch)}${isActive ? ' ✓' : ''}</span>
-            <span class="text-[10px] font-bold mt-0.5 ${isViewing ? 'text-indigo-100' : (cands.length > 0 ? 'text-indigo-600' : 'text-slate-400')}">${bestText}</span>
-          </button>`;
-      }).join('');
+        const bestTotal = (hasRawData && isAnalyzed && cands.length > 0) ? Number(cands[0].total) : null;
+        return { ch, isAnalyzed, cands, bestTotal };
+      });
+      const validTotals = channelSummaries.filter(s => s.bestTotal !== null).map(s => s.bestTotal);
+      const maxBestTotal = validTotals.length > 0 ? Math.max(...validTotals) : null;
 
+      if (step !== 2) {
+        const channelCardsHtml = channelSummaries.map(s => {
+          const isActive = s.ch === curLoc;
+          const isBestOverall = (maxBestTotal !== null && s.bestTotal === maxBestTotal);
+          const priceLabel = !hasRawData || !s.isAnalyzed
+            ? (isBudgetDev ? '확인불가' : '미분석')
+            : (s.bestTotal !== null ? `${s.bestTotal}만` : (isBudgetDev ? '단가 확인불가' : '품절'));
+          const subLabel = s.bestTotal !== null
+            ? `대리점 ${s.cands.length}곳 중 최고 혜택`
+            : (!hasRawData || !s.isAnalyzed ? '단가표 미입력' : '해당 기종 단가 없음');
+          return `
+            <button type="button" onclick="selectTest2PickerChannelTab('${s.ch}')"
+              class="flex flex-col justify-between p-3.5 rounded-2xl border-2 text-left transition cursor-pointer ${isBestOverall ? 'border-indigo-600 bg-indigo-50/70 hover:bg-indigo-100/70 shadow-xs' : (isActive ? 'border-slate-400 bg-slate-50 hover:bg-slate-100' : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50')}">
+              <div class="flex items-center justify-between gap-1 w-full">
+                <span class="text-sm font-black text-slate-900">${escapeHtml(s.ch)}${isActive ? ' (현재)' : ''}</span>
+                ${isBestOverall ? `<span class="px-1.5 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-black shrink-0">최저가 추천</span>` : ''}
+              </div>
+              <div class="mt-2 flex items-baseline justify-between gap-2 w-full">
+                <span class="text-base font-black ${s.bestTotal !== null ? 'text-indigo-700' : 'text-slate-400'}">${priceLabel}</span>
+                <span class="text-[10px] font-bold text-slate-500">${subLabel} ›</span>
+              </div>
+            </button>`;
+        }).join('');
+
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-700">1단계 · 어디가 제일 저렴한지 단가처 먼저 선택</span>
+              <span class="text-[11px] font-semibold text-slate-400">선택 시 세부 대리점 목록으로 이동</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">${channelCardsHtml}</div>
+          </div>`;
+        return;
+      }
+
+      // 2단계: 선택한 단가처 내부의 세부 대리점별 리베이트 미리보기 선택
       const activeAnalyzed = sections.some(s => s && s.channel === channel);
       const cands = hasRawData ? getTest2ChannelAgencyCandidates(carrier, deviceId, contractType, moveType, channel) : [];
       let detailHtml = '';
@@ -22121,7 +22175,7 @@ JSON 응답 스키마:
             </div>
             <button type="button" onclick="updateTest2ChannelSelection('${deviceId}', '${contractType}', '${moveType}', '${channel}', '')"
               class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-black transition cursor-pointer">
-              ${isBudgetDev ? `${escapeHtml(channel)} 쪽 단가 확인` : `수동으로 '${escapeHtml(channel)}' 단가처만 변경`}
+              ${isBudgetDev ? `${escapeHtml(channel)} 쪽 단가 확인` : `수동으로 '${escapeHtml(formatTest2AgencyLabel(carrier, '', channel))}' 적용`}
             </button>
           </div>`;
       } else if (cands.length === 0) {
@@ -22144,26 +22198,28 @@ JSON 응답 스키마:
           </div>`;
       } else {
         const best = cands[0];
+        const bestLabel = formatTest2AgencyLabel(carrier, best.agencyName, channel);
         const isAutoBestActive = (channel === curLoc && !curAg);
         const autoBestBtn = `
           <button type="button" onclick="updateTest2ChannelSelection('${deviceId}', '${contractType}', '${moveType}', '${channel}', '')"
             class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl border text-left transition cursor-pointer ${isAutoBestActive ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-indigo-50/70 hover:bg-indigo-100/70 border-indigo-200 text-indigo-950'}">
             <div>
-              <div class="text-xs font-black flex items-center gap-1.5"><span>★ 최고가 자동 선택</span><span class="px-1.5 py-0.5 rounded text-[10px] ${isAutoBestActive ? 'bg-white/20 text-white' : 'bg-white text-indigo-700 border border-indigo-200'}">${escapeHtml(best.agencyName)}</span></div>
-              <div class="text-[10px] mt-0.5 ${isAutoBestActive ? 'text-indigo-100' : 'text-indigo-600'}">대리점 중 가장 높은 단가 자동 적용</div>
+              <div class="text-xs font-black flex items-center gap-1.5"><span>★ 최저가(최고 리베이트) 자동 선택</span><span class="px-1.5 py-0.5 rounded text-[10px] ${isAutoBestActive ? 'bg-white/20 text-white' : 'bg-white text-indigo-700 border border-indigo-200'}">${escapeHtml(bestLabel)}</span></div>
+              <div class="text-[10px] mt-0.5 ${isAutoBestActive ? 'text-indigo-100' : 'text-indigo-600'}">${escapeHtml(channel)} 대리점 중 가장 유리한 단가 자동 적용</div>
             </div>
             <div class="text-sm font-black shrink-0">${best.total}만</div>
           </button>`;
 
         const agCardsHtml = cands.map((c, i) => {
           const isCur = (channel === curLoc && curAg === c.agencyName);
+          const agLabel = formatTest2AgencyLabel(carrier, c.agencyName, channel);
           return `
             <button type="button" onclick="updateTest2ChannelSelection('${deviceId}', '${contractType}', '${moveType}', '${channel}', '${escapeHtml(c.agencyName).replace(/'/g, "\\'")}')"
               class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border text-left transition cursor-pointer ${isCur ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-800'}">
               <div class="min-w-0">
                 <div class="text-xs font-black flex items-center gap-1.5">
-                  <span>${escapeHtml(c.agencyName)}</span>
-                  ${i === 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black ${isCur ? 'bg-amber-400 text-slate-900' : 'bg-amber-100 text-amber-800'}">최고가</span>` : ''}
+                  <span>${escapeHtml(agLabel)}</span>
+                  ${i === 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black ${isCur ? 'bg-amber-400 text-slate-900' : 'bg-amber-100 text-amber-800'}">최저가</span>` : ''}
                   ${isCur ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500 text-white">선택됨</span>` : ''}
                 </div>
                 <div class="text-[10px] mt-0.5 ${isCur ? 'text-slate-300' : 'text-slate-400'}">원단가 ${c.rawBase} + 가산 ${(Math.round((c.total - c.rawBase) * 100) / 100)}</div>
@@ -22173,19 +22229,20 @@ JSON 응답 스키마:
         }).join('');
 
         detailHtml = `
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-slate-700">${escapeHtml(channel)} 세부 대리점 목록 (${cands.length}곳 · 미리보기 클릭 즉시 전환)</span>
-            </div>
+          <div class="space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-700">2단계 · ${escapeHtml(channel)} 대리점 선택 (${cands.length}곳 · 클릭 시 즉시 반영)</div>
             ${autoBestBtn}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${agCardsHtml}</div>
           </div>`;
       }
 
       body.innerHTML = `
-        <div class="space-y-1.5">
-          <div class="text-[11px] font-extrabold text-slate-500">1단계 · 단가처 선택</div>
-          <div class="grid grid-cols-4 gap-2">${channelBtnsHtml}</div>
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <button type="button" onclick="backToTest2PickerStep1()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span>단가처 다시 고르기</span>
+          </button>
+          <span class="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black">선택 단가처: ${escapeHtml(channel)}</span>
         </div>
         ${detailHtml}`;
     }
@@ -23225,9 +23282,9 @@ JSON 응답 스키마:
 
         return `
           <div class="border border-slate-200/90 rounded-xl bg-white/80 p-2.5 space-y-2">
-            <div class="flex items-center justify-between gap-1 border-b border-slate-100 pb-1.5">
-              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-black">${escapeHtml(sec.channel || sec.detectedHeader || '채널')}</span>
-              <span class="text-[10px] font-semibold text-slate-400 truncate">${escapeHtml(sec.analyzedAtFull || sec.sheetDate || '')}${sec.planTier ? ' · ' + escapeHtml(sec.planTier) : ''}</span>
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-black shrink-0 whitespace-nowrap">${escapeHtml(sec.channel || sec.detectedHeader || '채널')}</span>
+              <span class="text-[10px] font-semibold text-slate-400 truncate min-w-0">${escapeHtml(sec.analyzedAtFull || sec.sheetDate || '')}${sec.planTier ? ' · ' + escapeHtml(sec.planTier) : ''}</span>
             </div>
             <div class="space-y-1.5">
               ${rows.length > 0 ? rows.join('') : `<div class="text-[11px] text-slate-400 text-center py-1">정리된 정책 없음</div>`}
