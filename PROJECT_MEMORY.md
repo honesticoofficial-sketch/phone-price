@@ -4263,4 +4263,5 @@ service cloud.firestore {
    - 전체 창은 기본 `max-w-7xl`(`1280px`) 프레임 안으로 되돌리고, `#dailySplitScrollWrap`(`overflow-x-auto`) + `#dailyMainSplitContainer`(`grid-cols-[minmax(886px,1fr)_318px] min-w-[1220px]`) + `#dailyTable` 콤팩트 고정 열 폭(`172/78/130/102/132/102/132/36px`, `min-w-[884px]`)을 적용해 과도한 빈 여백 없이 칸 크기를 균형 있게 유지하면서도, 창 크기·배율 변경 시 찌그러짐·줄바꿈·패널 밀림을 차단.
    - `#dailyLeftTableCol`의 `space-y-3` 제거 후 `flex flex-col gap-3` 적용해, 유심 표가 `hidden`일 때 좌측 `#dailyTableOuterBox` 상단이 `12px` 밀려 내려오던 현상을 제거하고 좌우 패널 상·하단 높이를 오차 없이 동일하게 정렬.
    - `기준` 열과 `광고가격` 탭에서 2줄로 줄바꿈되던 `선약단가 공시적용` 체크박스 문구를 1줄 **`선약공시`**(`whitespace-nowrap`, 상세 설명 툴팁 유지)로 통일.
-   - 명지점 격리(`mjCheck`) 및 테스트매장2 전 항목(`equalTopAndBottomOk`, `fixedRatioOk`, `sunyakGongsiOneLine`, `holdReorderOk`, `budgetFallbackCheck`, `usimCheck`) Edge CDP 검증 및 JS 에러 `0건` 통과.
+   - 우측 `단가표 별도 정책 정리` 각 단가처 머리글의 불필요한 요금제명(`· P_119 / ...`) 표기를 제거해 일시만 깔끔히 표시하고, 정책 상세 팝업(`#policyDetailPopupModal`)에 `[이 항목 삭제]` 버튼(`deleteCurrentTest2PolicyPopupItem`)을 추가했으며, AI 프롬프트에서도 구체적 수치·부가명 없는 행정성 문구(`전 부가서비스 인증필수` 등) 추출을 억제하도록 개선.
+   - 명지점 격리(`mjCheck`) 및 테스트매장2 전 항목(`equalTopAndBottomOk`, `fixedRatioOk`, `sunyakGongsiOneLine`, `planTierHiddenInHeader`, `singlePolicyDeleteOk`, `holdReorderOk`, `budgetFallbackCheck`, `usimCheck`) Edge CDP 검증 및 JS 에러 `0건` 통과.

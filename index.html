@@ -3278,8 +3278,9 @@ service cloud.firestore {
             <div class="text-[11px] font-extrabold text-slate-500">적용 기준 및 영향 기종</div>
             <div id="policyPopupImpactText" class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 text-[11px] font-semibold text-indigo-950 leading-relaxed"></div>
           </div>
-          <div class="flex justify-end pt-1">
-            <button type="button" onclick="closePolicyDetailModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition cursor-pointer">확인</button>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="policyPopupDeleteBtn" type="button" onclick="deleteCurrentTest2PolicyPopupItem()" class="hidden px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition cursor-pointer">이 항목 삭제</button>
+            <button type="button" onclick="closePolicyDetailModal()" class="ml-auto px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition cursor-pointer">확인</button>
           </div>
         </div>
       </div>
@@ -21678,7 +21679,7 @@ ${policyText ? policyText : '(구두정책 텍스트 없음)'}
      * 구간별 차등 지급은 절대로 여러 개의 객체로 쪼개지 말고, **반드시 하나의 policyAdjustments 객체 안의 tiers 배열에 모두 묶어서 1개만** 반환하세요! (amountMan은 0으로 두고 tiers에 { "minRebateMan": 20, "amountMan": 5 } 형태로 넣으세요.)
      * 공시 구간과 선약 구간이 다르면 공시용 1개 객체 + 선약용 1개 객체로 각각 tiers를 묶어 반환하세요.
    - **includedDeductions (단가표 포함 조건 / 미입력·미가입 시 차감 — 기본 상태는 차감 미반영!)**: "추가지원금 미입력 시 차감", "부가서비스 미가입 시 차감", "그레이드 미적용 시 차감" 등 미입력/미가입 시 차감되는 조건은 **반드시 여기에 양수 deductMan으로** 넣으세요. (최초 입력 시에는 차감 미반영으로 정상 원단가가 그대로 나오고, 사용자가 체크를 풀 때만 차감됩니다.)
-   - **unlistedPolicies (참고용 특수조건)**: "010 신규", "010 청년", "010 ZEM", "요금제 조건", "회선183일/요금제 123일 유지조건" 등 금액 가산/차감과 무관한 유지조건·유의사항만 분류해 주세요.
+   - **unlistedPolicies (참고용 특수조건)**: "010 신규", "010 청년", "010 ZEM", "요금제 조건", "회선183일/요금제 123일 유지조건" 등 구체적 수치·유지조건·유의사항만 분류해 주세요. (단, "전 부가서비스 인증필수", "필수 부가서비스 조건", "신분증 스캔"처럼 구체적 부가서비스 명칭·금액·유지일수가 없는 일반 행정/인증 안내 문구는 넣지 마세요.)
    - **★ 정책 분류(category)는 반드시 다음 4가지 중 하나만 사용**: \`부가서비스\` | \`그레이드\` | \`구두정책\` | \`요금제정책\`
    - **★ 저가·보급형 목록 기종 추출 규칙**: \`[저가·보급형 목록]\` 기종들은 이 단가표 이미지에 실제로 단가 숫자가 적혀 있는 기종만 matchedDevices에 포함하고, 단가표에 없는 저가 기종은 절대 넣지 마세요. (유심 개통 행은 별도 메뉴에서 입력하므로 matchedDevices에서 제외하세요.)
 
@@ -22988,12 +22989,15 @@ JSON 응답 스키마:
       recalculateTest2RatesFromPolicies(carrier, label);
     }
 
+    let currentPolicyPopupContext = null;
+
     function openPolicyDetailModal(carrier, secIdx, kind, itemIdx) {
       const noteObj = test2PolicyNotes && test2PolicyNotes[carrier];
       if (!noteObj) return;
       const sections = Array.isArray(noteObj.sections) && noteObj.sections.length > 0 ? noteObj.sections : [noteObj];
       const sec = sections[secIdx];
       if (!sec) return;
+      currentPolicyPopupContext = { carrier, secIdx, kind, itemIdx };
 
       const chBadge = document.getElementById('policyPopupChannelBadge');
       const catBadge = document.getElementById('policyPopupCategoryBadge');
@@ -23121,11 +23125,43 @@ JSON 응답 스키마:
         }
       }
 
+      const delBtn = document.getElementById('policyPopupDeleteBtn');
+      if (delBtn) delBtn.classList.remove('hidden');
       const modal = document.getElementById('policyDetailPopupModal');
       if (modal) modal.classList.remove('hidden');
     }
 
+    function deleteCurrentTest2PolicyPopupItem() {
+      const ctx = currentPolicyPopupContext;
+      if (!ctx || !isTest2FeatureEnabled()) return;
+      const noteObj = test2PolicyNotes && test2PolicyNotes[ctx.carrier];
+      if (!noteObj) return;
+      const sections = Array.isArray(noteObj.sections) && noteObj.sections.length > 0 ? noteObj.sections : [noteObj];
+      const sec = sections[ctx.secIdx];
+      if (!sec) return;
+
+      let removedLabel = '정책 항목';
+      if (ctx.kind === 'addon') {
+        removedLabel = sec.addon?.summary || sec.addonSummary || '부가서비스';
+        sec.addon = { enabled: false, amountMan: 0, summary: '' };
+        sec.addonBonus = 0;
+        sec.addonSummary = '';
+      } else if (ctx.kind === 'inc' && Array.isArray(sec.includedDeductions) && sec.includedDeductions[ctx.itemIdx]) {
+        removedLabel = sec.includedDeductions.splice(ctx.itemIdx, 1)[0]?.title || '포함 조건';
+      } else if (ctx.kind === 'adj' && Array.isArray(sec.appliedAdjustments) && sec.appliedAdjustments[ctx.itemIdx]) {
+        removedLabel = sec.appliedAdjustments.splice(ctx.itemIdx, 1)[0]?.title || '구두정책';
+      } else if (Array.isArray(sec.unlistedPolicies) && sec.unlistedPolicies[ctx.itemIdx]) {
+        removedLabel = sec.unlistedPolicies.splice(ctx.itemIdx, 1)[0]?.title || '참고 조건';
+      }
+
+      closePolicyDetailModal();
+      recalculateTest2RatesFromPolicies(ctx.carrier, `${removedLabel} 삭제`);
+    }
+
     function closePolicyDetailModal() {
+      currentPolicyPopupContext = null;
+      const delBtn = document.getElementById('policyPopupDeleteBtn');
+      if (delBtn) delBtn.classList.add('hidden');
       const modal = document.getElementById('policyDetailPopupModal');
       if (modal) modal.classList.add('hidden');
     }
@@ -23292,7 +23328,7 @@ JSON 응답 스키마:
           <div class="border border-slate-200/90 rounded-xl bg-white/80 p-2.5 space-y-2">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
               <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-black shrink-0 whitespace-nowrap">${escapeHtml(sec.channel || sec.detectedHeader || '채널')}</span>
-              <span class="text-[10px] font-semibold text-slate-400 truncate min-w-0">${escapeHtml(sec.analyzedAtFull || sec.sheetDate || '')}${sec.planTier ? ' · ' + escapeHtml(sec.planTier) : ''}</span>
+              <span class="text-[10px] font-semibold text-slate-400 truncate min-w-0">${escapeHtml(sec.analyzedAtFull || sec.sheetDate || '')}</span>
             </div>
             <div class="space-y-1.5">
               ${rows.length > 0 ? rows.join('') : `<div class="text-[11px] text-slate-400 text-center py-1">정리된 정책 없음</div>`}
@@ -23523,6 +23559,9 @@ JSON 응답 스키마:
         impactText.innerText = `• 통신사: ${carrier}\n• 단가처: ${item.channel || '도매'} (${item.agency || '기본'})\n• 개통유형: ${item.openType || '번이'} (유심은 기변 없음)\n• 기준 요금제: ${item.plan || '-'}`;
         impactBox.classList.remove('hidden');
       }
+      currentPolicyPopupContext = null;
+      const delBtn = document.getElementById('policyPopupDeleteBtn');
+      if (delBtn) delBtn.classList.add('hidden');
       const modal = document.getElementById('policyDetailPopupModal');
       if (modal) modal.classList.remove('hidden');
     }
