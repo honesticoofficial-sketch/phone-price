@@ -4265,3 +4265,10 @@ service cloud.firestore {
    - `기준` 열과 `광고가격` 탭에서 2줄로 줄바꿈되던 `선약단가 공시적용` 체크박스 문구를 1줄 **`선약공시`**(`whitespace-nowrap`, 상세 설명 툴팁 유지)로 통일.
    - 우측 `단가표 별도 정책 정리` 각 단가처 머리글의 불필요한 요금제명(`· P_119 / ...`) 표기를 제거해 일시만 깔끔히 표시하고, 정책 상세 팝업(`#policyDetailPopupModal`)에 `[이 항목 삭제]` 버튼(`deleteCurrentTest2PolicyPopupItem`)을 추가했으며, AI 프롬프트에서도 구체적 수치·부가명 없는 행정성 문구(`전 부가서비스 인증필수` 등) 추출을 억제하도록 개선.
    - 명지점 격리(`mjCheck`) 및 테스트매장2 전 항목(`equalTopAndBottomOk`, `fixedRatioOk`, `sunyakGongsiOneLine`, `planTierHiddenInHeader`, `singlePolicyDeleteOk`, `holdReorderOk`, `budgetFallbackCheck`, `usimCheck`) Edge CDP 검증 및 JS 에러 `0건` 통과.
+7. **공시지원금 요금제 구간 크롤러/매핑 정밀화 · `S26 NEW` 요금제별 차액 반영 · 없는 구간/기본구간 역전 차단 · 마스콜 가짜 차감 방지 (`2026-11-30` 반영)**:
+   - **원인 1 (S26 NEW 99요금제 59만 오표기)**: 공식 스마트초이스·통신사 공시에는 일반 `S26 (125.4만, 109=60/99=59)`만 등록되어 있어, `S26 NEW (140.36만)`에서 요금제 선택 시 `getEffectiveDeviceSub()`가 일반 `SM-S942N` 값(`59만`)으로 빠지던 문제를 수정해 `baseSub + (75 - baseMaxSub)`(`+15만`, 109=`75` · 99=`74` · 89=`73` 등)를 정확히 반영하도록 개선.
+   - **원인 2 (`기본구간`·미지원 구간 선택 시 최고 공시로 튀는 현상)**:
+     - `index.html` `getEffectiveDeviceSub()`에서 카탈로그에 해당 요금제 구간 데이터가 없을 때 `d.sub`(**109요금제 최대 공시**)로 폴백하던 버그를 제거하고 `0`을 반환하도록 차단.
+     - `api/test2-subsidies.js`에서 `뉴 T끼리 맞춤형`(4~5만원대)이 요금 검사 없이 `SK 기본구간`으로 분류되어 `A18`/`A16`/`ZEM포켓몬`/`스타일폴더`의 `기본구간` 공시가 `S_33`보다 높게 나오던 버그 수정 (`fee < 33000` 엄격 제한 + `ZEM플랜 베스트 26,000원` `기본구간` 이동 + `ZEM플랜 퍼팩트 36,000원` `S_33` 이동).
+     - `parseDantongHtml()`에서 동일 구간 내 최고액(`mnpMan > curTier.mnp`)을 뽑아 `L_69`가 `79요금제`, `M_50`이 `64요금제`, `R_43`이 `55요금제`로 부풀려지던 문제를 **`TARGET_TIER_FEE_WON` 기준 대표 요금제 우선 + 최신 공시일(`effDate`) 우선 + 일반 표준 요금제 우선**으로 재정비하고, `test2-subsidies-data.json` 전체 재크롤링(`TEST2_CATALOG_VERSION = '20261130v1'`, SK 119 · KT 97 · LG 143기종, SK/KT 역전 `0건`) 완료.
+   - **원인 3 (`특별점 마스콜 미가입 차감 -1만` 오추출)**: `buildRebatePromptForSlot`의 `includedDeductions` 예시 문구(`마이스마트콜/부가 포함 조건`, `특별점`)를 제거하고, 실제 차감 금액(`-N만`)이 명시되지 않은 일반 부가 문구로 가짜 차감 항목을 생성하지 않도록 엄격 규칙 추가.

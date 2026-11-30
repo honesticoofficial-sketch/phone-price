@@ -30,39 +30,74 @@ const CARRIER_META = {
 };
 
 // 몽키컨설팅 공식 요금제 지급구간표 기준 (SK v7.1 / KT v8.1 / LG v7.9)
+const TARGET_TIER_FEE_WON = {
+  SK: {
+    P_119: 109000,
+    I_100: 99000,
+    F_79: 89000,
+    L_69: 69000,
+    M_50: 59000,
+    R_43: 45000,
+    S_33: 33000,
+    '기본구간': 26000
+  },
+  KT: {
+    '110K 이상': 110000,
+    '100K 이상': 100000,
+    '90K 이상': 90000,
+    '69K 이상': 69000,
+    '61K 이상': 61000,
+    '55K 이상': 55000,
+    '37K 이상': 37000,
+    '37K 미만': 28900
+  },
+  LG: {
+    '115군': 115000,
+    '105군': 105000,
+    '95군': 95000,
+    '85군': 85000,
+    '75군': 75000,
+    '70군': 70000,
+    '61군': 61000,
+    '55군': 55000,
+    '47군': 47000,
+    '37군': 37000,
+    '33군': 33000,
+    '28군': 29000,
+    '28군 미만': 22000
+  }
+};
+
 function classifyPlanTier(carrier, planName = '', feeWon = 0) {
   const n = String(planName || '').replace(/\s+/g, ' ').trim();
   const low = n.toLowerCase();
   const fee = Number(feeWon) || 0;
 
   if (carrier === 'SK') {
-    if (/베스트\s*(109|pro|프로|max|맥스)|5gx\s*(프리미엄|플래티넘)/i.test(n) || fee >= 109000) return 'P_119';
-    if (/베스트\s*99|5gx\s*프라임\s*플러스|0\s*청년\s*99/i.test(n) || (fee >= 99000 && fee < 109000)) return 'I_100';
-    if (/베스트\s*89|5gx\s*프라임(?!\s*플러스)|0\s*청년\s*89/i.test(n) || (fee >= 79000 && fee < 99000 && !/라이트\s*79|5gx\s*레귤러|0\s*청년\s*79/i.test(n))) return 'F_79';
-    if (/(라이트\s*59|베이직플러스|0\s*청년\s*59)\s*(50gb|60gb|75gb|100gb)업|라이트\s*(69|79)|5gx\s*레귤러|0\s*청년\s*(69|79)|easy\s*xl/i.test(low)) return 'L_69';
-    if (/라이트\s*(39|45|49|55)|슬림(?!\s*요금제)|^베이직$|컴팩트|0\s*청년\s*(43|49)|0틴\s*5g|zem\s*플랜\s*베스트|zem플랜\s*베스트/i.test(low)) return 'R_43';
-    if (/easy\s*[ml]\b|라이트\s*59|베이직플러스|0\s*청년\s*59|zem\s*플랜\s*퍼[펙팩]트|zem플랜\s*퍼[펙팩]트/i.test(low)) return 'M_50';
-    if (/t\s*플랜\s*세이브|t플랜\s*세이브|손누리\s*3|소리누리\s*2\.4|easy\s*s\b|zem\s*플랜\s*스마트|zem플랜\s*스마트|0\s*청년\s*37/i.test(low)) return 'S_33';
-    if (/표준요금제|복지\s*150|복지\s*210|소리누리\s*1\.2|손누리\s*1\.5|t끼리\s*맞춤/i.test(low)) return '기본구간';
-    if (fee >= 69000) return 'L_69';
-    if (fee >= 50000) return 'M_50';
-    if (fee >= 39000) return 'R_43';
-    if (fee >= 33000) return 'S_33';
+    if (fee >= 109000 || /베스트\s*(109|pro|프로|max|맥스)|5gx\s*(프리미엄|플래티넘)/i.test(n)) return 'P_119';
+    if ((fee >= 99000 && fee < 109000) || /베스트\s*99|5gx\s*프라임\s*플러스|0\s*청년\s*99/i.test(n)) return 'I_100';
+    if ((fee >= 89000 && fee < 99000) || /베스트\s*89|5gx\s*프라임(?!\s*플러스)|0\s*청년\s*89/i.test(n)) return 'F_79';
+    if ((fee >= 66000 && fee < 89000) || /(라이트\s*59|베이직플러스|0\s*청년\s*59)\s*(50gb|60gb|75gb|100gb)업|라이트\s*(69|79)|5gx\s*레귤러|0\s*청년\s*(69|79)|easy\s*xl/i.test(low)) return 'L_69';
+    if ((fee >= 59000 && fee < 66000) || /easy\s*[ml]\b|라이트\s*59|베이직플러스|0\s*청년\s*59/i.test(low)) return 'M_50';
+    if ((fee >= 39000 && fee < 59000) || /라이트\s*(39|45|49|55)|슬림(?!\s*요금제)|^베이직$|컴팩트|0\s*청년\s*(43|49)|0틴\s*5g/i.test(low)) return 'R_43';
+    if ((fee >= 33000 && fee < 39000) || /t\s*플랜\s*세이브|t플랜\s*세이브|손누리\s*3|소리누리\s*2\.4|easy\s*s\b|zem\s*플랜\s*퍼[펙팩]트|zem플랜\s*퍼[펙팩]트|0\s*청년\s*37/i.test(low)) return 'S_33';
+    if (fee > 0 && fee < 33000) return '기본구간';
+    if (/표준요금제|복지\s*150|복지\s*210|소리누리\s*1\.2|손누리\s*1\.5|zem\s*플랜\s*(베스트|스마트)|zem플랜\s*(베스트|스마트)/i.test(low)) return '기본구간';
     return '기본구간';
   }
 
   if (carrier === 'KT') {
-    if (/초이스\s*(110|더블|130|스페셜|프리미엄)|초이스110|초이스130/i.test(n) || fee >= 110000) return '110K 이상';
-    if (/베이[직지]\s*100|베이[직지]100|^스페셜$|y\s*스페셜/i.test(low) || (fee >= 100000 && fee < 110000)) return '100K 이상';
-    if (/초이스\s*(90|베이직)|초이스90/i.test(n) || (fee >= 90000 && fee < 100000)) return '90K 이상';
-    if (/베이[직지]\s*(110gb|80)|5g\s*심플\s*(110gb|복지)|^베이직$|5g\s*베이직\s*복지|y\s*베이직|웰컴\s*5/i.test(low) || (fee >= 69000 && fee < 90000)) return '69K 이상';
-    if (/베이[직지]\s*(30gb|50gb|70gb|90gb)|5g\s*심플\s*(30gb|50gb|70gb|90gb)|키즈\s*38|5g\s*주니어(?!.*슬림)|베이[직지]\s*(10gb|14gb|21gb)\s*\(?(스쿨덤|65\+|75\+)/i.test(low) || (fee >= 61000 && fee < 69000)) {
+    if (fee >= 110000 || /초이스\s*(110|더블|130|스페셜|프리미엄)|초이스110|초이스130/i.test(n)) return '110K 이상';
+    if ((fee >= 100000 && fee < 110000) || /베이[직지]\s*100|베이[직지]100|^스페셜$|y\s*스페셜/i.test(low)) return '100K 이상';
+    if ((fee >= 90000 && fee < 100000) || /초이스\s*(90|베이직)|초이스90/i.test(n)) return '90K 이상';
+    if ((fee >= 69000 && fee < 90000) || /베이[직지]\s*(110gb|80)|5g\s*심플\s*(110gb|복지)|^베이직$|5g\s*베이직\s*복지|y\s*베이직|웰컴\s*5/i.test(low)) return '69K 이상';
+    if ((fee >= 61000 && fee < 69000) || /베이[직지]\s*(30gb|50gb|70gb|90gb)|5g\s*심플\s*(30gb|50gb|70gb|90gb)|키즈\s*38|5g\s*주니어(?!.*슬림)|베이[직지]\s*(10gb|14gb|21gb)\s*\(?(스쿨덤|65\+|75\+)/i.test(low)) {
       return '61K 이상';
     }
-    if (/베이[직지]\s*(14gb|21gb)|5g\s*슬림\s*(14gb|21gb|복지)|5g\s*y슬림|베이[직지]\s*7gb\s*\(?(스쿨덤|65\+|75\+)|웰컴\s*3/i.test(low) || (fee >= 55000 && fee < 61000)) {
+    if ((fee >= 55000 && fee < 61000) || /베이[직지]\s*(14gb|21gb)|5g\s*슬림\s*(14gb|21gb|복지)|5g\s*y슬림|베이[직지]\s*7gb\s*\(?(스쿨덤|65\+|75\+)|웰컴\s*3/i.test(low)) {
       return '55K 이상';
     }
-    if (/베이[직지]\s*(4gb|7gb|10gb)|5g\s*슬림\s*(4gb|7gb|10gb)|5g\s*y틴|5g\s*시니어|키즈\s*28|5g\s*주니어\s*슬림|베이[직지]\s*(600mb|1\.4gb)\s*\(?(스쿨덤|65\+|75\+)|웰컴\s*1/i.test(low) || (fee >= 37000 && fee < 55000)) {
+    if ((fee >= 37000 && fee < 55000) || /베이[직지]\s*(4gb|7gb|10gb)|5g\s*슬림\s*(4gb|7gb|10gb)|5g\s*y틴|5g\s*시니어|키즈\s*28|5g\s*주니어\s*슬림|웰컴\s*1/i.test(low)) {
       return '37K 이상';
     }
     return '37K 미만';
@@ -210,17 +245,46 @@ function parseDantongHtml(html, carrier, codeMetaMap, serviceLabel) {
     const curTier = models[modelCode].tiers[tierId];
     const mnpMan = wonToMan(subMnpWon);
     const chgMan = wonToMan(subChgWon);
+    const targetFee = (TARGET_TIER_FEE_WON[carrier] && TARGET_TIER_FEE_WON[carrier][tierId]) || planFeeWon;
+    const isSpecialPlan = /복지|시니어|어르신|유쓰|청소년|틴|히어로|맞춤형|소리누리|손누리|주말/i.test(planName);
+    const feeDiff = Math.abs((planFeeWon || targetFee) - targetFee);
+    const cand = {
+      mnp: mnpMan,
+      chg: chgMan,
+      planName,
+      planFeeMan: wonToMan(planFeeWon),
+      _feeDiff: feeDiff,
+      _isSpecial: isSpecialPlan ? 1 : 0,
+      _effDate: effDateRaw || ''
+    };
 
-    // 동일 요금제 구간 내에서는 대표 메인 요금제(더 높은 지원금 또는 표준 구간 요금제) 우선 저장
-    if (!curTier || mnpMan > curTier.mnp || (mnpMan === curTier.mnp && chgMan > curTier.chg)) {
-      models[modelCode].tiers[tierId] = {
-        mnp: mnpMan,
-        chg: chgMan,
-        planName,
-        planFeeMan: wonToMan(planFeeWon)
-      };
+    const shouldReplace = (() => {
+      if (!curTier) return true;
+      // 1) 최신 공시일 우선 (구공시 역전 방지)
+      if (cand._effDate !== curTier._effDate) {
+        if (cand._effDate > curTier._effDate && mnpMan > 0) return true;
+        if (curTier._effDate > cand._effDate && curTier.mnp > 0) return false;
+      }
+      // 2) 구간 대표 기본요금과의 거리 우선 (예: L_69는 69,000원 우선, M_50은 59,000원 우선, 기본구간은 26,000원 우선)
+      if (cand._feeDiff !== curTier._feeDiff) return cand._feeDiff < curTier._feeDiff;
+      // 3) 일반 표준 요금제 우선 (복지/맞춤형 후순위)
+      if (cand._isSpecial !== curTier._isSpecial) return cand._isSpecial < curTier._isSpecial;
+      // 4) 동률 시 높은 공시지원금
+      return mnpMan > curTier.mnp || (mnpMan === curTier.mnp && chgMan > curTier.chg);
+    })();
+
+    if (shouldReplace) {
+      models[modelCode].tiers[tierId] = cand;
     }
   }
+  // 내부 비교용 메타 필드 제거
+  Object.values(models).forEach(m => {
+    Object.values(m.tiers).forEach(t => {
+      delete t._feeDiff;
+      delete t._isSpecial;
+      delete t._effDate;
+    });
+  });
   return models;
 }
 

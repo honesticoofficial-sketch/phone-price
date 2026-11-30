@@ -4062,14 +4062,34 @@ service cloud.firestore {
     function getEffectiveDeviceSub(d, carrier, type) {
       if (!d) return 0;
       if (d.isUsim) return 0;
+      const isS26NewTarget = (d.id === 's26_new') || (d.id === 's26' && typeof isS26HikeActive === 'function' && isS26HikeActive(carrier));
+
       if (isTest2FeatureEnabled()) {
         const explicitTier = (d.selectedPlanTier && d.selectedPlanTier[carrier]) ? d.selectedPlanTier[carrier] : '';
         const tierId = explicitTier || (d.isTest2Budget && typeof getTest2DefaultMainTier === 'function' ? getTest2DefaultMainTier(carrier, true) : '');
         if (tierId && typeof findTest2CatalogModelForDevice === 'function') {
           const catModel = findTest2CatalogModelForDevice(d, carrier);
           const tiers = catModel && (catModel.t || catModel.tiers);
-          if (tiers && tiers[tierId] && tiers[tierId][type] !== undefined) {
-            return Number(tiers[tierId][type]) || 0;
+          const tierKeys = tiers ? Object.keys(tiers) : [];
+          if (tierKeys.length > 0) {
+            const tierEntry = tiers[tierId];
+            if (!tierEntry || tierEntry[type] === undefined) {
+              // 해당 요금제 구간 공시 데이터가 없으면 109요금제 최대 공시로 튀지 않도록 0 반환
+              return 0;
+            }
+            const baseSub = Number(tierEntry[type]) || 0;
+            if (isS26NewTarget) {
+              const isAlreadyNewModel = /new/i.test(catModel.n || catModel.name || '') || Number(catModel.fp || catModel.factoryPriceMan || 0) >= 140;
+              if (isAlreadyNewModel) return baseSub;
+              if (baseSub <= 0) return 0;
+              const maxBaseSub = tierKeys.reduce((mx, k) => {
+                const v = Number(tiers[k] && tiers[k][type]) || 0;
+                return v > mx ? v : mx;
+              }, 0);
+              const hikeDiff = maxBaseSub > 0 ? Math.max(0, 75 - maxBaseSub) : 15;
+              return Math.min(75, Math.round((baseSub + hikeDiff) * 100) / 100);
+            }
+            return baseSub;
           }
         }
       }
@@ -4290,12 +4310,17 @@ service cloud.firestore {
       const devNameNorm = norm(d.name || '');
       const devIdLow = String(d.id || '').toLowerCase();
 
-      if (d.id === 's26') {
-        const wantNew = (typeof isS26HikeActive === 'function') && isS26HikeActive(carrier);
-        const s26Matches = list.filter(m => /s26(?!.*(플러스|\+|울트라|ultra))|sm-s942/i.test(`${m.n || m.name || ''} ${m.c || m.code || ''}`));
+      if (d.id === 's26' || d.id === 's26_new') {
+        const wantNew = (d.id === 's26_new') || ((typeof isS26HikeActive === 'function') && isS26HikeActive(carrier));
+        const s26Matches = list.filter(m => {
+          const text = `${m.n || m.name || ''} ${m.c || m.code || ''}`;
+          return (/s26(?!.*(플러스|\+|울트라|ultra|\bfe\b|512))/i.test(text) || /sm-s942/i.test(text)) && !/512|1t/i.test(text);
+        });
         if (s26Matches.length > 0) {
           const picked = s26Matches.find(m => wantNew ? /new|140/i.test(`${m.n || m.name || ''} ${m.fp || m.factoryPriceMan || ''}`) : !/new/i.test(m.n || m.name || ''));
           if (picked) return picked;
+          const baseFallback = s26Matches.find(m => !/new/i.test(m.n || m.name || ''));
+          if (baseFallback) return baseFallback;
         }
       }
 
@@ -4764,7 +4789,7 @@ service cloud.firestore {
       return out;
     }
 
-    const TEST2_CATALOG_VERSION = '20261128v3';
+    const TEST2_CATALOG_VERSION = '20261130v1';
     let test2SubsidyLoadStarted = false;
     function getKstTodayIsoDate() {
       const d = new Date(Date.now() + 9 * 60 * 60 * 1000);
@@ -21669,9 +21694,10 @@ ${policyText ? policyText : '(구두정책 텍스트 없음)'}
 5. ★ 갤럭시 S26 일반(s26) vs S26 NEW(s26_new) 분리 판독 (매우 중요!):
    - 공시 단가표 및 선약 단가표 이미지에 '갤26 / SM-S942N (125.4만)'과 '갤26new / S26 NEW / SM-S942N_NEW (140.36만)' 두 행이 모두 있으면, **반드시 일반 행은 id="s26", NEW(인상) 행은 id="s26_new"로 각각 따로 추출**하세요!
    - 특히 **선약(선택약정) 이미지에서도** '갤26new / SM-S942N_NEW / 140.36만' 행의 선약 번이·기변 숫자를 일반 's26' 숫자와 절대로 섞지 말고 반드시 id="s26_new"에 넣으세요! (만약 표에 1개 행만 있으면 모델명과 출고가가 140.36만/new인지 125.4만인지 확인해 맞는 id에 넣으세요.)
-6. 이미지 하단의 부가서비스/특별점 부가 판독:
-   - "✅ ... 반영 (미가입시 차감)" 또는 "추가지원금 미입력 시 차감 (-N만)" 처럼 **미입력/미가입 시 깎이는 차감 항목**은 매장에서 기본적으로 모두 입력·가입하므로 **최초 계산 시 절대 미리 빼지 마세요(차감 미반영 상태가 기본)!** 이런 항목은 addonBonusMan에 음수(-)로 넣지 말고 반드시 아래 **includedDeductions** 배열에 양수(deductMan)로 넣으세요!
-   - "추가 5000" 또는 "보험 가입시 추가 5,000원" 처럼 가입 시 표 숫자에 **추가로 더해지는 금액**만 만원 단위로 변환해 addonBonusMan(예: 5000원 -> 0.5)에 넣으세요.
+6. 이미지 하단의 부가서비스/차감 조건 판독 (★ 절대 추측 금지):
+   - "✅ ... 반영 (미가입시 차감 -N만)" 또는 "추가지원금 미입력 시 차감 (-N만)" 처럼 **미입력/미가입 시 차감되는 금액(숫자)이 이미지·텍스트에 명확히 적힌 경우에만** includedDeductions 배열에 양수(deductMan)로 넣으세요! (최초 계산 시에는 차감 미반영 상태가 기본입니다.)
+   - **★ 주의**: 단순히 "마이스마트콜", "보험", "특별점", "기본 부가 2종" 등 **차감 금액(-N만)이 명시되지 않은 일반 부가서비스 안내 문구를 보고 임의로 '마스콜 미가입 차감 -1만' 같은 항목을 지어내지 마세요!** 실제 차감액 표기가 없으면 includedDeductions는 반드시 빈 배열 []로 반환하세요.
+   - "추가 5000" 또는 "보험 가입시 추가 5,000원" 처럼 가입 시 표 숫자에 **추가로 더해지는 금액**이 명확히 적힌 경우만 만원 단위로 변환해 addonBonusMan(예: 5000원 -> 0.5)에 넣으세요.
 7. 구두정책 문구 분류 규칙 (매우 중요 — 특히 구간별 차등 지급 & 미입력 차감 주의!):
    - **policyAdjustments (체크 해제 시 빠지는 가산 정책)**: 표 숫자에 아직 안 들어가 있어서 일반 번이/기변(공시 또는 선약) 단가에 실제로 **더하는(+) 구두정책**(예: 추지 정책, 선약 기변 구두정책, 특정 기종 추가금)만 넣으세요. (절대로 음수 차감 항목을 넣지 마세요!)
    - **★ 구간별 차등 지급(예: "20만▲ +5만 / 10만▲ +3만 / 05만▲ +1만", "20만 이상 +3만") 판독 절대 규칙**:
@@ -21720,14 +21746,14 @@ JSON 응답 스키마:
   ],
   "includedDeductions": [
     {
-      "title": "마이스마트콜/부가 포함 조건",
+      "title": "이미지 내 실제 차감 문구가 있을 때만 기재 (없으면 빈 배열 [])",
       "category": "부가서비스 | 그레이드 | 구두정책 | 요금제정책",
       "contractType": "all",
       "moveType": "all",
-      "deductMan": 2,
+      "deductMan": 0,
       "includeDeviceIds": [],
       "excludeDeviceIds": [],
-      "conditionNote": "단가표 포함 조건 (체크 해제 시 -2만 차감)"
+      "conditionNote": "이미지에 실제 명시된 차감 조건과 차감 금액만 그대로 기재"
     }
   ],
   "policyAdjustments": [
