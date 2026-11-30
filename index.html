@@ -264,6 +264,19 @@
     .daily-drop-after td {
       box-shadow: inset 0 -3px 0 0 #4f46e5;
     }
+    .test2-no-text-select,
+    .test2-no-text-select td,
+    .test2-no-text-select td span,
+    .test2-no-text-select td div {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .test2-no-text-select input,
+    .test2-no-text-select textarea,
+    .test2-no-text-select select {
+      -webkit-user-select: text;
+      user-select: text;
+    }
   </style>
 </head>
 <body class="bg-slate-50/70 text-slate-800 antialiased p-2 sm:p-5 min-h-screen">
@@ -987,7 +1000,7 @@
                       <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
                     </th>
                     <th id="dailyThModelCol" class="relative p-2.5" style="width: 210px;">
-                      <span class="flex items-center">
+                      <span id="dailyThModelInner" class="flex items-center">
                         <span id="dailyThModelText">기종 선택 (드롭다운)</span>
                         <button type="button" class="help-btn daily-legacy-help" onmouseenter="showHelpTip(event, this, '<b>기종 선택 드롭다운</b><br>단가를 입력할 모델을 선택합니다. 넷가표와 완전히 독립적이므로 자유롭게 순서를 구성할 수 있습니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>기종 선택 드롭다운</b><br>단가를 입력할 모델을 선택합니다. 넷가표와 완전히 독립적이므로 자유롭게 순서를 구성할 수 있습니다.')" title="기종 선택 안내">?</button>
                       </span>
@@ -7112,12 +7125,34 @@ service cloud.firestore {
       if (modeCol) modeCol.classList.toggle('hidden', !enabled);
       if (tierCol) tierCol.classList.toggle('hidden', !enabled);
 
+      const thModel = document.getElementById('dailyThModelCol');
+      const thModelInner = document.getElementById('dailyThModelInner');
       const modelTxt = document.getElementById('dailyThModelText');
       const mnpRateTxt = document.getElementById('dailyThMnpRateText');
       const mnpLocTxt = document.getElementById('dailyThMnpLocText');
       const chgRateTxt = document.getElementById('dailyThChgRateText');
       const chgLocTxt = document.getElementById('dailyThChgLocText');
       if (modelTxt) modelTxt.innerText = enabled ? '기종선택' : '기종 선택 (드롭다운)';
+      if (thModel) {
+        thModel.style.width = enabled ? '16%' : '210px';
+        thModel.style.minWidth = enabled ? '150px' : '';
+        thModel.className = enabled ? 'relative p-2.5 text-center' : 'relative p-2.5';
+      }
+      if (thModelInner) {
+        thModelInner.className = enabled ? 'flex items-center justify-center' : 'flex items-center';
+      }
+      if (modeCol) {
+        modeCol.style.width = enabled ? '8%' : '112px';
+        modeCol.style.minWidth = enabled ? '78px' : '';
+      }
+      if (tierCol) {
+        tierCol.style.width = enabled ? '12.5%' : '136px';
+        tierCol.style.minWidth = enabled ? '115px' : '';
+      }
+      if (deleteCol) {
+        deleteCol.style.width = enabled ? '3.5%' : '36px';
+        deleteCol.style.minWidth = enabled ? '34px' : '';
+      }
       if (mnpRateTxt) mnpRateTxt.innerText = enabled ? '번이단가' : '번호이동 단가';
       if (mnpLocTxt) mnpLocTxt.innerText = enabled ? '대리점' : '번이 단가처';
       if (chgRateTxt) chgRateTxt.innerText = enabled ? '기변단가' : '기기변경 단가';
@@ -7132,24 +7167,32 @@ service cloud.firestore {
       const thChgRate = document.getElementById('dailyThChgRateCol');
       const thChgLoc = document.getElementById('dailyThChgLocCol');
       if (thMnpRate) {
+        thMnpRate.style.width = enabled ? '13%' : '108px';
         thMnpRate.className = enabled
           ? 'relative p-2.5 text-center bg-sky-50/90 text-sky-950 font-black border-t-2 border-t-sky-500 border-l-2 border-l-sky-400'
           : 'relative p-2.5 text-center';
       }
       if (thMnpLoc) {
+        thMnpLoc.style.width = enabled ? '17%' : '108px';
         thMnpLoc.className = enabled
           ? 'relative p-2.5 text-center bg-sky-50/90 text-sky-950 font-black border-t-2 border-t-sky-500 border-r-2 border-r-sky-400'
           : 'relative p-2.5 text-center';
       }
       if (thChgRate) {
+        thChgRate.style.width = enabled ? '13%' : '108px';
         thChgRate.className = enabled
           ? 'relative p-2.5 text-center bg-violet-50/90 text-violet-950 font-black border-t-2 border-t-violet-500 border-l-2 border-l-violet-400'
           : 'relative p-2.5 text-center';
       }
       if (thChgLoc) {
+        thChgLoc.style.width = enabled ? '17%' : '108px';
         thChgLoc.className = enabled
           ? 'relative p-2.5 text-center bg-violet-50/90 text-violet-950 font-black border-t-2 border-t-violet-500 border-r-2 border-r-violet-400'
           : 'relative p-2.5 text-center';
+      }
+      const dailyBodyEl = document.getElementById('dailyTableBody');
+      if (dailyBodyEl) {
+        dailyBodyEl.classList.toggle('test2-no-text-select', enabled);
       }
 
       if (viewSwitch) {
@@ -7220,6 +7263,10 @@ service cloud.firestore {
         const srcIdx = parseInt(tr.getAttribute('data-index'), 10);
         if (isNaN(srcIdx)) return;
 
+        // 글자 드래그(텍스트 선택)와 표 행 드래그 충돌 원천 차단
+        e.preventDefault();
+        try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch (err) {}
+
         let active = false;
         let targetIdx = srcIdx;
         let dropPos = 'before';
@@ -7245,7 +7292,9 @@ service cloud.firestore {
         };
 
         const activateDrag = (ev) => {
+          if (active) return;
           active = true;
+          clearTimeout(holdTimer);
           document.body.style.cursor = 'grabbing';
           document.body.style.userSelect = 'none';
           tr.classList.add('daily-row-hold-dragging');
@@ -7258,15 +7307,15 @@ service cloud.firestore {
           document.body.appendChild(ghost);
         };
 
-        const holdTimer = setTimeout(() => activateDrag(null), 190);
+        const holdTimer = setTimeout(() => activateDrag(null), 120);
 
         function onMove(mv) {
           if (!active) {
-            if (Math.hypot(mv.clientX - startX, mv.clientY - startY) > 7) {
-              clearTimeout(holdTimer);
-              cleanup();
+            if (Math.hypot(mv.clientX - startX, mv.clientY - startY) > 4) {
+              activateDrag(mv);
+            } else {
+              return;
             }
-            return;
           }
           if (ghost) {
             ghost.style.left = `${mv.clientX + 12}px`;
@@ -7350,8 +7399,8 @@ service cloud.firestore {
         if (rowId === 'empty' || !rowId) {
           tr.innerHTML = isTest2 ? `
             <td class="p-2">
-              <button type="button" onclick="openCustomDevicePicker('daily', ${idx}, 'empty', this)" class="device-picker-trigger flex items-center justify-between gap-1 w-full px-2.5 py-1 bg-white hover:bg-purple-50/50 border border-dashed border-slate-300 hover:border-purple-400 rounded-lg text-xs font-bold text-slate-500 transition shadow-2xs group cursor-pointer text-left" data-device-id="empty" title="클릭하여 기종 변경">
-                <span class="truncate">-- 구분선 (여백 칸) --</span>
+              <button type="button" onclick="openCustomDevicePicker('daily', ${idx}, 'empty', this)" class="device-picker-trigger flex items-center justify-center gap-1 w-full px-2 py-1 bg-white hover:bg-purple-50/50 border border-dashed border-slate-300 hover:border-purple-400 rounded-lg text-xs font-bold text-slate-500 transition shadow-2xs group cursor-pointer text-center" data-device-id="empty" title="클릭하여 기종 변경">
+                <span class="truncate flex-1 text-center">-- 구분선 --</span>
                 <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
               </button>
             </td>
@@ -7465,12 +7514,12 @@ service cloud.firestore {
                 ${isDeviceSunyak ? '선약' : '공시'}
               </button>
               ${showLowSubCheck ? `
-                <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-[10px] font-extrabold text-indigo-700 hover:bg-indigo-100 cursor-pointer select-none whitespace-nowrap" title="공시지원금 30만원 미만 기종은 공시 기준을 유지한 채 선약단가로 계산할 수 있습니다.">
+                <label class="inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-[9.5px] leading-tight font-extrabold text-indigo-700 hover:bg-indigo-100 cursor-pointer select-none text-center" title="공시지원금 30만원 미만 기종은 공시 기준을 유지한 채 선약단가로 계산할 수 있습니다.">
                   <input type="checkbox"
                          ${isDeviceSunyakGongsi ? 'checked' : ''}
                          onchange="toggleSunyakForGongsiForCarrier('${d.id}', '${activeInputCarrier}', this.checked)"
-                         class="w-3 h-3 rounded border-indigo-300 text-indigo-600 focus:ring-1 focus:ring-indigo-500 cursor-pointer" />
-                  <span>선약단가 공시적용</span>
+                         class="w-3 h-3 rounded border-indigo-300 text-indigo-600 focus:ring-1 focus:ring-indigo-500 cursor-pointer shrink-0" />
+                  <span>선약단가<br/>공시적용</span>
                 </label>
               ` : ''}
             </div>
@@ -7507,7 +7556,7 @@ service cloud.firestore {
           </td>
         ` : '';
         const budgetMetaHtml = isBudgetView ? `
-          <div class="mt-0.5 text-[10px] font-semibold text-amber-800 truncate">
+          <div class="mt-0.5 text-[10px] font-semibold text-indigo-800 truncate text-center">
             ${d.isUsim ? '유심·중고개통 전용' : `출고가 ${devEffPrice || '-'}만 · 공시 ${subMnp}/${subChg}만`}
           </div>
         ` : '';
@@ -7553,13 +7602,13 @@ service cloud.firestore {
         tr.innerHTML = `
           ${legacyOrderTdHtml}
           <td class="p-2 font-bold text-slate-800 overflow-hidden">
-            <button type="button" onclick="openCustomDevicePicker('daily', ${idx}, '${d.id}', this)" class="device-picker-trigger flex items-center justify-between gap-1 w-full px-2.5 py-1 bg-white hover:bg-purple-50/50 border border-slate-300 hover:border-purple-400 rounded-lg text-xs font-bold text-slate-800 transition shadow-2xs group cursor-pointer text-left" data-device-id="${d.id}" data-device-name="${d.name}" title="클릭하여 기종 변경">
-              <span class="truncate">${d.name}</span>
+            <button type="button" onclick="openCustomDevicePicker('daily', ${idx}, '${d.id}', this)" class="device-picker-trigger flex items-center ${isTest2 ? 'justify-center text-center' : 'justify-between text-left'} gap-1 w-full px-2 py-1 bg-white hover:bg-purple-50/50 border border-slate-300 hover:border-purple-400 rounded-lg text-xs font-bold text-slate-800 transition shadow-2xs group cursor-pointer" data-device-id="${d.id}" data-device-name="${d.name}" title="클릭하여 기종 변경">
+              <span class="truncate ${isTest2 ? 'flex-1 text-center' : ''}">${d.name}</span>
               <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
             </button>
             ${budgetMetaHtml}
             ${d.id === 's26' ? `
-              <div class="mt-1 flex items-center pl-0.5">
+              <div class="mt-1 flex items-center ${isTest2 ? 'justify-center' : 'pl-0.5'}">
                 <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 cursor-pointer select-none">
                   <input type="checkbox"
                          ${isS26HikeActive(activeInputCarrier) ? 'checked' : ''}
