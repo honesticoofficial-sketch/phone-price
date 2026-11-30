@@ -6623,9 +6623,8 @@ service cloud.firestore {
       if (vfb) vfb.classList.toggle('hidden', t !== 'calc');
       const appEl = document.getElementById('app');
       if (appEl) {
-        const useWideDaily = isTest2FeatureEnabled() && t === 'daily';
-        appEl.classList.toggle('max-w-7xl', !useWideDaily);
-        appEl.classList.toggle('max-w-[1520px]', useWideDaily);
+        appEl.classList.add('max-w-7xl');
+        appEl.classList.remove('max-w-[1520px]', 'max-w-[1640px]');
       }
       if (t === 'adtable') {
         loadAdPosterSettings(currentStoreId);
@@ -7107,13 +7106,12 @@ service cloud.firestore {
 
       if (!enabled) test2DailyViewMode = 'main';
       if (appEl) {
-        const useWideDaily = enabled && currentTab === 'daily';
-        appEl.classList.toggle('max-w-7xl', !useWideDaily);
-        appEl.classList.toggle('max-w-[1520px]', useWideDaily);
+        appEl.classList.add('max-w-7xl');
+        appEl.classList.remove('max-w-[1520px]', 'max-w-[1640px]');
       }
       const dailyTbl = document.getElementById('dailyTable');
       if (dailyTbl) {
-        dailyTbl.style.minWidth = enabled ? '1110px' : '680px';
+        dailyTbl.style.minWidth = enabled ? '884px' : '680px';
       }
       if (dailyTabText) {
         dailyTabText.innerText = enabled ? '리베이트' : '리베이트입력';
@@ -7140,24 +7138,24 @@ service cloud.firestore {
       const chgLocTxt = document.getElementById('dailyThChgLocText');
       if (modelTxt) modelTxt.innerText = enabled ? '기종선택' : '기종 선택 (드롭다운)';
       if (thModel) {
-        thModel.style.width = enabled ? '185px' : '210px';
-        thModel.style.minWidth = enabled ? '185px' : '';
+        thModel.style.width = enabled ? '172px' : '210px';
+        thModel.style.minWidth = enabled ? '172px' : '';
         thModel.className = enabled ? 'relative p-2.5 text-center' : 'relative p-2.5';
       }
       if (thModelInner) {
         thModelInner.className = enabled ? 'flex items-center justify-center' : 'flex items-center';
       }
       if (modeCol) {
-        modeCol.style.width = enabled ? '96px' : '112px';
-        modeCol.style.minWidth = enabled ? '96px' : '';
+        modeCol.style.width = enabled ? '78px' : '112px';
+        modeCol.style.minWidth = enabled ? '78px' : '';
       }
       if (tierCol) {
-        tierCol.style.width = enabled ? '148px' : '136px';
-        tierCol.style.minWidth = enabled ? '148px' : '';
+        tierCol.style.width = enabled ? '130px' : '136px';
+        tierCol.style.minWidth = enabled ? '130px' : '';
       }
       if (deleteCol) {
-        deleteCol.style.width = enabled ? '40px' : '36px';
-        deleteCol.style.minWidth = enabled ? '40px' : '';
+        deleteCol.style.width = enabled ? '36px' : '36px';
+        deleteCol.style.minWidth = enabled ? '36px' : '';
       }
       if (mnpRateTxt) mnpRateTxt.innerText = enabled ? '번이단가' : '번호이동 단가';
       if (mnpLocTxt) mnpLocTxt.innerText = enabled ? '대리점' : '번이 단가처';
@@ -7173,29 +7171,29 @@ service cloud.firestore {
       const thChgRate = document.getElementById('dailyThChgRateCol');
       const thChgLoc = document.getElementById('dailyThChgLocCol');
       if (thMnpRate) {
-        thMnpRate.style.width = enabled ? '120px' : '108px';
-        thMnpRate.style.minWidth = enabled ? '120px' : '';
+        thMnpRate.style.width = enabled ? '102px' : '108px';
+        thMnpRate.style.minWidth = enabled ? '102px' : '';
         thMnpRate.className = enabled
           ? 'relative p-2.5 text-center bg-sky-50/90 text-sky-950 font-black border-t-2 border-t-sky-500 border-l-2 border-l-sky-400'
           : 'relative p-2.5 text-center';
       }
       if (thMnpLoc) {
-        thMnpLoc.style.width = enabled ? '195px' : '108px';
-        thMnpLoc.style.minWidth = enabled ? '195px' : '';
+        thMnpLoc.style.width = enabled ? '132px' : '108px';
+        thMnpLoc.style.minWidth = enabled ? '132px' : '';
         thMnpLoc.className = enabled
           ? 'relative p-2.5 text-center bg-sky-50/90 text-sky-950 font-black border-t-2 border-t-sky-500 border-r-2 border-r-sky-400'
           : 'relative p-2.5 text-center';
       }
       if (thChgRate) {
-        thChgRate.style.width = enabled ? '120px' : '108px';
-        thChgRate.style.minWidth = enabled ? '120px' : '';
+        thChgRate.style.width = enabled ? '102px' : '108px';
+        thChgRate.style.minWidth = enabled ? '102px' : '';
         thChgRate.className = enabled
           ? 'relative p-2.5 text-center bg-violet-50/90 text-violet-950 font-black border-t-2 border-t-violet-500 border-l-2 border-l-violet-400'
           : 'relative p-2.5 text-center';
       }
       if (thChgLoc) {
-        thChgLoc.style.width = enabled ? '195px' : '108px';
-        thChgLoc.style.minWidth = enabled ? '195px' : '';
+        thChgLoc.style.width = enabled ? '132px' : '108px';
+        thChgLoc.style.minWidth = enabled ? '132px' : '';
         thChgLoc.className = enabled
           ? 'relative p-2.5 text-center bg-violet-50/90 text-violet-950 font-black border-t-2 border-t-violet-500 border-r-2 border-r-violet-400'
           : 'relative p-2.5 text-center';
@@ -7241,7 +7239,7 @@ service cloud.firestore {
       }
       if (splitWrap) {
         splitWrap.className = enabled
-          ? 'grid grid-cols-[minmax(1110px,1fr)_330px] gap-4 items-stretch min-w-[1456px]'
+          ? 'grid grid-cols-[minmax(886px,1fr)_318px] gap-4 items-stretch min-w-[1220px]'
           : 'grid grid-cols-1 gap-4 items-start';
       }
       if (enabled && typeof renderTest2BonusSummary === 'function') {
