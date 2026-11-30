@@ -189,7 +189,7 @@
       #tab-calc, #tab-daily, #tab-ad, #tab-compare, #tab-request,
       #cardEditorPanel, #cardTopControls, #cardAlertBanner,
       #historyModal, #subsidyChangesModal, #siteUpdatesModal, #settingsModal, #newRequestModal, #copyPriceModal, #addDeviceModal, 
-      #qrCropperModal, #geminiKeyModal, #storeContactModal, #rebateAutoModal, #policyDetailPopupModal, #test2PlanChartModal, #test2ChannelPickerModal,
+      #qrCropperModal, #geminiKeyModal, #storeContactModal, #rebateAutoModal, #policyDetailPopupModal, #test2PlanChartModal, #test2ChannelPickerModal, #test2UsimModal,
       .no-print, .help-btn {
         display: none !important;
       }
@@ -247,6 +247,22 @@
     #adPosterSheet.poster-locked .drag-handle,
     #adPosterSheet.poster-locked .poster-move-btn {
       display: none !important;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .daily-row-hold-dragging {
+      opacity: 0.35;
+      background-color: #eef2ff !important;
+    }
+    .daily-drop-before td {
+      box-shadow: inset 0 3px 0 0 #4f46e5;
+    }
+    .daily-drop-after td {
+      box-shadow: inset 0 -3px 0 0 #4f46e5;
     }
   </style>
 </head>
@@ -865,11 +881,12 @@
         <div id="dailyTest2BudgetBar" class="hidden flex-wrap items-center justify-between gap-2.5 bg-amber-50/90 border border-amber-200 rounded-xl px-3.5 py-2">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-black">저가·유심 전용 창</span>
-            <span id="dailyTest2BudgetStats" class="text-[11px] font-bold text-amber-950">보급형(A/와이드/퀀텀) · 유심/중고개통 리베이트 및 실구매가 계산</span>
+            <span id="dailyTest2BudgetStats" class="text-[11px] font-bold text-amber-950">상단 유심개통 표 + 하단 통신사별 단가 보유 저가폰</span>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="openTest2UsimModal()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black shadow-2xs transition cursor-pointer">📷 유심 단가 입력</button>
             <button type="button" onclick="importTest2CatalogBudgetModels(activeInputCarrier)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-black shadow-2xs transition cursor-pointer">✨ 수집된 A·보급형 불러오기</button>
-            <button type="button" onclick="promptAddTest2BudgetDevice()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-black shadow-2xs transition cursor-pointer">+ 저가/유심 직접 추가</button>
+            <button type="button" onclick="promptAddTest2BudgetDevice()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-black shadow-2xs transition cursor-pointer">+ 저가 직접 추가</button>
           </div>
         </div>
 
@@ -882,7 +899,7 @@
               <button type="button" id="dailyRateTypeBtn-gongsi" onclick="setDailyRateType('gongsi')" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer">공시단가 전체</button>
               <button type="button" id="dailyRateTypeBtn-sunyak" onclick="setDailyRateType('sunyak')" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer">선약단가 전체</button>
             </div>
-            <span class="text-[11px] text-slate-500 font-medium hidden sm:inline">기종별 요금제 구간·공시 자동 연동 (클라우드 추가 소모 없음)</span>
+            <span class="text-[11px] text-slate-500 font-medium hidden sm:inline">표 빈 공간 꾹 눌러 순서 이동</span>
           </div>
           <div id="dailyTest2BonusSummary" class="flex items-center gap-1.5 flex-wrap text-[11px] font-bold text-slate-600">
             <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">도매 +10만</span>
@@ -908,72 +925,101 @@
         </div>
 
         <div id="dailyMainSplitContainer" class="grid grid-cols-1 gap-4 items-start">
-          <div class="overflow-x-auto border border-slate-200 rounded-xl min-w-0">
-            <table id="dailyTable" class="w-full text-xs text-left border-collapse" style="table-layout: fixed; min-width: 680px;">
-              <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 select-none">
-                <tr>
-                  <th class="relative p-2.5 text-center" style="width: 96px; min-width: 92px;">
-                    <span class="flex items-center justify-center">
-                      순서
-                      <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>단가표 순서 이동</b><br>좌측 핸들 아이콘을 마우스로 잡고 위아래로 끌어서 배치 순서를 바꿀 수 있습니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>단가표 순서 이동</b><br>좌측 핸들 아이콘을 마우스로 잡고 위아래로 끌어서 배치 순서를 바꿀 수 있습니다.')" title="순서 이동 안내">?</button>
-                    </span>
-                    <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
-                  </th>
-                  <th class="relative p-2.5" style="width: 210px;">
-                    <span class="flex items-center">
-                      기종 선택 (드롭다운)
-                      <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>기종 선택 드롭다운</b><br>단가를 입력할 모델을 선택합니다. 넷가표와 완전히 독립적이므로 자유롭게 순서를 구성할 수 있습니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>기종 선택 드롭다운</b><br>단가를 입력할 모델을 선택합니다. 넷가표와 완전히 독립적이므로 자유롭게 순서를 구성할 수 있습니다.')" title="기종 선택 안내">?</button>
-                    </span>
-                    <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
-                  </th>
-                  <th id="dailyThModeCol" class="hidden relative p-2.5 text-center" style="width: 124px;">
-                    <span class="flex items-center justify-center">
-                      기준 (공시/선약)
-                      <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>기종별 공시 · 선약 · 30만 미만 체크</b><br>기종마다 [공시]와 [선약]을 따로 선택할 수 있습니다.<br>• 공시지원금 30만원 미만 기종은 <b>[선약단가 공시적용]</b> 체크 시 공통지원금을 유지한 채 선약단가로 계산됩니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>기종별 공시 · 선약 · 30만 미만 체크</b><br>기종마다 [공시]와 [선약]을 따로 선택할 수 있습니다.<br>• 공시지원금 30만원 미만 기종은 <b>[선약단가 공시적용]</b> 체크 시 공통지원금을 유지한 채 선약단가로 계산됩니다.')" title="기준 안내">?</button>
-                    </span>
-                    <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
-                  </th>
-                  <th id="dailyThPlanTierCol" class="hidden relative p-2.5 text-center" style="width: 132px;">
-                    <span class="flex items-center justify-center">
-                      요금제 구간
-                      <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>기종별 요금제 구간 선택</b><br>기종마다 적용할 요금제 구간을 선택하면 수집된 공식 공시지원금과 구간별 리베이트가 즉시 반영됩니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>기종별 요금제 구간 선택</b><br>기종마다 적용할 요금제 구간을 선택하면 수집된 공식 공시지원금과 구간별 리베이트가 즉시 반영됩니다.')" title="요금제 구간 안내">?</button>
-                    </span>
-                    <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
-                  </th>
-                  <th class="relative p-2.5 text-center" style="width: 105px;">
-                    <span class="flex items-center justify-center">
-                      번호이동 단가
-                      <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>번호이동 대리점 단가 (리베이트)</b><br>통신사 번호이동 개통 시 대리점에서 매장에 지급하는 단가(만원)입니다. 숫자만 입력하거나 품절 시 0 또는 비워두실 수 있습니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>번호이동 대리점 단가 (리베이트)</b><br>통신사 번호이동 개통 시 대리점에서 매장에 지급하는 단가(만원)입니다. 숫자만 입력하거나 품절 시 0 또는 비워두실 수 있습니다.')" title="번이 단가 안내">?</button>
-                    </span>
-                    <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
-                  </th>
-                  <th class="relative p-2.5 text-center" style="width: 95px;">
-                    <span class="flex items-center justify-center">
-                      번이 단가처
-                      <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>단가처 (거래처)</b><br>도매, 온라인, 특판, K1 등 해당 단가를 주는 거래처명을 지정합니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>단가처 (거래처)</b><br>도매, 온라인, 특판, K1 등 해당 단가를 주는 거래처명을 지정합니다.')" title="단가처 안내">?</button>
-                    </span>
-                    <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
-                  </th>
-                  <th class="relative p-2.5 text-center" style="width: 105px;">
-                    <span class="flex items-center justify-center">
-                      기기변경 단가
-                      <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>기기변경 대리점 단가 (리베이트)</b><br>통신사 기기변경 개통 시 대리점에서 매장에 지급하는 단가(만원)입니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>기기변경 대리점 단가 (리베이트)</b><br>통신사 기기변경 개통 시 대리점에서 매장에 지급하는 단가(만원)입니다.')" title="기변 단가 안내">?</button>
-                    </span>
-                    <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
-                  </th>
-                  <th class="relative p-2.5 text-center" style="width: 95px;">
-                    <span class="flex items-center justify-center">
-                      기변 단가처
-                      <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>기기변경 단가처</b><br>기변 단가를 제공하는 거래처명을 지정합니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>기기변경 단가처</b><br>기변 단가를 제공하는 거래처명을 지정합니다.')" title="단가처 안내">?</button>
-                    </span>
-                    <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody id="dailyTableBody" class="divide-y divide-slate-100">
-                <!-- JS 렌더링 -->
-              </tbody>
-            </table>
+          <div class="space-y-3 min-w-0">
+            <!-- 테스트매장2 전용: 저가·유심 상단 유심개통 별도 표 -->
+            <div id="test2UsimTopSection" class="hidden border border-indigo-200 rounded-xl bg-gradient-to-b from-indigo-50/50 to-white overflow-hidden shadow-2xs">
+              <div class="px-3.5 py-2.5 border-b border-indigo-100 bg-indigo-50/70 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-black">유심개통</span>
+                  <span id="test2UsimMetaText" class="text-[11px] font-bold text-indigo-950">번이·신규 전용 (기변 없음)</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="openTest2UsimModal()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black shadow-2xs transition cursor-pointer">📷 유심 단가표 입력</button>
+                  <button type="button" onclick="promptAddTest2UsimItem()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-black transition cursor-pointer">+ 직접 추가</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead class="bg-slate-50/90 text-slate-700 font-extrabold border-b border-slate-200">
+                    <tr>
+                      <th class="px-3 py-2 w-[170px]">단가처</th>
+                      <th class="px-3 py-2 w-[95px] text-center">얼마</th>
+                      <th class="px-3 py-2 w-[160px]">요금제</th>
+                      <th class="px-3 py-2">조건</th>
+                      <th class="px-2 py-2 w-[36px] text-center"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="test2UsimTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl min-w-0">
+              <table id="dailyTable" class="w-full text-xs text-left border-collapse" style="table-layout: fixed; min-width: 680px;">
+                <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 select-none">
+                  <tr>
+                    <th id="dailyThOrderCol" class="relative p-2.5 text-center" style="width: 96px; min-width: 92px;">
+                      <span class="flex items-center justify-center">
+                        순서
+                        <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>단가표 순서 이동</b><br>좌측 핸들 아이콘을 마우스로 잡고 위아래로 끌어서 배치 순서를 바꿀 수 있습니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>단가표 순서 이동</b><br>좌측 핸들 아이콘을 마우스로 잡고 위아래로 끌어서 배치 순서를 바꿀 수 있습니다.')" title="순서 이동 안내">?</button>
+                      </span>
+                      <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
+                    </th>
+                    <th id="dailyThModelCol" class="relative p-2.5" style="width: 210px;">
+                      <span class="flex items-center">
+                        <span id="dailyThModelText">기종 선택 (드롭다운)</span>
+                        <button type="button" class="help-btn daily-legacy-help" onmouseenter="showHelpTip(event, this, '<b>기종 선택 드롭다운</b><br>단가를 입력할 모델을 선택합니다. 넷가표와 완전히 독립적이므로 자유롭게 순서를 구성할 수 있습니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>기종 선택 드롭다운</b><br>단가를 입력할 모델을 선택합니다. 넷가표와 완전히 독립적이므로 자유롭게 순서를 구성할 수 있습니다.')" title="기종 선택 안내">?</button>
+                      </span>
+                      <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
+                    </th>
+                    <th id="dailyThModeCol" class="hidden relative p-2.5 text-center" style="width: 112px;">
+                      <span class="flex items-center justify-center">
+                        <span id="dailyThModeText">기준</span>
+                      </span>
+                      <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
+                    </th>
+                    <th id="dailyThPlanTierCol" class="hidden relative p-2.5 text-center" style="width: 136px;">
+                      <span class="flex items-center justify-center">
+                        요금제 구간
+                      </span>
+                      <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
+                    </th>
+                    <th id="dailyThMnpRateCol" class="relative p-2.5 text-center" style="width: 108px;">
+                      <span class="flex items-center justify-center">
+                        <span id="dailyThMnpRateText">번호이동 단가</span>
+                        <button type="button" class="help-btn daily-legacy-help" onmouseenter="showHelpTip(event, this, '<b>번호이동 대리점 단가 (리베이트)</b><br>통신사 번호이동 개통 시 대리점에서 매장에 지급하는 단가(만원)입니다. 숫자만 입력하거나 품절 시 0 또는 비워두실 수 있습니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>번호이동 대리점 단가 (리베이트)</b><br>통신사 번호이동 개통 시 대리점에서 매장에 지급하는 단가(만원)입니다. 숫자만 입력하거나 품절 시 0 또는 비워두실 수 있습니다.')" title="번이 단가 안내">?</button>
+                      </span>
+                      <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
+                    </th>
+                    <th id="dailyThMnpLocCol" class="relative p-2.5 text-center" style="width: 108px;">
+                      <span class="flex items-center justify-center">
+                        <span id="dailyThMnpLocText">번이 단가처</span>
+                        <button type="button" class="help-btn daily-legacy-help" onmouseenter="showHelpTip(event, this, '<b>단가처 (거래처)</b><br>도매, 온라인, 특판, K1 등 해당 단가를 주는 거래처명을 지정합니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>단가처 (거래처)</b><br>도매, 온라인, 특판, K1 등 해당 단가를 주는 거래처명을 지정합니다.')" title="단가처 안내">?</button>
+                      </span>
+                      <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
+                    </th>
+                    <th id="dailyThChgRateCol" class="relative p-2.5 text-center" style="width: 108px;">
+                      <span class="flex items-center justify-center">
+                        <span id="dailyThChgRateText">기기변경 단가</span>
+                        <button type="button" class="help-btn daily-legacy-help" onmouseenter="showHelpTip(event, this, '<b>기기변경 대리점 단가 (리베이트)</b><br>통신사 기기변경 개통 시 대리점에서 매장에 지급하는 단가(만원)입니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>기기변경 대리점 단가 (리베이트)</b><br>통신사 기기변경 개통 시 대리점에서 매장에 지급하는 단가(만원)입니다.')" title="기변 단가 안내">?</button>
+                      </span>
+                      <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
+                    </th>
+                    <th id="dailyThChgLocCol" class="relative p-2.5 text-center" style="width: 108px;">
+                      <span class="flex items-center justify-center">
+                        <span id="dailyThChgLocText">기변 단가처</span>
+                        <button type="button" class="help-btn daily-legacy-help" onmouseenter="showHelpTip(event, this, '<b>기기변경 단가처</b><br>기변 단가를 제공하는 거래처명을 지정합니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>기기변경 단가처</b><br>기변 단가를 제공하는 거래처명을 지정합니다.')" title="단가처 안내">?</button>
+                      </span>
+                      <div class="column-resizer" onmousedown="initColResize(event, this, 'dailyTable')" title="경계선을 드래그하여 열 너비 조절"></div>
+                    </th>
+                    <th id="dailyThDeleteCol" class="hidden relative p-2 text-center" style="width: 36px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="dailyTableBody" class="divide-y divide-slate-100">
+                  <!-- JS 렌더링 -->
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <!-- 테스트매장2 전용: 단가표 포함 · 미포함 정책 정리 사이드 패널 -->
@@ -3142,12 +3188,17 @@ service cloud.firestore {
             </div>
           </div>
 
-          <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-            <button type="button" onclick="closeRebateAutoModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">취소</button>
-            <button type="button" onclick="runRebateAutoAnalysis()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer">
-              <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-              <span>AI 단가 분석 및 자동입력</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeRebateAutoModal(); openTest2UsimModal();" class="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-extrabold transition cursor-pointer" title="유심개통 단가표만 별도로 넣을 때 사용하세요">
+              <span>📷 유심 단가만 따로 입력</span>
             </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="closeRebateAutoModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">취소</button>
+              <button type="button" onclick="runRebateAutoAnalysis()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer">
+                <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span>AI 단가 분석 및 자동입력</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -3245,6 +3296,89 @@ service cloud.firestore {
           <button type="button" onclick="closeTest2ChannelPicker()" class="w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold text-base transition cursor-pointer">&times;</button>
         </div>
         <div id="test2PickerBody" class="p-4 sm:p-5 space-y-4 max-h-[75vh] overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 테스트매장2 전용: 유심개통 단가표 전용 AI 입력 모달 ==================== -->
+    <div id="test2UsimModal" onclick="if(event.target===this) closeTest2UsimModal()" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 hidden">
+      <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full border border-slate-200/90 flex flex-col max-h-[90vh] overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-indigo-50/50 shrink-0">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-base shadow-xs shrink-0">💳</span>
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">유심개통 단가표 전용 입력</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">유심 단가만 필요할 때 따로 이미지를 넣으면 도매·온라인별로 보관되어 저가·유심 창 상단에 표시됩니다.</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeTest2UsimModal()" class="w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold text-lg transition cursor-pointer">&times;</button>
+        </div>
+
+        <div id="test2UsimStepInput" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectTest2UsimCarrier('SK')" id="usimCarrierBtn-SK" class="py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer">SK</button>
+            <button type="button" onclick="selectTest2UsimCarrier('KT')" id="usimCarrierBtn-KT" class="py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer">KT</button>
+            <button type="button" onclick="selectTest2UsimCarrier('LG')" id="usimCarrierBtn-LG" class="py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer">LG</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" onclick="selectTest2UsimSlot('wholesale')" id="usimSlotTab-wholesale" class="p-2.5 rounded-2xl border-2 text-left transition cursor-pointer">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-black">도매</span>
+                <span id="usimSlotBadge-wholesale" class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-600">0/3</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-1">유심 도매 단가표</div>
+            </button>
+            <button type="button" onclick="selectTest2UsimSlot('online')" id="usimSlotTab-online" class="p-2.5 rounded-2xl border-2 text-left transition cursor-pointer">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-black">온라인</span>
+                <span id="usimSlotBadge-online" class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-600">0/3</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-1">유심 온라인 단가표</div>
+            </button>
+            <div onclick="selectTest2UsimSlot('etc')" id="usimSlotTab-etc" class="p-2.5 rounded-2xl border-2 text-left transition cursor-pointer">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                  <span class="text-xs font-black">기타</span>
+                  <select id="usimEtcChannelSelect" onchange="changeTest2UsimEtcChannel(this.value)" class="px-1.5 py-0.5 rounded-md border border-slate-300 bg-white text-[11px] font-black text-indigo-700 cursor-pointer">
+                    <option value="K1">K1</option>
+                    <option value="특판">특판</option>
+                  </select>
+                </div>
+                <span id="usimSlotBadge-etc" class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-600">0/3</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-1">기타 단가표</div>
+            </div>
+          </div>
+
+          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span id="usimDropZoneLabel" class="text-xs font-black text-indigo-700">[SK · 도매] 유심 단가표 이미지</span>
+              <button type="button" onclick="clearCurrentTest2UsimSlot()" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">현재 칸 비우기</button>
+            </div>
+            <div id="usimDropZone" tabindex="0"
+                 onclick="this.focus()"
+                 ondragover="event.preventDefault(); this.classList.add('border-indigo-500','bg-indigo-50/70')"
+                 ondragleave="this.classList.remove('border-indigo-500','bg-indigo-50/70')"
+                 ondrop="event.preventDefault(); this.classList.remove('border-indigo-500','bg-indigo-50/70'); appendTest2UsimImages(Array.from(event.dataTransfer?.files||[]))"
+                 class="border-2 border-dashed border-slate-300 hover:border-indigo-400 focus:border-indigo-600 bg-white rounded-2xl p-4 text-center transition outline-none cursor-pointer">
+              <input type="file" id="usimFileInput" accept="image/*" multiple class="hidden" onchange="appendTest2UsimImages(Array.from(this.files||[])); this.value='';" />
+              <p class="text-xs font-extrabold text-slate-800">여기를 클릭하고 <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Ctrl + V</span> 붙여넣기 또는 드래그</p>
+              <button type="button" onclick="event.stopPropagation(); document.getElementById('usimFileInput').click()" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-300 text-xs font-extrabold text-slate-700 cursor-pointer">컴퓨터에서 파일 선택</button>
+            </div>
+            <div id="usimImagePreviewGrid" class="hidden grid grid-cols-3 gap-2"></div>
+            <textarea id="usimPolicyTextInput" oninput="updateCurrentTest2UsimPolicyText(this.value)" rows="2" placeholder="선택사항: 유심 관련 추가 조건이나 메모가 있으면 함께 붙여넣으세요..." class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 font-medium focus:outline-none focus:border-indigo-400"></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeTest2UsimModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">닫기</button>
+            <button type="button" onclick="runTest2UsimAutoAnalysis()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer">✨ 유심 단가 분석 및 저장</button>
+          </div>
+        </div>
+
+        <div id="test2UsimStepLoading" class="hidden p-10 flex-col items-center justify-center text-center space-y-4">
+          <div class="w-12 h-12 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
+          <div class="text-sm font-black text-slate-900" id="test2UsimLoadingMsg">유심개통 단가표를 분석하고 있습니다...</div>
+        </div>
       </div>
     </div>
 
@@ -4053,6 +4187,25 @@ service cloud.firestore {
     let test2DailyViewMode = 'main'; // 'main' (주요기종) | 'budget' (저가·유심)
     let test2BudgetDevices = [];
     let test2BudgetDailyRows = { SK: [], KT: [], LG: [] };
+    let test2UsimRates = { SK: { updatedAt: '', items: [] }, KT: { updatedAt: '', items: [] }, LG: { updatedAt: '', items: [] } };
+
+    function getDefaultTest2UsimRates() {
+      return { SK: { updatedAt: '', items: [] }, KT: { updatedAt: '', items: [] }, LG: { updatedAt: '', items: [] } };
+    }
+
+    function ensureTest2UsimRatesInitialized() {
+      if (!test2UsimRates || typeof test2UsimRates !== 'object') {
+        test2UsimRates = getDefaultTest2UsimRates();
+      }
+      ['SK', 'KT', 'LG'].forEach(c => {
+        if (!test2UsimRates[c] || typeof test2UsimRates[c] !== 'object') {
+          test2UsimRates[c] = { updatedAt: '', items: [] };
+        }
+        if (!Array.isArray(test2UsimRates[c].items)) {
+          test2UsimRates[c].items = [];
+        }
+      });
+    }
 
     function getDefaultSelectedPlanTierMap() {
       return { SK: '', KT: '', LG: '' };
@@ -4113,48 +4266,6 @@ service cloud.firestore {
     function getDefaultTest2BudgetDevices() {
       return [
         {
-          id: 't2_usim_new',
-          name: '유심 단독 / 신규·번이 (중고개통)',
-          group: 'USIM',
-          isTest2Budget: true,
-          isUsim: true,
-          prices: { SK: 0, KT: 0, LG: 0 },
-          sub: { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } },
-          rate: { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } },
-          loc: { SK: { mnp: '도매', chg: '도매' }, KT: { mnp: '도매', chg: '도매' }, LG: { mnp: '도매', chg: '도매' } },
-          rateSunyak: getDefaultSunyakRateMap(),
-          locSunyak: getDefaultSunyakLocMap(),
-          agency: getDefaultAgencyMap(),
-          agencySunyak: getDefaultAgencyMap(),
-          selectedPlanTier: { SK: 'M_50', KT: '61K 이상', LG: '55군' },
-          ad: {
-            SK: { mnp: '', chg: '', note: '', hidden: false, sunyak: true, tag: '유심신규/번이' },
-            KT: { mnp: '', chg: '', note: '', hidden: false, sunyak: true, tag: '유심신규/번이' },
-            LG: { mnp: '', chg: '', note: '', hidden: false, sunyak: true, tag: '유심신규/번이' }
-          }
-        },
-        {
-          id: 't2_usim_chg',
-          name: '유심 기변 (중고·자급제)',
-          group: 'USIM',
-          isTest2Budget: true,
-          isUsim: true,
-          prices: { SK: 0, KT: 0, LG: 0 },
-          sub: { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } },
-          rate: { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } },
-          loc: { SK: { mnp: '도매', chg: '도매' }, KT: { mnp: '도매', chg: '도매' }, LG: { mnp: '도매', chg: '도매' } },
-          rateSunyak: getDefaultSunyakRateMap(),
-          locSunyak: getDefaultSunyakLocMap(),
-          agency: getDefaultAgencyMap(),
-          agencySunyak: getDefaultAgencyMap(),
-          selectedPlanTier: { SK: 'M_50', KT: '61K 이상', LG: '55군' },
-          ad: {
-            SK: { mnp: '', chg: '', note: '', hidden: false, sunyak: true, tag: '유심기변' },
-            KT: { mnp: '', chg: '', note: '', hidden: false, sunyak: true, tag: '유심기변' },
-            LG: { mnp: '', chg: '', note: '', hidden: false, sunyak: true, tag: '유심기변' }
-          }
-        },
-        {
           id: 't2_a37',
           name: '갤럭시 A37 5G',
           group: 'A',
@@ -4183,6 +4294,10 @@ service cloud.firestore {
       if (!Array.isArray(test2BudgetDevices) || test2BudgetDevices.length === 0) {
         test2BudgetDevices = getDefaultTest2BudgetDevices();
       } else {
+        test2BudgetDevices = test2BudgetDevices.filter(bd => bd && bd.id !== 't2_usim_new' && bd.id !== 't2_usim_chg');
+        if (test2BudgetDevices.length === 0) {
+          test2BudgetDevices = getDefaultTest2BudgetDevices();
+        }
         test2BudgetDevices.forEach(bd => {
           if (!bd) return;
           bd.isTest2Budget = true;
@@ -4199,10 +4314,37 @@ service cloud.firestore {
         test2BudgetDailyRows = { SK: [], KT: [], LG: [] };
       }
       ['SK', 'KT', 'LG'].forEach(c => {
-        if (!Array.isArray(test2BudgetDailyRows[c]) || test2BudgetDailyRows[c].length === 0) {
-          test2BudgetDailyRows[c] = test2BudgetDevices.map(bd => bd.id);
+        if (!Array.isArray(test2BudgetDailyRows[c])) {
+          test2BudgetDailyRows[c] = test2BudgetDevices.filter(bd => !bd.isUsim).map(bd => bd.id);
+        } else {
+          test2BudgetDailyRows[c] = test2BudgetDailyRows[c].filter(id => id !== 't2_usim_new' && id !== 't2_usim_chg');
         }
       });
+    }
+
+    function syncTest2BudgetRowsForCarrier(carrier = activeInputCarrier) {
+      if (!isTest2FeatureEnabled()) return;
+      ensureTest2BudgetStateInitialized();
+      const noteObj = test2PolicyNotes && test2PolicyNotes[carrier];
+      if (!noteObj || !noteObj.rawCandidatesByDevice) return;
+      const rawMap = noteObj.rawCandidatesByDevice;
+      const matchedBudgetIds = new Set();
+      test2BudgetDevices.forEach(bd => {
+        if (!bd || bd.isUsim) return;
+        const entry = rawMap[bd.id];
+        if (!entry) return;
+        const hasAnyRate = ['gongsiMnp', 'gongsiChg', 'sunyakMnp', 'sunyakChg'].some(bk =>
+          Array.isArray(entry[bk]) && entry[bk].some(c => c && c.rawBase !== null && c.rawBase !== undefined && !isNaN(Number(c.rawBase)))
+        );
+        if (hasAnyRate) matchedBudgetIds.add(bd.id);
+      });
+      if (matchedBudgetIds.size === 0) return;
+      const prevRows = Array.isArray(test2BudgetDailyRows[carrier]) ? test2BudgetDailyRows[carrier] : [];
+      const kept = prevRows.filter(id => id === 'empty' || matchedBudgetIds.has(id));
+      matchedBudgetIds.forEach(id => {
+        if (!kept.includes(id)) kept.push(id);
+      });
+      test2BudgetDailyRows[carrier] = kept;
     }
 
     function findDailyDeviceById(id) {
@@ -4286,21 +4428,11 @@ service cloud.firestore {
       }
       test2DailyViewMode = (mode === 'budget') ? 'budget' : 'main';
       ensureTest2BudgetStateInitialized();
+      ensureTest2UsimRatesInitialized();
       if (test2DailyViewMode === 'budget') {
-        const curRows = test2BudgetDailyRows[activeInputCarrier] || [];
-        const hasCat = !!(test2SubsidyCatalog && test2SubsidyCatalog.carriers && test2SubsidyCatalog.carriers[activeInputCarrier] && test2SubsidyCatalog.carriers[activeInputCarrier].models);
-        if (hasCat && curRows.length <= 3) {
-          importTest2CatalogBudgetModels(activeInputCarrier, true);
-        } else if (!hasCat && typeof ensureTest2SubsidyCatalogLoaded === 'function') {
-          ensureTest2SubsidyCatalogLoaded(false).then(() => {
-            if (isTest2FeatureEnabled() && test2DailyViewMode === 'budget') {
-              const rNow = test2BudgetDailyRows[activeInputCarrier] || [];
-              if (rNow.length <= 3) {
-                importTest2CatalogBudgetModels(activeInputCarrier, true);
-                renderDailyTable();
-              }
-            }
-          });
+        syncTest2BudgetRowsForCarrier(activeInputCarrier);
+        if (typeof ensureTest2SubsidyCatalogLoaded === 'function') {
+          ensureTest2SubsidyCatalogLoaded(false);
         }
       }
       updateTest2DailyUiVisibility();
@@ -4854,8 +4986,16 @@ service cloud.firestore {
         ${tableHtml}`;
     }
 
+    function isTest2ASeriesModel(d) {
+      if (!d) return false;
+      if (d.group === 'A') return true;
+      const text = `${d.name || ''} ${d.catalogCode || ''} ${d.id || ''}`;
+      return /(?:갤럭시\s*A|Galaxy\s*A|\bA\d{2,3}\b|SM-A)/i.test(text);
+    }
+
     function isLowSubModelForSunyakGongsi(d, carrier) {
       if (!d || !carrier || !isTest2FeatureEnabled()) return false;
+      if (d.isUsim || isTest2ASeriesModel(d)) return false;
       const subMnp = getEffectiveDeviceSub(d, carrier, 'mnp');
       const subChg = getEffectiveDeviceSub(d, carrier, 'chg');
       const hasValid = !isNaN(subMnp) || !isNaN(subChg);
@@ -4865,6 +5005,7 @@ service cloud.firestore {
 
     function isAdSunyakForGongsi(d, carrier) {
       if (!d || !carrier || !isTest2FeatureEnabled()) return false;
+      if (d.isUsim || isTest2ASeriesModel(d)) return false;
       const cAd = d.ad && d.ad[carrier];
       return !!(cAd && cAd.sunyakForGongsi);
     }
@@ -6433,6 +6574,12 @@ service cloud.firestore {
       });
       const vfb = document.getElementById('viewFilterBox');
       if (vfb) vfb.classList.toggle('hidden', t !== 'calc');
+      const appEl = document.getElementById('app');
+      if (appEl) {
+        const useWideDaily = isTest2FeatureEnabled() && t === 'daily';
+        appEl.classList.toggle('max-w-7xl', !useWideDaily);
+        appEl.classList.toggle('max-w-[1640px]', useWideDaily);
+      }
       if (t === 'adtable') {
         loadAdPosterSettings(currentStoreId);
         renderAdPosterTable();
@@ -6755,7 +6902,7 @@ service cloud.firestore {
         saveLayouts();
         renderCalcTable();
       } else if (type === 'daily') {
-        const rows = getDailyRows(activeInputCarrier);
+        const rows = getActiveDailyRows(activeInputCarrier);
         const [movedId] = rows.splice(dragSourceIndex, 1);
         rows.splice(targetIdx, 0, movedId);
         saveLayouts();
@@ -6898,16 +7045,25 @@ service cloud.firestore {
       const enabled = isTest2FeatureEnabled();
       const autoBtn = document.getElementById('btnRebateAutoInput');
       const ctrlBar = document.getElementById('dailyTest2ControlsBar');
+      const orderCol = document.getElementById('dailyThOrderCol');
+      const deleteCol = document.getElementById('dailyThDeleteCol');
       const modeCol = document.getElementById('dailyThModeCol');
       const tierCol = document.getElementById('dailyThPlanTierCol');
       const viewSwitch = document.getElementById('test2DailyViewSwitch');
       const budgetBar = document.getElementById('dailyTest2BudgetBar');
+      const usimTopSec = document.getElementById('test2UsimTopSection');
       const policyPanel = document.getElementById('dailyUnlistedPolicyPanel');
       const splitWrap = document.getElementById('dailyMainSplitContainer');
       const dailyTabText = document.getElementById('tabBtnDailyText');
       const appliedBanner = document.getElementById('dailyAutoAppliedBanner');
+      const appEl = document.getElementById('app');
 
       if (!enabled) test2DailyViewMode = 'main';
+      if (appEl) {
+        const useWideDaily = enabled && currentTab === 'daily';
+        appEl.classList.toggle('max-w-7xl', !useWideDaily);
+        appEl.classList.toggle('max-w-[1640px]', useWideDaily);
+      }
       if (dailyTabText) {
         dailyTabText.innerText = enabled ? '리베이트' : '리베이트입력';
       }
@@ -6919,12 +7075,51 @@ service cloud.firestore {
         ctrlBar.classList.toggle('hidden', !enabled);
         ctrlBar.classList.toggle('flex', enabled);
       }
-      if (modeCol) {
-        modeCol.classList.toggle('hidden', !enabled);
+      if (orderCol) orderCol.classList.toggle('hidden', enabled);
+      if (deleteCol) deleteCol.classList.toggle('hidden', !enabled);
+      if (modeCol) modeCol.classList.toggle('hidden', !enabled);
+      if (tierCol) tierCol.classList.toggle('hidden', !enabled);
+
+      const modelTxt = document.getElementById('dailyThModelText');
+      const mnpRateTxt = document.getElementById('dailyThMnpRateText');
+      const mnpLocTxt = document.getElementById('dailyThMnpLocText');
+      const chgRateTxt = document.getElementById('dailyThChgRateText');
+      const chgLocTxt = document.getElementById('dailyThChgLocText');
+      if (modelTxt) modelTxt.innerText = enabled ? '기종선택' : '기종 선택 (드롭다운)';
+      if (mnpRateTxt) mnpRateTxt.innerText = enabled ? '번이단가' : '번호이동 단가';
+      if (mnpLocTxt) mnpLocTxt.innerText = enabled ? '대리점' : '번이 단가처';
+      if (chgRateTxt) chgRateTxt.innerText = enabled ? '기변단가' : '기기변경 단가';
+      if (chgLocTxt) chgLocTxt.innerText = enabled ? '대리점' : '기변 단가처';
+
+      document.querySelectorAll('#dailyTable thead .daily-legacy-help').forEach(el => {
+        el.classList.toggle('hidden', enabled);
+      });
+
+      const thMnpRate = document.getElementById('dailyThMnpRateCol');
+      const thMnpLoc = document.getElementById('dailyThMnpLocCol');
+      const thChgRate = document.getElementById('dailyThChgRateCol');
+      const thChgLoc = document.getElementById('dailyThChgLocCol');
+      if (thMnpRate) {
+        thMnpRate.className = enabled
+          ? 'relative p-2.5 text-center bg-sky-50/90 text-sky-950 font-black border-t-2 border-t-sky-500 border-l-2 border-l-sky-400'
+          : 'relative p-2.5 text-center';
       }
-      if (tierCol) {
-        tierCol.classList.toggle('hidden', !enabled);
+      if (thMnpLoc) {
+        thMnpLoc.className = enabled
+          ? 'relative p-2.5 text-center bg-sky-50/90 text-sky-950 font-black border-t-2 border-t-sky-500 border-r-2 border-r-sky-400'
+          : 'relative p-2.5 text-center';
       }
+      if (thChgRate) {
+        thChgRate.className = enabled
+          ? 'relative p-2.5 text-center bg-violet-50/90 text-violet-950 font-black border-t-2 border-t-violet-500 border-l-2 border-l-violet-400'
+          : 'relative p-2.5 text-center';
+      }
+      if (thChgLoc) {
+        thChgLoc.className = enabled
+          ? 'relative p-2.5 text-center bg-violet-50/90 text-violet-950 font-black border-t-2 border-t-violet-500 border-r-2 border-r-violet-400'
+          : 'relative p-2.5 text-center';
+      }
+
       if (viewSwitch) {
         viewSwitch.classList.toggle('hidden', !enabled);
         viewSwitch.classList.toggle('inline-flex', enabled);
@@ -6944,6 +7139,13 @@ service cloud.firestore {
         budgetBar.classList.toggle('hidden', !showBudgetBar);
         budgetBar.classList.toggle('flex', showBudgetBar);
       }
+      if (usimTopSec) {
+        const showUsimTop = enabled && test2DailyViewMode === 'budget';
+        usimTopSec.classList.toggle('hidden', !showUsimTop);
+        if (showUsimTop && typeof renderTest2UsimTopTable === 'function') {
+          renderTest2UsimTopTable();
+        }
+      }
       if (policyPanel) {
         policyPanel.classList.toggle('hidden', !enabled);
       }
@@ -6953,7 +7155,7 @@ service cloud.firestore {
       }
       if (splitWrap) {
         splitWrap.className = enabled
-          ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start'
+          ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] gap-4 items-start'
           : 'grid grid-cols-1 gap-4 items-start';
       }
       if (enabled && typeof renderTest2BonusSummary === 'function') {
@@ -6970,24 +7172,168 @@ service cloud.firestore {
       }
     }
 
+    let test2HoldDragBound = false;
+    function initTest2DailyRowHoldDrag() {
+      if (test2HoldDragBound) return;
+      const dailyBody = document.getElementById('dailyTableBody');
+      if (!dailyBody) return;
+      test2HoldDragBound = true;
+
+      dailyBody.addEventListener('mousedown', function(e) {
+        if (!isTest2FeatureEnabled() || e.button !== 0) return;
+        if (e.target.closest('input, select, button, label, a, textarea, [data-no-row-drag]')) return;
+        const tr = e.target.closest('tr[data-index]');
+        if (!tr) return;
+
+        const srcIdx = parseInt(tr.getAttribute('data-index'), 10);
+        if (isNaN(srcIdx)) return;
+
+        let active = false;
+        let targetIdx = srcIdx;
+        let dropPos = 'before';
+        let ghost = null;
+        const startX = e.clientX;
+        const startY = e.clientY;
+
+        const clearDropMarks = () => {
+          dailyBody.querySelectorAll('tr').forEach(r => {
+            r.classList.remove('daily-row-hold-dragging', 'daily-drop-before', 'daily-drop-after');
+          });
+        };
+
+        const cleanup = () => {
+          clearTimeout(holdTimer);
+          document.removeEventListener('mousemove', onMove);
+          document.removeEventListener('mouseup', onUp);
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+          if (ghost && ghost.parentNode) ghost.remove();
+          ghost = null;
+          clearDropMarks();
+        };
+
+        const activateDrag = (ev) => {
+          active = true;
+          document.body.style.cursor = 'grabbing';
+          document.body.style.userSelect = 'none';
+          tr.classList.add('daily-row-hold-dragging');
+          const devName = tr.querySelector('.device-picker-trigger span')?.innerText || '행 순서 이동';
+          ghost = document.createElement('div');
+          ghost.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;background:rgba(238,242,255,0.96);border:2px solid #4f46e5;border-radius:10px;padding:6px 14px;font-size:12px;font-weight:800;color:#1e1b4b;box-shadow:0 10px 25px rgba(15,23,42,0.22);display:flex;align-items:center;gap:8px;';
+          ghost.innerHTML = `<span>↕</span><span>${escapeHtml(devName)}</span>`;
+          ghost.style.left = `${(ev ? ev.clientX : startX) + 12}px`;
+          ghost.style.top = `${(ev ? ev.clientY : startY) - 14}px`;
+          document.body.appendChild(ghost);
+        };
+
+        const holdTimer = setTimeout(() => activateDrag(null), 190);
+
+        function onMove(mv) {
+          if (!active) {
+            if (Math.hypot(mv.clientX - startX, mv.clientY - startY) > 7) {
+              clearTimeout(holdTimer);
+              cleanup();
+            }
+            return;
+          }
+          if (ghost) {
+            ghost.style.left = `${mv.clientX + 12}px`;
+            ghost.style.top = `${mv.clientY - 14}px`;
+          }
+          const rowsEls = Array.from(dailyBody.querySelectorAll('tr[data-index]'));
+          rowsEls.forEach(r => r.classList.remove('daily-drop-before', 'daily-drop-after'));
+          let hovered = null;
+          for (const r of rowsEls) {
+            const rect = r.getBoundingClientRect();
+            if (mv.clientY >= rect.top && mv.clientY <= rect.bottom) {
+              hovered = r;
+              break;
+            }
+          }
+          if (!hovered && rowsEls.length > 0) {
+            const firstRect = rowsEls[0].getBoundingClientRect();
+            const lastRect = rowsEls[rowsEls.length - 1].getBoundingClientRect();
+            hovered = (mv.clientY < firstRect.top) ? rowsEls[0] : (mv.clientY > lastRect.bottom ? rowsEls[rowsEls.length - 1] : null);
+          }
+          if (hovered) {
+            const hIdx = parseInt(hovered.getAttribute('data-index'), 10);
+            const rect = hovered.getBoundingClientRect();
+            const isAfter = mv.clientY > (rect.top + rect.height / 2);
+            dropPos = isAfter ? 'after' : 'before';
+            targetIdx = hIdx;
+            if (hIdx !== srcIdx) {
+              hovered.classList.add(isAfter ? 'daily-drop-after' : 'daily-drop-before');
+            }
+          }
+        }
+
+        function onUp() {
+          const wasActive = active;
+          const finalTarget = targetIdx;
+          const finalPos = dropPos;
+          cleanup();
+          if (!wasActive) return;
+
+          const rows = getActiveDailyRows(activeInputCarrier);
+          if (finalTarget >= 0 && finalTarget < rows.length && finalTarget !== srcIdx) {
+            let insertAt = finalTarget + (finalPos === 'after' ? 1 : 0);
+            if (srcIdx < insertAt) insertAt -= 1;
+            insertAt = Math.max(0, Math.min(rows.length - 1, insertAt));
+            if (insertAt !== srcIdx) {
+              const [movedId] = rows.splice(srcIdx, 1);
+              rows.splice(insertAt, 0, movedId);
+              saveLayouts('리베이트 순서 이동', `${activeInputCarrier} 순서 재배치`);
+              renderDailyTable();
+            }
+          }
+        }
+
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+      });
+    }
+
     function renderDailyTable() {
       const dailyBody = document.getElementById('dailyTableBody');
       if (!dailyBody) return;
       dailyBody.innerHTML = '';
 
       const isTest2 = isTest2FeatureEnabled();
+      if (isTest2) initTest2DailyRowHoldDrag();
       const isBudgetView = isTest2 && test2DailyViewMode === 'budget';
+      if (isBudgetView && typeof renderTest2UsimTopTable === 'function') {
+        renderTest2UsimTopTable();
+      }
       const dailyRows = getActiveDailyRows(activeInputCarrier);
       dailyRows.forEach((rowId, idx) => {
         const tr = document.createElement('tr');
         tr.className = "hover:bg-slate-50 border-b border-slate-100 transition";
         tr.setAttribute('data-index', idx);
-        tr.setAttribute('ondragover', `onRowDragOver(event, ${idx}, 'daily')`);
-        tr.setAttribute('ondragleave', 'onRowDragLeave(event)');
-        tr.setAttribute('ondrop', `onRowDrop(event, ${idx}, 'daily')`);
+        if (!isTest2) {
+          tr.setAttribute('ondragover', `onRowDragOver(event, ${idx}, 'daily')`);
+          tr.setAttribute('ondragleave', 'onRowDragLeave(event)');
+          tr.setAttribute('ondrop', `onRowDrop(event, ${idx}, 'daily')`);
+        }
 
         if (rowId === 'empty' || !rowId) {
-          tr.innerHTML = `
+          tr.innerHTML = isTest2 ? `
+            <td class="p-2">
+              <button type="button" onclick="openCustomDevicePicker('daily', ${idx}, 'empty', this)" class="device-picker-trigger flex items-center justify-between gap-1 w-full px-2.5 py-1 bg-white hover:bg-purple-50/50 border border-dashed border-slate-300 hover:border-purple-400 rounded-lg text-xs font-bold text-slate-500 transition shadow-2xs group cursor-pointer text-left" data-device-id="empty" title="클릭하여 기종 변경">
+                <span class="truncate">-- 구분선 (여백 칸) --</span>
+                <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+              </button>
+            </td>
+            <td colspan="6" class="p-2.5 bg-slate-50/40 text-slate-400 text-center select-none text-xs font-medium tracking-widest">
+              <span class="inline-flex items-center gap-2 text-slate-400">
+                <span class="w-12 h-px bg-slate-200"></span>
+                <span>구분선</span>
+                <span class="w-12 h-px bg-slate-200"></span>
+              </span>
+            </td>
+            <td class="p-1.5 text-center">
+              <button type="button" onclick="deleteDailyRow(${idx})" class="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold cursor-pointer transition" title="구분선 삭제">✕</button>
+            </td>
+          ` : `
             <td class="p-2 text-center text-slate-400 font-medium whitespace-nowrap">
               <div class="flex items-center justify-center gap-1.5">
                 <div class="drag-handle cursor-grab active:cursor-grabbing p-1.5 rounded-lg bg-slate-50 hover:bg-blue-100 hover:text-blue-700 text-slate-400 select-none transition border border-slate-200/80 shadow-xs flex items-center justify-center"
@@ -7006,7 +7352,7 @@ service cloud.firestore {
                 <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
               </button>
             </td>
-            <td colspan="${isTest2 ? 6 : 4}" class="p-2.5 bg-slate-50/40 text-slate-400 text-center select-none text-xs font-medium tracking-widest">
+            <td colspan="4" class="p-2.5 bg-slate-50/40 text-slate-400 text-center select-none text-xs font-medium tracking-widest">
               <span class="inline-flex items-center gap-2 text-slate-400">
                 <span class="w-12 h-px bg-slate-200"></span>
                 <span>구분선</span>
@@ -7020,6 +7366,7 @@ service cloud.firestore {
 
         const d = findDailyDeviceById(rowId);
         if (!d) return;
+        if (isBudgetView && d.isUsim) return;
 
         const rowRateType = getDailyRowActiveRateType(d, activeInputCarrier);
         const isSunyakView = isTest2 && (rowRateType === 'sunyak');
@@ -7133,7 +7480,7 @@ service cloud.firestore {
           </div>
         ` : '';
 
-        tr.innerHTML = `
+        const legacyOrderTdHtml = !isTest2 ? `
           <td class="p-1.5 text-center text-slate-400 font-medium whitespace-nowrap">
             <div class="flex items-center justify-center gap-1">
               <div class="drag-handle cursor-grab active:cursor-grabbing p-1.5 rounded-lg bg-slate-50 hover:bg-blue-100 hover:text-blue-700 text-slate-400 select-none transition border border-slate-200/80 shadow-xs flex items-center justify-center shrink-0"
@@ -7152,6 +7499,27 @@ service cloud.firestore {
               <button type="button" onclick="deleteDailyRow(${idx})" class="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold shrink-0 cursor-pointer transition" title="이 통신사에서 삭제 (넷가표 품절 연동)">✕</button>
             </div>
           </td>
+        ` : '';
+        const test2DeleteTdHtml = isTest2 ? `
+          <td class="p-1.5 text-center align-middle">
+            <button type="button" onclick="deleteDailyRow(${idx})" class="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold cursor-pointer transition" title="이 통신사에서 삭제">✕</button>
+          </td>
+        ` : '';
+        const mnpRateTdCls = isTest2
+          ? 'p-2 text-center overflow-visible relative border-l-2 border-l-sky-200 bg-sky-50/15'
+          : 'p-2 text-center overflow-visible relative';
+        const mnpLocTdCls = isTest2
+          ? 'p-2 text-center overflow-visible relative border-r-2 border-r-sky-200 bg-sky-50/15'
+          : 'p-2 text-center overflow-visible relative';
+        const chgRateTdCls = isTest2
+          ? 'p-2 text-center overflow-visible relative border-l-2 border-l-violet-200 bg-violet-50/15'
+          : 'p-2 text-center overflow-visible relative';
+        const chgLocTdCls = isTest2
+          ? 'p-2 text-center overflow-visible relative border-r-2 border-r-violet-200 bg-violet-50/15'
+          : 'p-2 text-center overflow-visible relative';
+
+        tr.innerHTML = `
+          ${legacyOrderTdHtml}
           <td class="p-2 font-bold text-slate-800 overflow-hidden">
             <button type="button" onclick="openCustomDevicePicker('daily', ${idx}, '${d.id}', this)" class="device-picker-trigger flex items-center justify-between gap-1 w-full px-2.5 py-1 bg-white hover:bg-purple-50/50 border border-slate-300 hover:border-purple-400 rounded-lg text-xs font-bold text-slate-800 transition shadow-2xs group cursor-pointer text-left" data-device-id="${d.id}" data-device-name="${d.name}" title="클릭하여 기종 변경">
               <span class="truncate">${d.name}</span>
@@ -7173,7 +7541,7 @@ service cloud.firestore {
           ${dailyModeColHtml}
           ${dailyPlanTierColHtml}
           <!-- 번이 단가 -->
-          <td class="p-2 text-center overflow-visible relative">
+          <td class="${mnpRateTdCls}">
             <input type="text"
                    data-device-id="${d.id}"
                    data-cell-id="${mnpCellId}"
@@ -7183,19 +7551,19 @@ service cloud.firestore {
                    onkeydown="if(event.key==='Enter') this.blur(); if(event.key==='Escape'){this.value=this.dataset.origVal||''; this.blur();}"
                    oninput="updateRateLive('${d.id}', 'mnp', this.value)"
                    onchange="updateRate('${d.id}', 'mnp', this.value, this)"
-                   class="w-full max-w-[85px] px-2 py-1 text-center font-black bg-white border ${inputBorderCls} rounded-lg text-sm focus:ring-2 focus:outline-none${mnpGlowCls}" />
+                   class="w-full max-w-[88px] px-2 py-1 text-center font-black bg-white border ${inputBorderCls} rounded-lg text-sm focus:ring-2 focus:outline-none${mnpGlowCls}" />
             ${mnpDeltaHtml}
             ${altMnpHint}
             ${mnpFinalHint}
           </td>
           <!-- 번이 단가처 -->
-          <td class="p-2 text-center overflow-visible relative">
+          <td class="${mnpLocTdCls}">
             ${isTest2 ? `
               <button type="button"
                       data-device-id="${d.id}"
                       data-cell-id="${isSunyakView ? 'locSunyak' : 'loc'}_${d.id}_${activeInputCarrier}_mnp"
                       onclick="openTest2ChannelPicker('${d.id}', '${rowRateType}', 'mnp')"
-                      class="w-full max-w-[96px] inline-flex items-center justify-between gap-1 px-2 py-1 bg-white hover:bg-indigo-50/70 border border-slate-300 hover:border-indigo-400 rounded-lg text-xs font-bold text-slate-800 shadow-2xs transition cursor-pointer"
+                      class="w-full max-w-[104px] inline-flex items-center justify-between gap-1 px-2 py-1 bg-white hover:bg-indigo-50/70 border border-slate-300 hover:border-indigo-400 rounded-lg text-xs font-bold text-slate-800 shadow-2xs transition cursor-pointer"
                       title="클릭하여 단가처 및 세부 대리점별 단가 미리보기 선택">
                 <span class="truncate">${escapeHtml(curLocMnp)}${dispAgMnp ? `<span class="text-indigo-600 font-black ml-0.5">·${escapeHtml(dispAgMnp)}</span>` : ''}</span>
                 <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
@@ -7208,7 +7576,7 @@ service cloud.firestore {
             `}
           </td>
           <!-- 기변 단가 -->
-          <td class="p-2 text-center overflow-visible relative">
+          <td class="${chgRateTdCls}">
             <input type="text"
                    data-device-id="${d.id}"
                    data-cell-id="${chgCellId}"
@@ -7218,19 +7586,19 @@ service cloud.firestore {
                    onkeydown="if(event.key==='Enter') this.blur(); if(event.key==='Escape'){this.value=this.dataset.origVal||''; this.blur();}"
                    oninput="updateRateLive('${d.id}', 'chg', this.value)"
                    onchange="updateRate('${d.id}', 'chg', this.value, this)"
-                   class="w-full max-w-[85px] px-2 py-1 text-center font-black bg-white border ${inputBorderCls} rounded-lg text-sm focus:ring-2 focus:outline-none${chgGlowCls}" />
+                   class="w-full max-w-[88px] px-2 py-1 text-center font-black bg-white border ${inputBorderCls} rounded-lg text-sm focus:ring-2 focus:outline-none${chgGlowCls}" />
             ${chgDeltaHtml}
             ${altChgHint}
             ${chgFinalHint}
           </td>
           <!-- 기변 단가처 -->
-          <td class="p-2 text-center overflow-visible relative">
+          <td class="${chgLocTdCls}">
             ${isTest2 ? `
               <button type="button"
                       data-device-id="${d.id}"
                       data-cell-id="${isSunyakView ? 'locSunyak' : 'loc'}_${d.id}_${activeInputCarrier}_chg"
                       onclick="openTest2ChannelPicker('${d.id}', '${rowRateType}', 'chg')"
-                      class="w-full max-w-[96px] inline-flex items-center justify-between gap-1 px-2 py-1 bg-white hover:bg-indigo-50/70 border border-slate-300 hover:border-indigo-400 rounded-lg text-xs font-bold text-slate-800 shadow-2xs transition cursor-pointer"
+                      class="w-full max-w-[104px] inline-flex items-center justify-between gap-1 px-2 py-1 bg-white hover:bg-indigo-50/70 border border-slate-300 hover:border-indigo-400 rounded-lg text-xs font-bold text-slate-800 shadow-2xs transition cursor-pointer"
                       title="클릭하여 단가처 및 세부 대리점별 단가 미리보기 선택">
                 <span class="truncate">${escapeHtml(curLocChg)}${dispAgChg ? `<span class="text-indigo-600 font-black ml-0.5">·${escapeHtml(dispAgChg)}</span>` : ''}</span>
                 <svg class="w-3 h-3 text-slate-400 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
@@ -7242,6 +7610,7 @@ service cloud.firestore {
               </select>
             `}
           </td>
+          ${test2DeleteTdHtml}
         `;
         dailyBody.appendChild(tr);
       });
@@ -7334,7 +7703,11 @@ service cloud.firestore {
           const hasAnalyzedChannel = sections.some(s => s && s.channel === val);
 
           if (!hasAnalyzedChannel) {
-            alert(`아직 [${activeInputCarrier} · ${val}] 단가표 이미지 분석을 진행하지 않았습니다.\n상단 [AI 자동단가입력]에서 ${val} 단가표를 넣어 먼저 분석해 주세요.`);
+            if (d.isTest2Budget && !d.isUsim) {
+              alert(`[${d.name}] 기종은 [${activeInputCarrier} · ${val}] 쪽 단가 확인이 불가합니다.`);
+            } else {
+              alert(`아직 [${activeInputCarrier} · ${val}] 단가표 이미지 분석을 진행하지 않았습니다.\n상단 [AI 자동단가입력]에서 ${val} 단가표를 넣어 먼저 분석해 주세요.`);
+            }
             if (selectEl) selectEl.value = oldVal;
             return;
           }
@@ -7343,6 +7716,11 @@ service cloud.firestore {
             calc = computeRebateForDeviceChannel(activeInputCarrier, d.id, contractType, type, val);
           }
           if (!calc || calc.total === null || calc.total === undefined) {
+            if (d.isTest2Budget && !d.isUsim) {
+              alert(`[${d.name}] 기종은 [${activeInputCarrier} · ${val}] 쪽 단가 확인이 불가합니다.`);
+              if (selectEl) selectEl.value = oldVal;
+              return;
+            }
             const typeKo = type === 'mnp' ? '번이' : '기변';
             const kindKo = isSunyakEdit ? '선약' : '공시';
             alert(`[${d.name}] 기종은 [${activeInputCarrier} · ${val}] 단가표에 ${kindKo} ${typeKo} 단가가 없어 [품절]로 표시됩니다.`);
@@ -8984,6 +9362,7 @@ service cloud.firestore {
       }
       test2BudgetDevices = [];
       test2BudgetDailyRows = { SK: [], KT: [], LG: [] };
+      test2UsimRates = getDefaultTest2UsimRates();
       let agBackup = null, sagBackup = null, tierBackup = null;
       if (restoreLocalBackup) {
         try {
@@ -9012,6 +9391,8 @@ service cloud.firestore {
             if (bDevsSaved) test2BudgetDevices = JSON.parse(bDevsSaved);
             const bRowsSaved = localStorage.getItem('phone_test2_budget_rows_' + sId);
             if (bRowsSaved) test2BudgetDailyRows = JSON.parse(bRowsSaved);
+            const usimSaved = localStorage.getItem('phone_test2_usim_rates_' + sId);
+            if (usimSaved) test2UsimRates = { ...getDefaultTest2UsimRates(), ...JSON.parse(usimSaved) };
           }
         } catch (e) {}
       } else if (sId === 'test2') {
@@ -9020,9 +9401,14 @@ service cloud.firestore {
           if (bDevsSaved) test2BudgetDevices = JSON.parse(bDevsSaved);
           const bRowsSaved = localStorage.getItem('phone_test2_budget_rows_' + sId);
           if (bRowsSaved) test2BudgetDailyRows = JSON.parse(bRowsSaved);
+          const usimSaved = localStorage.getItem('phone_test2_usim_rates_' + sId);
+          if (usimSaved) test2UsimRates = { ...getDefaultTest2UsimRates(), ...JSON.parse(usimSaved) };
         } catch (e) {}
       }
-      if (sId === 'test2') ensureTest2BudgetStateInitialized();
+      if (sId === 'test2') {
+        ensureTest2BudgetStateInitialized();
+        ensureTest2UsimRatesInitialized();
+      }
       devices.forEach(d => {
         if (!d || d.id === 'empty') return;
         d.rate = (rBackup && rBackup[d.id]) ? JSON.parse(JSON.stringify(rBackup[d.id])) : { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } };
@@ -9725,7 +10111,14 @@ service cloud.firestore {
                 test2BudgetDailyRows = JSON.parse(JSON.stringify(data.test2BudgetDailyRows));
                 try { localStorage.setItem('phone_test2_budget_rows_' + currentStoreId, JSON.stringify(test2BudgetDailyRows)); } catch(e) {}
               }
-              if (currentStoreId === 'test2') ensureTest2BudgetStateInitialized();
+              if (data.test2UsimRates && typeof data.test2UsimRates === 'object') {
+                test2UsimRates = { ...getDefaultTest2UsimRates(), ...JSON.parse(JSON.stringify(data.test2UsimRates)) };
+                try { localStorage.setItem('phone_test2_usim_rates_' + currentStoreId, JSON.stringify(test2UsimRates)); } catch(e) {}
+              }
+              if (currentStoreId === 'test2') {
+                ensureTest2BudgetStateInitialized();
+                ensureTest2UsimRatesInitialized();
+              }
               if (data.test2ChannelBonuses && typeof data.test2ChannelBonuses === 'object') {
                 test2ChannelBonuses = { '도매': 10, '온라인': 13, 'K1': 0, '특판': 0, ...data.test2ChannelBonuses };
                 try { localStorage.setItem('phone_test2_bonuses_' + currentStoreId, JSON.stringify(test2ChannelBonuses)); } catch(e) {}
@@ -9891,6 +10284,7 @@ service cloud.firestore {
           localStorage.setItem('phone_test2_plan_tiers_' + sId, JSON.stringify(selectedPlanTiers));
           localStorage.setItem('phone_test2_budget_devices_' + sId, JSON.stringify(test2BudgetDevices));
           localStorage.setItem('phone_test2_budget_rows_' + sId, JSON.stringify(test2BudgetDailyRows));
+          localStorage.setItem('phone_test2_usim_rates_' + sId, JSON.stringify(test2UsimRates));
           localStorage.setItem('phone_test2_bonuses_' + sId, JSON.stringify(test2ChannelBonuses));
           localStorage.setItem('phone_test2_policy_notes_' + sId, JSON.stringify(test2PolicyNotes));
           localStorage.setItem('phone_test2_subsidy_catalog_' + sId, JSON.stringify(test2SubsidyCatalog));
@@ -9947,6 +10341,7 @@ service cloud.firestore {
         payload.test2SelectedPlanTiers = selectedPlanTiers;
         payload.test2BudgetDevices = JSON.parse(JSON.stringify(test2BudgetDevices || []));
         payload.test2BudgetDailyRows = JSON.parse(JSON.stringify(test2BudgetDailyRows || { SK: [], KT: [], LG: [] }));
+        payload.test2UsimRates = JSON.parse(JSON.stringify(test2UsimRates || getDefaultTest2UsimRates()));
         payload.test2ChannelBonuses = JSON.parse(JSON.stringify(test2ChannelBonuses));
         payload.test2PolicyNotes = JSON.parse(JSON.stringify(test2PolicyNotes));
       }
@@ -21062,6 +21457,20 @@ JSON 규격:
 
     // 모달이 열려 있을 때 Ctrl+V 이미지를 현재 선택된 통신사·단가처 슬롯으로 캡처
     document.addEventListener('paste', function(e) {
+      const usimModal = document.getElementById('test2UsimModal');
+      if (usimModal && !usimModal.classList.contains('hidden')) {
+        const usimStepInput = document.getElementById('test2UsimStepInput');
+        if (usimStepInput && !usimStepInput.classList.contains('hidden')) {
+          const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+          const imgFiles = items.filter(it => it.type && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+          if (imgFiles.length > 0) {
+            e.preventDefault();
+            appendTest2UsimImages(imgFiles);
+            return;
+          }
+        }
+      }
+
       const modal = document.getElementById('rebateAutoModal');
       if (!modal || modal.classList.contains('hidden')) return;
       const stepInput = document.getElementById('rebateAutoStepInput');
@@ -21080,6 +21489,7 @@ JSON 규격:
 
     function buildTargetDevicesPromptSummary(carrier) {
       const lines = [];
+      const seenBudgetIds = new Set();
       devices
         .filter(d => d && d.id !== 'empty')
         .forEach(d => {
@@ -21103,10 +21513,26 @@ JSON 규격:
           if (d.id === 'iphonedu_l7y0') aliasHint = ' (아18듀오 / IP_DUO_256GW)';
           lines.push(`- id="${d.id}", name="${d.name}", 현재매장출고가=${effPrice}만, 공시지원금(번이/기변)=${subMnp}/${subChg}만${aliasHint}`);
         });
+      const seenBudgetCodes = new Set();
       if (isTest2FeatureEnabled() && Array.isArray(test2BudgetDevices) && test2BudgetDevices.length > 0) {
         test2BudgetDevices.forEach(bd => {
-          if (!bd || bd.id === 'empty') return;
-          lines.push(`- id="${bd.id}", name="${bd.name}"${bd.catalogCode ? ` (${bd.catalogCode})` : ''} [저가·유심 목록]`);
+          if (!bd || bd.id === 'empty' || bd.isUsim) return;
+          seenBudgetIds.add(bd.id);
+          if (bd.catalogCode) seenBudgetCodes.add(String(bd.catalogCode).trim().toUpperCase());
+          lines.push(`- id="${bd.id}", name="${bd.name}"${bd.catalogCode ? ` (${bd.catalogCode})` : ''} [저가·보급형 목록 — 단가표에 있는 기종만 추출]`);
+        });
+      }
+      if (isTest2FeatureEnabled() && test2SubsidyCatalog && test2SubsidyCatalog.carriers && test2SubsidyCatalog.carriers[carrier] && test2SubsidyCatalog.carriers[carrier].models) {
+        Object.values(test2SubsidyCatalog.carriers[carrier].models).forEach(m => {
+          if (!m || (m.group !== 'A' && m.g !== 'A')) return;
+          const code = String(m.code || m.c || '').trim();
+          const name = String(m.name || m.n || code).trim();
+          if (!code) return;
+          const id = `t2_${code.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+          if (seenBudgetIds.has(id) || seenBudgetCodes.has(code.toUpperCase())) return;
+          seenBudgetIds.add(id);
+          seenBudgetCodes.add(code.toUpperCase());
+          lines.push(`- id="${id}", name="${name}" (${code}) [저가·보급형 목록 — 단가표에 있는 기종만 추출]`);
         });
       }
       return lines.join('\n');
@@ -21160,7 +21586,9 @@ ${policyText ? policyText : '(구두정책 텍스트 없음)'}
      * 구간별 차등 지급은 절대로 여러 개의 객체로 쪼개지 말고, **반드시 하나의 policyAdjustments 객체 안의 tiers 배열에 모두 묶어서 1개만** 반환하세요! (amountMan은 0으로 두고 tiers에 { "minRebateMan": 20, "amountMan": 5 } 형태로 넣으세요.)
      * 공시 구간과 선약 구간이 다르면 공시용 1개 객체 + 선약용 1개 객체로 각각 tiers를 묶어 반환하세요.
    - **includedDeductions (단가표 포함 조건 / 미입력·미가입 시 차감 — 기본 상태는 차감 미반영!)**: "추가지원금 미입력 시 차감", "부가서비스 미가입 시 차감", "그레이드 미적용 시 차감" 등 미입력/미가입 시 차감되는 조건은 **반드시 여기에 양수 deductMan으로** 넣으세요. (최초 입력 시에는 차감 미반영으로 정상 원단가가 그대로 나오고, 사용자가 체크를 풀 때만 차감됩니다.)
-   - **unlistedPolicies (참고용 특수조건)**: "010 신규", "010 청년", "010 ZEM", "회선183일/요금제 123일 유지조건" 등 금액 가산/차감과 무관한 유지조건·유의사항만 분류해 주세요.
+   - **unlistedPolicies (참고용 특수조건)**: "010 신규", "010 청년", "010 ZEM", "요금제 조건", "회선183일/요금제 123일 유지조건" 등 금액 가산/차감과 무관한 유지조건·유의사항만 분류해 주세요.
+   - **★ 정책 분류(category)는 반드시 다음 4가지 중 하나만 사용**: \`부가서비스\` | \`그레이드\` | \`구두정책\` | \`요금제정책\`
+   - **★ 저가·보급형 목록 기종 추출 규칙**: \`[저가·보급형 목록]\` 기종들은 이 단가표 이미지에 실제로 단가 숫자가 적혀 있는 기종만 matchedDevices에 포함하고, 단가표에 없는 저가 기종은 절대 넣지 마세요. (유심 개통 행은 별도 메뉴에서 입력하므로 matchedDevices에서 제외하세요.)
 
 JSON 응답 스키마:
 {
@@ -21200,7 +21628,7 @@ JSON 응답 스키마:
   "includedDeductions": [
     {
       "title": "마이스마트콜/부가 포함 조건",
-      "category": "부가서비스 | 그레이드/유의사항 | 구두정책",
+      "category": "부가서비스 | 그레이드 | 구두정책 | 요금제정책",
       "contractType": "all",
       "moveType": "all",
       "deductMan": 2,
@@ -21227,7 +21655,7 @@ JSON 응답 스키마:
   ],
   "unlistedPolicies": [
     {
-      "category": "구두정책 | 010신규/청년/ZEM | 그레이드/유의사항 | 부가서비스",
+      "category": "부가서비스 | 그레이드 | 구두정책 | 요금제정책",
       "title": "정책 제목 (예: 회선·요금제 유지조건)",
       "detail": "상세 조건 (예: 회선 183일 / 요금제 123일 유지조건)",
       "badgeText": "+25만 등 핵심 수치 또는 유지조건"
@@ -21583,14 +22011,15 @@ JSON 응답 스키마:
       const sections = (noteObj && Array.isArray(noteObj.sections)) ? noteObj.sections : [];
       const hasRawData = !!(noteObj && noteObj.rawCandidatesByDevice && Object.keys(noteObj.rawCandidatesByDevice).length > 0);
 
+      const isBudgetDev = !!(d.isTest2Budget && !d.isUsim);
       const channelBtnsHtml = LOCATION_OPTIONS.map(ch => {
         const isViewing = ch === channel;
         const isActive = ch === curLoc;
         const isAnalyzed = sections.some(s => s && s.channel === ch);
         const cands = hasRawData ? getTest2ChannelAgencyCandidates(carrier, deviceId, contractType, moveType, ch) : [];
         const bestText = !hasRawData || !isAnalyzed
-          ? '미분석'
-          : (cands.length > 0 ? `${cands[0].total}만` : '품절');
+          ? (isBudgetDev ? '확인불가' : '미분석')
+          : (cands.length > 0 ? `${cands[0].total}만` : (isBudgetDev ? '단가 확인불가' : '품절'));
         return `
           <button type="button" onclick="selectTest2PickerChannelTab('${ch}')"
             class="flex flex-col items-center justify-center px-2 py-2.5 rounded-2xl border text-center transition cursor-pointer ${isViewing ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : (isActive ? 'bg-indigo-50 text-indigo-800 border-indigo-300' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200')}">
@@ -21611,11 +22040,19 @@ JSON 응답 스키마:
             </div>
             <button type="button" onclick="updateTest2ChannelSelection('${deviceId}', '${contractType}', '${moveType}', '${channel}', '')"
               class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-black transition cursor-pointer">
-              수동으로 '${escapeHtml(channel)}' 단가처만 변경
+              ${isBudgetDev ? `${escapeHtml(channel)} 쪽 단가 확인` : `수동으로 '${escapeHtml(channel)}' 단가처만 변경`}
             </button>
           </div>`;
       } else if (cands.length === 0) {
-        detailHtml = `
+        detailHtml = isBudgetDev ? `
+          <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-center space-y-2.5">
+            <div class="text-xs font-black text-rose-900">[${d.name}] 기종은 ${carrier} · ${channel} 쪽 단가 확인이 불가합니다.</div>
+            <p class="text-[11px] text-rose-700">단가가 등록된 다른 단가처(${escapeHtml(curLoc)} 등)를 유지하거나 단가표에 해당 기종이 있는지 확인해 주세요.</p>
+            <button type="button" onclick="updateTest2ChannelSelection('${deviceId}', '${contractType}', '${moveType}', '${channel}', '')"
+              class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition cursor-pointer">
+              ${escapeHtml(channel)} 쪽 단가 확인불가
+            </button>
+          </div>` : `
           <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-center space-y-2.5">
             <div class="text-xs font-black text-amber-900">[${d.name}] 기종은 ${carrier} · ${channel} 단가표에 ${isSunyak ? '선약' : '공시'} ${moveType === 'mnp' ? '번이' : '기변'} 단가가 없습니다.</div>
             <p class="text-[11px] text-amber-700">이 단가처를 선택하면 경고 안내 후 가격 칸이 <strong>품절</strong>로 전환되며 단가처는 유지됩니다.</p>
@@ -21699,9 +22136,14 @@ JSON 응답 스키마:
       const sections = (noteObj && Array.isArray(noteObj.sections)) ? noteObj.sections : [];
       const hasAnalyzedChannel = sections.some(s => s && s.channel === channel);
 
+      const isBudgetDev = !!(d.isTest2Budget && !d.isUsim);
       if (noteObj && hasRawData && hasAnalyzedChannel) {
         const calc = computeRebateForDeviceChannel(carrier, d.id, contractType, moveType, channel, cleanAgency);
         if (!calc || calc.total === null || calc.total === undefined) {
+          if (isBudgetDev) {
+            alert(`[${d.name}] 기종은 [${carrier} · ${channel}] 쪽 단가 확인이 불가합니다.`);
+            return;
+          }
           const typeKo = moveType === 'mnp' ? '번이' : '기변';
           const kindKo = isSunyakEdit ? '선약' : '공시';
           const targetLabel = cleanAgency ? `${channel} · ${cleanAgency}` : channel;
@@ -21735,6 +22177,10 @@ JSON 응답 스키마:
           }]);
         }
       } else {
+        if (isBudgetDev && noteObj && hasRawData && !hasAnalyzedChannel) {
+          alert(`[${d.name}] 기종은 [${carrier} · ${channel}] 쪽 단가 확인이 불가합니다.`);
+          return;
+        }
         if (noteObj && hasRawData && !hasAnalyzedChannel) {
           showGeneralToast(`ℹ️ [${carrier} · ${channel}] 미분석 상태이므로 단가처 이름만 변경되었습니다.`);
         }
@@ -21866,11 +22312,32 @@ JSON 응답 스키마:
       }
     }
 
+    const TEST2_POLICY_CATEGORIES = ['부가서비스', '그레이드', '구두정책', '요금제정책'];
+    const TEST2_POLICY_BADGE_COLORS = {
+      '부가서비스': 'bg-sky-100 text-sky-800',
+      '그레이드': 'bg-amber-100 text-amber-800',
+      '구두정책': 'bg-emerald-100 text-emerald-800',
+      '요금제정책': 'bg-purple-100 text-purple-800'
+    };
+
+    function normalizeTest2PolicyCategory(rawCat, textHint = '') {
+      const cat = String(rawCat || '').trim();
+      if (cat === '부가서비스') return '부가서비스';
+      if (cat === '그레이드' || cat === '그레이드/유의사항') return '그레이드';
+      if (cat === '요금제정책' || cat === '010신규/청년/ZEM') return '요금제정책';
+      if (cat === '구두정책' || cat === '추가지원금' || cat === '미포함추가지원금') return '구두정책';
+      const hint = `${cat} ${textHint || ''}`;
+      if (/부가|보험|유치|마이스마트콜|스마일|addon/i.test(hint)) return '부가서비스';
+      if (/요금제|010|청년|zem|잼|키즈|시니어|구간|plan/i.test(hint)) return '요금제정책';
+      if (/그레이드|미달|유지|회선|유의|grade/i.test(hint)) return '그레이드';
+      if (/구두|추지|추가지원|미포함|별도/i.test(hint)) return '구두정책';
+      return '구두정책';
+    }
+
     function applyMultiChannelRebatesToTest2Store(channelResults, opts) {
       const { carrier, startedAt } = opts;
       const startStamp = startedAt && startedAt.full ? startedAt : formatAiStartDateTime(new Date());
       const resultsArr = Array.isArray(channelResults) ? channelResults : [];
-      const round2 = (n) => Math.round(n * 100) / 100;
 
       const prevNote = (test2PolicyNotes && test2PolicyNotes[carrier])
         ? JSON.parse(JSON.stringify(test2PolicyNotes[carrier]))
@@ -21888,6 +22355,8 @@ JSON 응답 스키마:
           locSunyak: d.locSunyak ? d.locSunyak[carrier] : null,
           agencySunyak: d.agencySunyak ? d.agencySunyak[carrier] : null
         })))),
+        budgetDevices: JSON.parse(JSON.stringify(test2BudgetDevices || [])),
+        budgetRows: JSON.parse(JSON.stringify((test2BudgetDailyRows && test2BudgetDailyRows[carrier]) || [])),
         policyNote: prevNote
       };
 
@@ -21932,7 +22401,7 @@ JSON 응답 스키마:
               id: `${ch}_inc_from_adj_${idx}`,
               enabled: true,
               deductMan: Math.abs(amt),
-              category: /(?:추가지원금|추지|구두)/.test(txt) ? '구두정책' : '부가서비스',
+              category: normalizeTest2PolicyCategory(a.category, txt),
               title: (a.title || '미입력 시 차감 조건').replace(/^-/, ''),
               contractType: a.contractType || 'all',
               moveType: a.moveType || 'all',
@@ -21941,7 +22410,10 @@ JSON 응답 스키마:
               conditionNote: a.conditionNote || `미입력/미가입 시 -${Math.abs(amt)}만 차감 (기본: 차감 미반영)`
             });
           } else {
-            adjustments.push(a);
+            adjustments.push({
+              ...a,
+              category: normalizeTest2PolicyCategory(a.category || '구두정책', txt)
+            });
           }
         });
 
@@ -21954,7 +22426,7 @@ JSON 응답 스키마:
               id: inc.id || `${ch}_inc_${idx}`,
               enabled: true,
               deductMan: Math.abs(Number(inc.deductMan) || 0),
-              category: inc.category || '부가서비스',
+              category: normalizeTest2PolicyCategory(inc.category, `${inc.title || ''} ${inc.conditionNote || ''}`),
               title: inc.title || '단가표 포함 조건'
             })),
           ...autoConvertedDeductions
@@ -21964,7 +22436,7 @@ JSON 응답 스키마:
         const rawUnlisted = Array.isArray(parsed.unlistedPolicies) ? parsed.unlistedPolicies : [];
         const unlisted = rawUnlisted.map(u => ({
           ...u,
-          category: (u.category === '추가지원금' || u.category === '미포함추가지원금') ? '구두정책' : (u.category || '기타')
+          category: normalizeTest2PolicyCategory(u.category, `${u.title || ''} ${u.detail || ''}`)
         }));
 
         const detectedCh = (parsed.detectedChannel || '').trim();
@@ -21995,8 +22467,18 @@ JSON 응답 스키마:
 
         matched.forEach(item => {
           const isS26New = item.deviceId === 's26_new';
-          const d = isS26New ? devices.find(x => x.id === 's26') : findDailyDeviceById(item.deviceId);
-          if (!d) return;
+          let d = isS26New ? devices.find(x => x.id === 's26') : findDailyDeviceById(item.deviceId);
+          if (!d && item.deviceId && String(item.deviceId).startsWith('t2_')) {
+            const catModels = test2SubsidyCatalog && test2SubsidyCatalog.carriers && test2SubsidyCatalog.carriers[carrier] && test2SubsidyCatalog.carriers[carrier].models;
+            if (catModels) {
+              const matchedCat = Object.values(catModels).find(m => m && `t2_${String(m.code || m.c || '').toLowerCase().replace(/[^a-z0-9]/g, '')}` === item.deviceId);
+              if (matchedCat) {
+                const matId = ensureTest2CatalogModelMaterialized(matchedCat, carrier);
+                if (matId) d = findDailyDeviceById(matId);
+              }
+            }
+          }
+          if (!d || d.isUsim) return;
           const storeKey = isS26New ? 's26_new' : d.id;
           if (!newRawByDevice[storeKey]) {
             newRawByDevice[storeKey] = { gongsiMnp: [], gongsiChg: [], sunyakMnp: [], sunyakChg: [] };
@@ -22086,7 +22568,7 @@ JSON 응답 스키마:
         rawCandidatesByDevice: mergedRawByDevice
       };
 
-      // 전기종 우선 기본 단가처('도매') 및 사용자가 기존에 설정해둔 단가처를 자동 변경하지 않고 유지한 채 해당 단가처 금액을 반영
+      // 전기종 우선 기본 단가처('도매') 유지, 단 저가형은 도매에 없고 온라인 등에만 있으면 보유 채널로 자동 폴백 표시
       const changedItems = [];
       let touchedDeviceCount = 0;
       const channelsWithDataByBucket = { gongsiMnp: new Set(), gongsiChg: new Set(), sunyakMnp: new Set(), sunyakChg: new Set() };
@@ -22110,7 +22592,7 @@ JSON 응답 스키마:
       ])];
       targetDeviceIds.forEach(devId => {
         const d = findDailyDeviceById(devId);
-        if (!d) return;
+        if (!d || d.isUsim) return;
         if (!d.rate) d.rate = { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } };
         if (!d.rate[carrier]) d.rate[carrier] = { mnp: 0, chg: 0 };
         if (!d.loc) d.loc = { SK: { mnp: '도매', chg: '도매' }, KT: { mnp: '도매', chg: '도매' }, LG: { mnp: '도매', chg: '도매' } };
@@ -22124,6 +22606,7 @@ JSON 응답 스키마:
         if (!d.agencySunyak) d.agencySunyak = getDefaultAgencyMap();
         if (!d.agencySunyak[carrier]) d.agencySunyak[carrier] = { mnp: '', chg: '' };
 
+        const isBudgetDev = !!(d.isTest2Budget && !d.isUsim);
         let devTouched = false;
         [
           { bk: 'gongsiMnp', contractType: 'gongsi', moveType: 'mnp', rateMap: d.rate, locMap: d.loc, agMap: d.agency, prefix: 'rate' },
@@ -22134,11 +22617,34 @@ JSON 응답 스키마:
           if (!cfg.locMap[carrier][cfg.moveType]) cfg.locMap[carrier][cfg.moveType] = '도매';
           const configuredChannel = cfg.locMap[carrier][cfg.moveType];
           const isChannelAnalyzed = usedChannels.includes(configuredChannel);
-          if (!isChannelAnalyzed) return; // 아직 분석하지 않은 단가처는 단가처 설정·기존 단가를 유지
 
-          // 신규 분석 반영 시 기본은 해당 단가처 안의 최고가 대리점 자동 선택 (사용자가 이후 자유 변경 가능)
+          let chosenChannel = configuredChannel;
+          let calc = isChannelAnalyzed ? computeRebateForDeviceChannel(carrier, devId, cfg.contractType, cfg.moveType, configuredChannel, '') : null;
+
+          // 저가형 기종은 기본 단가처(예: 도매)에 없으면 단가가 존재하는 다른 단가처(예: 온라인) 기준으로 자동 표시
+          if (isBudgetDev && (!calc || calc.total === null || calc.total === undefined)) {
+            let bestAlt = null;
+            let bestAltCh = '';
+            usedChannels.forEach(altCh => {
+              if (altCh === configuredChannel) return;
+              const altCalc = computeRebateForDeviceChannel(carrier, devId, cfg.contractType, cfg.moveType, altCh, '');
+              if (altCalc && altCalc.total !== null && altCalc.total !== undefined) {
+                if (!bestAlt || Number(altCalc.total) > Number(bestAlt.total)) {
+                  bestAlt = altCalc;
+                  bestAltCh = altCh;
+                }
+              }
+            });
+            if (bestAlt && bestAltCh) {
+              chosenChannel = bestAltCh;
+              calc = bestAlt;
+              cfg.locMap[carrier][cfg.moveType] = bestAltCh;
+            }
+          }
+
+          if (!usedChannels.includes(chosenChannel)) return;
+
           cfg.agMap[carrier][cfg.moveType] = '';
-          const calc = computeRebateForDeviceChannel(carrier, devId, cfg.contractType, cfg.moveType, configuredChannel, '');
           const prevRaw = cfg.rateMap[carrier][cfg.moveType];
           const prevVal = Number(prevRaw);
 
@@ -22154,8 +22660,7 @@ JSON 응답 스키마:
               prevVal: isNaN(prevVal) ? null : prevVal,
               newVal: calc.total
             });
-          } else if (channelsWithDataByBucket[cfg.bk].has(configuredChannel)) {
-            // 해당 단가처에 이 약정유형의 단가표 데이터는 있는데 이 기종만 빠진 경우 -> 품절 처리(단가처 유지)
+          } else if (channelsWithDataByBucket[cfg.bk].has(chosenChannel)) {
             cfg.rateMap[carrier][cfg.moveType] = '품절';
             devTouched = true;
             changedItems.push({
@@ -22172,6 +22677,7 @@ JSON 응답 스키마:
         if (devTouched) touchedDeviceCount++;
       });
 
+      syncTest2BudgetRowsForCarrier(carrier);
       if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
 
       // 모달 내 완료 상태 표시 후 바로 리베이트 테이블 화면으로 복귀
@@ -22352,18 +22858,12 @@ JSON 응답 스키마:
       const impactBox = document.getElementById('policyPopupImpactBox');
       const impactText = document.getElementById('policyPopupImpactText');
 
-      const catBadgeColors = {
-        '구두정책': 'bg-emerald-100 text-emerald-800',
-        '포함조건': 'bg-indigo-100 text-indigo-800',
-        '010신규/청년/ZEM': 'bg-purple-100 text-purple-800',
-        '그레이드/유의사항': 'bg-amber-100 text-amber-800',
-        '부가서비스': 'bg-sky-100 text-sky-800'
-      };
+      const catBadgeColors = TEST2_POLICY_BADGE_COLORS;
 
       const chName = sec.channel || sec.detectedHeader || '단가처';
       if (chBadge) chBadge.innerText = `${carrier} · ${chName}`;
 
-      let cat = '기타';
+      let cat = '구두정책';
       let title = '';
       let detail = '';
       let amountText = '';
@@ -22389,7 +22889,7 @@ JSON 응답 스키마:
       } else if (kind === 'inc') {
         const inc = (sec.includedDeductions || [])[itemIdx];
         if (!inc) return;
-        cat = inc.category || '포함조건';
+        cat = normalizeTest2PolicyCategory(inc.category, `${inc.title || ''} ${inc.conditionNote || ''}`);
         title = inc.title || '단가표 포함 조건';
         detail = inc.conditionNote || inc.title || '단가표 포함 조건입니다.';
         const dAmt = Math.abs(Number(inc.deductMan) || 0);
@@ -22407,7 +22907,7 @@ JSON 응답 스키마:
       } else if (kind === 'adj') {
         const adj = (sec.appliedAdjustments || [])[itemIdx];
         if (!adj) return;
-        cat = '구두정책';
+        cat = normalizeTest2PolicyCategory(adj.category || '구두정책', `${adj.title || ''} ${adj.conditionNote || ''}`);
         title = (adj.title || '구두정책').replace(/미포함\s*추가지원금/g, '구두정책');
         detail = adj.conditionNote || adj.title || '세부 조건이 없습니다.';
         const hasTiers = Array.isArray(adj.tiers) && adj.tiers.length > 0;
@@ -22442,7 +22942,7 @@ JSON 응답 스키마:
       } else {
         const u = (sec.unlistedPolicies || [])[itemIdx];
         if (!u) return;
-        cat = (u.category === '추가지원금' || u.category === '미포함추가지원금') ? '구두정책' : (u.category || '기타');
+        cat = normalizeTest2PolicyCategory(u.category, `${u.title || ''} ${u.detail || ''}`);
         title = u.title || cat;
         detail = u.detail || '상세 내용이 없습니다.';
         amountText = u.badgeText || '';
@@ -22486,25 +22986,33 @@ JSON 응답 스키마:
 
     function buildUnlistedPolicyHtml(noteObj, targetCarrier = activeInputCarrier) {
       if (!noteObj) {
-        return `<div class="text-center py-6 text-slate-400 text-[11px] leading-relaxed">상단 <strong class="text-indigo-600">AI 자동단가입력</strong> 버튼으로 이미지와 구두정책을 넣으면, 조건별 대분류가 여기에 깔끔하게 정리됩니다.</div>`;
+        return `<div class="text-center py-6 text-slate-400 text-[11px] leading-relaxed">상단 <strong class="text-indigo-600">AI 자동단가입력</strong> 버튼으로 이미지와 구두정책을 넣으면, 4개 분류(부가서비스·그레이드·구두정책·요금제정책)로 정리됩니다.</div>`;
       }
 
       const sections = Array.isArray(noteObj.sections) && noteObj.sections.length > 0
         ? noteObj.sections
         : [noteObj];
 
-      const catBadgeColors = {
-        '구두정책': 'bg-emerald-100 text-emerald-800',
-        '포함조건': 'bg-indigo-100 text-indigo-800',
-        '010신규/청년/ZEM': 'bg-purple-100 text-purple-800',
-        '그레이드/유의사항': 'bg-amber-100 text-amber-800',
-        '부가서비스': 'bg-sky-100 text-sky-800'
-      };
-
       const topBar = `
         <div class="flex flex-wrap items-center justify-between gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-2">
           <span class="text-[11px] font-black text-slate-800">${escapeHtml(noteObj.channelSummary || sections.map(s => s.channel).join(' · '))}</span>
           <span class="text-[10px] font-bold text-indigo-600">${noteObj.updatedAt || ''} 반영</span>
+        </div>
+      `;
+
+      const renderTwoLinePolicyCard = ({ onclickAttr, cardCls, hasCheckbox, checked, checkboxOnChange, cat, catCls, titleText, strikeThrough, badgeRightHtml }) => `
+        <div onclick="${onclickAttr}" class="px-2.5 py-2 rounded-xl border ${cardCls} transition cursor-pointer group space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              ${hasCheckbox ? `<input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation()" onchange="${checkboxOnChange}" class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-1 focus:ring-indigo-500 cursor-pointer shrink-0" />` : ''}
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${catCls} shrink-0">${escapeHtml(cat)}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${badgeRightHtml}
+              <svg class="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 transition" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+            </div>
+          </div>
+          <div class="text-[11px] font-extrabold text-slate-800 leading-snug line-clamp-2 break-keep ${strikeThrough ? 'line-through opacity-75' : ''}">${escapeHtml(titleText)}</div>
         </div>
       `;
 
@@ -22516,56 +23024,53 @@ JSON 응답 스키마:
         const hasAddonBonus = !!addonObj.amountMan;
         const hasAddonInfoOnly = !hasAddonBonus && !!(addonObj.summary || sec.addonSummary) && incList.length === 0;
 
-        const rows = [];
+        const itemsWithCat = [];
 
         if (hasAddonBonus) {
           const isOn = addonObj.enabled !== false;
-          rows.push(`
-            <div onclick="openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'addon', -1)"
-                 class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${isOn ? 'bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40' : 'bg-slate-100/70 border-slate-200/80 opacity-65'} transition cursor-pointer group">
-              <div class="flex items-center gap-2 min-w-0">
-                <input type="checkbox" ${isOn ? 'checked' : ''}
-                       onclick="event.stopPropagation()"
-                       onchange="toggleTest2PolicyCheckbox('${targetCarrier}', ${secIdx}, 'addon', -1, this.checked)"
-                       class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-1 focus:ring-indigo-500 cursor-pointer shrink-0" />
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-sky-100 text-sky-800 shrink-0">부가서비스</span>
-                <span class="text-[11px] font-extrabold text-slate-800 truncate ${isOn ? '' : 'line-through'}">하단 부가 추가</span>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <span class="text-[11px] font-black ${isOn ? 'text-indigo-700' : 'text-slate-400'}">+${addonObj.amountMan}만</span>
-                <svg class="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 transition" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
-              </div>
-            </div>
-          `);
+          const cat = '부가서비스';
+          itemsWithCat.push({
+            cat,
+            html: renderTwoLinePolicyCard({
+              onclickAttr: `openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'addon', -1)`,
+              cardCls: isOn ? 'bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40' : 'bg-slate-100/70 border-slate-200/80 opacity-65',
+              hasCheckbox: true,
+              checked: isOn,
+              checkboxOnChange: `toggleTest2PolicyCheckbox('${targetCarrier}', ${secIdx}, 'addon', -1, this.checked)`,
+              cat,
+              catCls: TEST2_POLICY_BADGE_COLORS[cat],
+              titleText: addonObj.summary || sec.addonSummary || '하단 부가 추가',
+              strikeThrough: !isOn,
+              badgeRightHtml: `<span class="text-[11px] font-black ${isOn ? 'text-indigo-700' : 'text-slate-400'}">+${addonObj.amountMan}만</span>`
+            })
+          });
         }
 
         incList.forEach((inc, incIdx) => {
           const isOn = inc.enabled !== false;
           const dAmt = Math.abs(Number(inc.deductMan) || 0);
-          const cat = inc.category || '포함조건';
-          const catCls = catBadgeColors[cat] || 'bg-indigo-100 text-indigo-800';
-          rows.push(`
-            <div onclick="openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'inc', ${incIdx})"
-                 class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${isOn ? 'bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40' : 'bg-rose-50/70 border-rose-200'} transition cursor-pointer group">
-              <div class="flex items-center gap-2 min-w-0">
-                <input type="checkbox" ${isOn ? 'checked' : ''}
-                       onclick="event.stopPropagation()"
-                       onchange="toggleTest2PolicyCheckbox('${targetCarrier}', ${secIdx}, 'inc', ${incIdx}, this.checked)"
-                       class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-1 focus:ring-indigo-500 cursor-pointer shrink-0" />
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${catCls} shrink-0">${escapeHtml(cat)}</span>
-                <span class="text-[11px] font-extrabold text-slate-800 truncate ${isOn ? '' : 'line-through text-rose-700'}">${escapeHtml(inc.title || '포함 조건')}</span>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <span class="text-[11px] font-black ${isOn ? 'text-slate-500' : 'text-rose-600'}">${isOn ? `해제시 -${dAmt}만` : `-${dAmt}만`}</span>
-                <svg class="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 transition" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
-              </div>
-            </div>
-          `);
+          const cat = normalizeTest2PolicyCategory(inc.category, `${inc.title || ''} ${inc.conditionNote || ''}`);
+          itemsWithCat.push({
+            cat,
+            html: renderTwoLinePolicyCard({
+              onclickAttr: `openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'inc', ${incIdx})`,
+              cardCls: isOn ? 'bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40' : 'bg-rose-50/70 border-rose-200',
+              hasCheckbox: true,
+              checked: isOn,
+              checkboxOnChange: `toggleTest2PolicyCheckbox('${targetCarrier}', ${secIdx}, 'inc', ${incIdx}, this.checked)`,
+              cat,
+              catCls: TEST2_POLICY_BADGE_COLORS[cat] || 'bg-slate-200 text-slate-700',
+              titleText: inc.title || '포함 조건',
+              strikeThrough: !isOn,
+              badgeRightHtml: `<span class="text-[11px] font-black ${isOn ? 'text-slate-500' : 'text-rose-600'}">${isOn ? `해제시 -${dAmt}만` : `-${dAmt}만`}</span>`
+            })
+          });
         });
 
         adj.forEach((a, adjIdx) => {
           const isOn = a.enabled !== false;
           const cleanTitle = (a.title || '구두정책').replace(/미포함\s*추가지원금/g, '구두정책');
+          const cat = normalizeTest2PolicyCategory(a.category || '구두정책', `${cleanTitle} ${a.conditionNote || ''}`);
           let badgeAmtText = `+${a.amountMan}만`;
           if (Array.isArray(a.tiers) && a.tiers.length > 0) {
             const amts = a.tiers.map(t => Number(t.amountMan) || 0);
@@ -22575,55 +23080,67 @@ JSON 응답 스키마:
               ? `${a.tiers[0].minRebateMan}만▲+${a.tiers[0].amountMan}`
               : `+${minA}~${maxA}만`;
           }
-          rows.push(`
-            <div onclick="openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'adj', ${adjIdx})"
-                 class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${isOn ? 'bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40' : 'bg-slate-100/70 border-slate-200/80 opacity-65'} transition cursor-pointer group">
-              <div class="flex items-center gap-2 min-w-0">
-                <input type="checkbox" ${isOn ? 'checked' : ''}
-                       onclick="event.stopPropagation()"
-                       onchange="toggleTest2PolicyCheckbox('${targetCarrier}', ${secIdx}, 'adj', ${adjIdx}, this.checked)"
-                       class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-1 focus:ring-indigo-500 cursor-pointer shrink-0" />
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800 shrink-0">구두정책</span>
-                <span class="text-[11px] font-extrabold text-slate-800 truncate ${isOn ? '' : 'line-through'}">${escapeHtml(cleanTitle)}</span>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <span class="text-[11px] font-black ${isOn ? 'text-emerald-700' : 'text-slate-400'}">${escapeHtml(badgeAmtText)}</span>
-                <svg class="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 transition" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
-              </div>
-            </div>
-          `);
+          itemsWithCat.push({
+            cat,
+            html: renderTwoLinePolicyCard({
+              onclickAttr: `openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'adj', ${adjIdx})`,
+              cardCls: isOn ? 'bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40' : 'bg-slate-100/70 border-slate-200/80 opacity-65',
+              hasCheckbox: true,
+              checked: isOn,
+              checkboxOnChange: `toggleTest2PolicyCheckbox('${targetCarrier}', ${secIdx}, 'adj', ${adjIdx}, this.checked)`,
+              cat,
+              catCls: TEST2_POLICY_BADGE_COLORS[cat] || 'bg-emerald-100 text-emerald-800',
+              titleText: cleanTitle,
+              strikeThrough: !isOn,
+              badgeRightHtml: `<span class="text-[11px] font-black ${isOn ? 'text-emerald-700' : 'text-slate-400'}">${escapeHtml(badgeAmtText)}</span>`
+            })
+          });
         });
 
         if (hasAddonInfoOnly) {
-          rows.push(`
-            <div onclick="openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'addon', -1)"
-                 class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 transition cursor-pointer group">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-sky-100 text-sky-800 shrink-0">부가서비스</span>
-                <span class="text-[11px] font-extrabold text-slate-700 truncate">단가표 기본 포함 부가</span>
-              </div>
-              <svg class="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 shrink-0 transition" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
-            </div>
-          `);
+          const cat = '부가서비스';
+          itemsWithCat.push({
+            cat,
+            html: renderTwoLinePolicyCard({
+              onclickAttr: `openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'addon', -1)`,
+              cardCls: 'border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40',
+              hasCheckbox: false,
+              checked: false,
+              checkboxOnChange: '',
+              cat,
+              catCls: TEST2_POLICY_BADGE_COLORS[cat],
+              titleText: addonObj.summary || sec.addonSummary || '단가표 기본 포함 부가',
+              strikeThrough: false,
+              badgeRightHtml: ''
+            })
+          });
         }
 
         list.forEach((u, uIdx) => {
-          const cat = (u.category === '추가지원금' || u.category === '미포함추가지원금') ? '구두정책' : (u.category || '기타');
-          const cls = catBadgeColors[cat] || 'bg-slate-200 text-slate-700';
-          rows.push(`
-            <div onclick="openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'unlisted', ${uIdx})"
-                 class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 transition cursor-pointer group">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${cls} shrink-0">${escapeHtml(cat)}</span>
-                <span class="text-[11px] font-extrabold text-slate-800 truncate">${escapeHtml(u.title || cat)}</span>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                ${u.badgeText ? `<span class="text-[11px] font-black text-indigo-700">${escapeHtml(u.badgeText)}</span>` : ''}
-                <svg class="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 transition" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
-              </div>
-            </div>
-          `);
+          const cat = normalizeTest2PolicyCategory(u.category, `${u.title || ''} ${u.detail || ''}`);
+          itemsWithCat.push({
+            cat,
+            html: renderTwoLinePolicyCard({
+              onclickAttr: `openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'unlisted', ${uIdx})`,
+              cardCls: 'border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40',
+              hasCheckbox: false,
+              checked: false,
+              checkboxOnChange: '',
+              cat,
+              catCls: TEST2_POLICY_BADGE_COLORS[cat] || 'bg-slate-200 text-slate-700',
+              titleText: u.title || u.detail || cat,
+              strikeThrough: false,
+              badgeRightHtml: u.badgeText ? `<span class="text-[11px] font-black text-indigo-700">${escapeHtml(u.badgeText)}</span>` : ''
+            })
+          });
         });
+
+        itemsWithCat.sort((x, y) => {
+          const xi = TEST2_POLICY_CATEGORIES.indexOf(x.cat);
+          const yi = TEST2_POLICY_CATEGORIES.indexOf(y.cat);
+          return (xi === -1 ? 99 : xi) - (yi === -1 ? 99 : yi);
+        });
+        const rows = itemsWithCat.map(it => it.html);
 
         return `
           <div class="border border-slate-200/90 rounded-xl bg-white/80 p-2.5 space-y-2">
@@ -22682,12 +23199,441 @@ JSON 응답 스키마:
         if (r.locSunyak && d.locSunyak) d.locSunyak[c] = JSON.parse(JSON.stringify(r.locSunyak));
         if (r.agencySunyak && d.agencySunyak) d.agencySunyak[c] = JSON.parse(JSON.stringify(r.agencySunyak));
       });
+      if (Array.isArray(snap.budgetDevices)) {
+        test2BudgetDevices = JSON.parse(JSON.stringify(snap.budgetDevices));
+      }
+      if (Array.isArray(snap.budgetRows)) {
+        test2BudgetDailyRows[c] = JSON.parse(JSON.stringify(snap.budgetRows));
+      }
       test2PolicyNotes[c] = snap.policyNote ? JSON.parse(JSON.stringify(snap.policyNote)) : null;
       rebateAutoState.lastBackup = null;
       dismissDailyAutoAppliedBanner();
       render();
       scheduleStoreSave('AI 단가 자동입력 되돌리기', `${c} 자동 반영 직전 상태로 복구`);
       closeRebateAutoModal();
+    }
+
+    // ==================== 테스트매장2 전용: 유심개통 상단 별도 표 & AI 전용 입력 엔진 ====================
+    let test2UsimModalState = {
+      carrier: 'SK',
+      activeSlotByCarrier: { SK: 'wholesale', KT: 'wholesale', LG: 'wholesale' },
+      etcChannelByCarrier: { SK: 'K1', KT: 'K1', LG: 'K1' },
+      slotsByCarrier: {
+        SK: createEmptyRebateSlots(),
+        KT: createEmptyRebateSlots(),
+        LG: createEmptyRebateSlots()
+      }
+    };
+
+    function renderTest2UsimTopTable() {
+      const tbody = document.getElementById('test2UsimTableBody');
+      const metaEl = document.getElementById('test2UsimMetaText');
+      if (!tbody) return;
+      ensureTest2UsimRatesInitialized();
+      const carrier = activeInputCarrier || 'SK';
+      const entry = test2UsimRates[carrier] || { updatedAt: '', items: [] };
+      const items = Array.isArray(entry.items) ? entry.items : [];
+
+      if (metaEl) {
+        metaEl.innerText = entry.updatedAt
+          ? `${carrier} · 번이·신규 전용 (최근 입력: ${entry.updatedAt})`
+          : `${carrier} · 번이·신규 전용 (기변 없음) · 필요할 때만 유심 단가표를 따로 입력하세요`;
+      }
+
+      if (items.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="px-3 py-4 text-center text-[11px] text-slate-400">
+              등록된 ${escapeHtml(carrier)} 유심개통 단가가 없습니다. 우측 상단 <strong class="text-indigo-600">[📷 유심 단가표 입력]</strong> 또는 <strong class="text-slate-600">[+ 직접 추가]</strong>를 눌러 등록하세요.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items.map((it, idx) => {
+        const openBadgeCls = it.openType === '신규'
+          ? 'bg-emerald-100 text-emerald-800'
+          : (it.openType === '번이·신규' ? 'bg-indigo-100 text-indigo-800' : 'bg-sky-100 text-sky-800');
+        const condSummary = it.shortCondition || it.detailCondition || '조건 보기';
+        return `
+          <tr class="hover:bg-indigo-50/25 transition">
+            <td class="px-3 py-2 align-middle">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-black">${escapeHtml(it.channel || '도매')}</span>
+                <span class="text-xs font-black text-slate-900">${escapeHtml(it.agency || '기본')}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${openBadgeCls}">${escapeHtml(it.openType || '번이')}</span>
+              </div>
+            </td>
+            <td class="px-3 py-2 text-center align-middle">
+              <input type="text"
+                     value="${escapeHtml(it.price !== undefined && it.price !== null ? String(it.price) : '')}"
+                     onchange="updateTest2UsimItemField('${carrier}', ${idx}, 'price', this.value)"
+                     class="w-20 px-2 py-1 text-center font-black bg-white border border-indigo-200 rounded-lg text-xs text-indigo-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </td>
+            <td class="px-3 py-2 align-middle">
+              <input type="text"
+                     value="${escapeHtml(it.plan || '')}"
+                     onchange="updateTest2UsimItemField('${carrier}', ${idx}, 'plan', this.value)"
+                     placeholder="요금제"
+                     class="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-800 focus:ring-1 focus:ring-indigo-500 focus:outline-none" />
+            </td>
+            <td class="px-3 py-2 align-middle">
+              <button type="button"
+                      onclick="openTest2UsimConditionPopup('${carrier}', ${idx})"
+                      class="w-full text-left inline-flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-[11px] font-bold text-slate-700 transition cursor-pointer">
+                <span class="truncate">${escapeHtml(condSummary)}</span>
+                <span class="text-[10px] font-black text-indigo-600 shrink-0">상세 ›</span>
+              </button>
+            </td>
+            <td class="px-2 py-2 text-center align-middle">
+              <button type="button" onclick="deleteTest2UsimItem('${carrier}', ${idx})" class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold cursor-pointer" title="삭제">✕</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function updateTest2UsimItemField(carrier, idx, field, val) {
+      if (!isTest2FeatureEnabled()) return;
+      ensureTest2UsimRatesInitialized();
+      const list = test2UsimRates[carrier] && test2UsimRates[carrier].items;
+      if (!list || !list[idx]) return;
+      list[idx][field] = (field === 'price' && !isNaN(Number(val)) && String(val).trim() !== '') ? Number(val) : String(val || '').trim();
+      test2UsimRates[carrier].updatedAt = formatAiStartDateTime(new Date()).date;
+      if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
+      scheduleStoreSave('유심 단가 수정', `${carrier} 유심개통 (${list[idx].agency || '기본'}) 수정`);
+    }
+
+    function deleteTest2UsimItem(carrier, idx) {
+      if (!isTest2FeatureEnabled()) return;
+      ensureTest2UsimRatesInitialized();
+      const list = test2UsimRates[carrier] && test2UsimRates[carrier].items;
+      if (!list || !list[idx]) return;
+      const removed = list.splice(idx, 1)[0];
+      renderTest2UsimTopTable();
+      if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
+      scheduleStoreSave('유심 단가 삭제', `${carrier} 유심개통 (${removed?.agency || '기본'}) 삭제`);
+    }
+
+    function promptAddTest2UsimItem() {
+      if (!isTest2FeatureEnabled()) return;
+      ensureTest2UsimRatesInitialized();
+      const carrier = activeInputCarrier || 'SK';
+      const channel = prompt(`[${carrier}] 단가처를 입력하세요 (도매 / 온라인 / K1 / 특판):`, '도매');
+      if (!channel || !channel.trim()) return;
+      const agency = prompt('세부 대리점명을 입력하세요 (예: sk-y, TS, 1D):', 'sk-y');
+      if (agency === null) return;
+      const openType = prompt('개통 유형을 입력하세요 (번이 또는 신규):', '번이') || '번이';
+      const priceStr = prompt('단가(만원 숫자)를 입력하세요:', '15') || '0';
+      const plan = prompt('기준 요금제를 입력하세요 (예: 59요금제 이상):', '59이상') || '';
+      const shortCondition = prompt('표에 표시할 간단한 조건을 입력하세요:', '유지조건 확인') || '';
+      const detailCondition = prompt('클릭 시 팝업에 띄울 상세 조건을 입력하세요 (생략 가능):', shortCondition) || shortCondition;
+
+      test2UsimRates[carrier].items.push({
+        id: 'usim_' + Date.now().toString(36),
+        channel: channel.trim(),
+        agency: (agency || '기본').trim() || '기본',
+        openType: /신규/.test(openType) ? (/번이/.test(openType) ? '번이·신규' : '신규') : '번이',
+        price: !isNaN(Number(priceStr)) ? Number(priceStr) : priceStr.trim(),
+        plan: plan.trim(),
+        shortCondition: shortCondition.trim() || '상세 조건 확인',
+        detailCondition: detailCondition.trim() || shortCondition.trim() || '등록된 상세 조건이 없습니다.'
+      });
+      test2UsimRates[carrier].updatedAt = formatAiStartDateTime(new Date()).date;
+      renderTest2UsimTopTable();
+      if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
+      scheduleStoreSave('유심 단가 추가', `${carrier} 유심개통 (${agency || '기본'}) 추가`);
+    }
+
+    function openTest2UsimConditionPopup(carrier, idx) {
+      ensureTest2UsimRatesInitialized();
+      const item = test2UsimRates[carrier] && test2UsimRates[carrier].items && test2UsimRates[carrier].items[idx];
+      if (!item) return;
+
+      const chBadge = document.getElementById('policyPopupChannelBadge');
+      const catBadge = document.getElementById('policyPopupCategoryBadge');
+      const statusBadge = document.getElementById('policyPopupStatusBadge');
+      const titleEl = document.getElementById('policyPopupTitle');
+      const amtEl = document.getElementById('policyPopupAmount');
+      const detailEl = document.getElementById('policyPopupDetailBox');
+      const impactBox = document.getElementById('policyPopupImpactBox');
+      const impactText = document.getElementById('policyPopupImpactText');
+
+      if (chBadge) chBadge.innerText = `${carrier} · ${item.channel || '도매'} · ${item.agency || '기본'}`;
+      if (catBadge) {
+        catBadge.innerText = '유심개통';
+        catBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-black shrink-0 bg-indigo-100 text-indigo-800';
+      }
+      if (statusBadge) {
+        statusBadge.innerText = item.openType || '번이';
+        statusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 bg-sky-100 text-sky-800';
+      }
+      if (titleEl) titleEl.innerText = `${item.agency || '기본'} · ${item.plan || '요금제 조건'}`;
+      if (amtEl) {
+        amtEl.innerText = `${item.price}만`;
+        amtEl.classList.remove('hidden');
+      }
+      if (detailEl) detailEl.innerText = item.detailCondition || item.shortCondition || '상세 조건이 없습니다.';
+      if (impactBox && impactText) {
+        impactText.innerText = `• 통신사: ${carrier}\n• 단가처: ${item.channel || '도매'} (${item.agency || '기본'})\n• 개통유형: ${item.openType || '번이'} (유심은 기변 없음)\n• 기준 요금제: ${item.plan || '-'}`;
+        impactBox.classList.remove('hidden');
+      }
+      const modal = document.getElementById('policyDetailPopupModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function openTest2UsimModal() {
+      if (!isTest2FeatureEnabled()) {
+        alert('테스트매장2 전용 기능입니다.');
+        return;
+      }
+      selectTest2UsimCarrier(activeInputCarrier || 'SK');
+      const stepIn = document.getElementById('test2UsimStepInput');
+      const stepLoad = document.getElementById('test2UsimStepLoading');
+      if (stepIn) stepIn.classList.remove('hidden');
+      if (stepLoad) { stepLoad.classList.add('hidden'); stepLoad.classList.remove('flex'); }
+      const modal = document.getElementById('test2UsimModal');
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => {
+        const dz = document.getElementById('usimDropZone');
+        if (dz) dz.focus();
+      }, 60);
+    }
+
+    function closeTest2UsimModal() {
+      const modal = document.getElementById('test2UsimModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function getActiveTest2UsimSlotChannel(slotKey, carrier) {
+      if (slotKey === 'wholesale') return '도매';
+      if (slotKey === 'online') return '온라인';
+      return test2UsimModalState.etcChannelByCarrier[carrier] || 'K1';
+    }
+
+    function selectTest2UsimCarrier(carrier) {
+      test2UsimModalState.carrier = carrier;
+      const styles = {
+        SK: 'border-rose-500 bg-rose-50 text-rose-700 shadow-2xs',
+        KT: 'border-blue-500 bg-blue-50 text-blue-700 shadow-2xs',
+        LG: 'border-pink-500 bg-pink-50 text-pink-700 shadow-2xs'
+      };
+      ['SK', 'KT', 'LG'].forEach(c => {
+        const btn = document.getElementById(`usimCarrierBtn-${c}`);
+        if (!btn) return;
+        btn.className = (c === carrier)
+          ? `py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer ${styles[c]}`
+          : 'py-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-500 transition cursor-pointer';
+      });
+      const etcSel = document.getElementById('usimEtcChannelSelect');
+      if (etcSel) etcSel.value = test2UsimModalState.etcChannelByCarrier[carrier] || 'K1';
+      selectTest2UsimSlot(test2UsimModalState.activeSlotByCarrier[carrier] || 'wholesale');
+    }
+
+    function selectTest2UsimSlot(slotKey) {
+      const carrier = test2UsimModalState.carrier || 'SK';
+      test2UsimModalState.activeSlotByCarrier[carrier] = slotKey;
+      const slots = test2UsimModalState.slotsByCarrier[carrier] || (test2UsimModalState.slotsByCarrier[carrier] = createEmptyRebateSlots());
+      const slot = slots[slotKey];
+      const chName = getActiveTest2UsimSlotChannel(slotKey, carrier);
+
+      ['wholesale', 'online', 'etc'].forEach(k => {
+        const tab = document.getElementById(`usimSlotTab-${k}`);
+        if (tab) {
+          tab.className = (k === slotKey)
+            ? 'p-2.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-indigo-950 text-left shadow-2xs transition cursor-pointer'
+            : 'p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-left transition cursor-pointer';
+        }
+        const badge = document.getElementById(`usimSlotBadge-${k}`);
+        const cnt = (slots[k] && slots[k].images) ? slots[k].images.length : 0;
+        if (badge) {
+          badge.innerText = `${cnt}/3`;
+          badge.className = cnt > 0
+            ? 'px-1.5 py-0.5 rounded-md text-[10px] font-black bg-indigo-600 text-white'
+            : 'px-1.5 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-600';
+        }
+      });
+
+      const lbl = document.getElementById('usimDropZoneLabel');
+      const txt = document.getElementById('usimPolicyTextInput');
+      if (lbl) lbl.innerText = `[${carrier} · ${chName}] 유심 단가표 이미지`;
+      if (txt) txt.value = slot.policyText || '';
+      renderTest2UsimPreviews();
+    }
+
+    function changeTest2UsimEtcChannel(val) {
+      const carrier = test2UsimModalState.carrier || 'SK';
+      test2UsimModalState.etcChannelByCarrier[carrier] = (val === '특판') ? '특판' : 'K1';
+      selectTest2UsimSlot('etc');
+    }
+
+    function updateCurrentTest2UsimPolicyText(val) {
+      const carrier = test2UsimModalState.carrier || 'SK';
+      const slotKey = test2UsimModalState.activeSlotByCarrier[carrier] || 'wholesale';
+      test2UsimModalState.slotsByCarrier[carrier][slotKey].policyText = val;
+    }
+
+    async function appendTest2UsimImages(files) {
+      const carrier = test2UsimModalState.carrier || 'SK';
+      const slotKey = test2UsimModalState.activeSlotByCarrier[carrier] || 'wholesale';
+      const slot = test2UsimModalState.slotsByCarrier[carrier][slotKey];
+      const imgs = (files || []).filter(f => f && ((f.type && f.type.startsWith('image/')) || /\.(png|jpe?g|webp|bmp|gif)$/i.test(f.name || '')));
+      if (imgs.length === 0) return;
+      const remain = 3 - slot.images.length;
+      if (remain <= 0) {
+        alert('유심 이미지는 슬롯당 최대 3장까지 넣을 수 있습니다.');
+        return;
+      }
+      for (const f of imgs.slice(0, remain)) {
+        try {
+          slot.images.push(await compressRebateImageFile(f));
+        } catch (e) {}
+      }
+      selectTest2UsimSlot(slotKey);
+    }
+
+    function removeTest2UsimImage(idx) {
+      const carrier = test2UsimModalState.carrier || 'SK';
+      const slotKey = test2UsimModalState.activeSlotByCarrier[carrier] || 'wholesale';
+      test2UsimModalState.slotsByCarrier[carrier][slotKey].images.splice(idx, 1);
+      selectTest2UsimSlot(slotKey);
+    }
+
+    function clearCurrentTest2UsimSlot() {
+      const carrier = test2UsimModalState.carrier || 'SK';
+      const slotKey = test2UsimModalState.activeSlotByCarrier[carrier] || 'wholesale';
+      const slot = test2UsimModalState.slotsByCarrier[carrier][slotKey];
+      slot.images = [];
+      slot.policyText = '';
+      selectTest2UsimSlot(slotKey);
+    }
+
+    function renderTest2UsimPreviews() {
+      const grid = document.getElementById('usimImagePreviewGrid');
+      if (!grid) return;
+      const carrier = test2UsimModalState.carrier || 'SK';
+      const slotKey = test2UsimModalState.activeSlotByCarrier[carrier] || 'wholesale';
+      const imgs = (test2UsimModalState.slotsByCarrier[carrier][slotKey] || {}).images || [];
+      if (imgs.length === 0) {
+        grid.classList.add('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+      grid.classList.remove('hidden');
+      grid.innerHTML = imgs.map((item, idx) => `
+        <div class="relative border border-slate-200 rounded-xl overflow-hidden bg-white">
+          <img src="${item.dataUrl}" class="w-full h-24 object-cover object-top" />
+          <button type="button" onclick="removeTest2UsimImage(${idx})" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-xs font-black flex items-center justify-center cursor-pointer">&times;</button>
+        </div>`).join('');
+    }
+
+    function buildTest2UsimPromptForSlot(carrier, channel, policyText) {
+      return `
+당신은 대한민국 휴대폰 판매점의 통신사(${carrier}) 유심개통(유심 단독 / 선약 유심 / 중고개통) 리베이트 정산 전문가입니다.
+첨부된 단가표 이미지와 메모를 읽고 **유심개통(번이 / 신규)** 단가만 추출해 순수 JSON으로 반환하세요. (마크다운 백틱 없이 순수 JSON만 반환)
+
+[조건]
+- 통신사: ${carrier}
+- 단가처 슬롯: ${channel}
+- 참고 메모: ${policyText || '(없음)'}
+
+[추출 규칙]
+1. 유심개통에는 기변이 없으므로 **번이(MNP)** 와 **신규(010신규)** 단가만 추출하세요. 단말기 모델(S26, 아이폰 등)은 제외합니다.
+2. 대리점/라인(예: sk-y, TS, 1D, 온라인 등)과 요금제 구간(예: 59이상, 43이상, 에센스 등)이 여러 개면 각각 별도 항목으로 추출하세요.
+3. "price"는 만원 단위 숫자(예: 15만 -> 15, 125,000원 -> 12.5)로 넣으세요.
+4. "shortCondition"은 표 한 칸에 들어갈 10~20자 핵심 조건 요약(예: "부가2종 · 회선183일"), "detailCondition"은 팝업에 띄울 상세 조건 전체(유지일, 부가서비스, 미가입 차감 등)를 적으세요.
+
+JSON 스키마:
+{
+  "usimItems": [
+    {
+      "agency": "sk-y",
+      "openType": "번이 | 신규 | 번이·신규",
+      "price": 15,
+      "plan": "59요금제 이상",
+      "shortCondition": "부가2종 · 회선183일",
+      "detailCondition": "회선 183일 / 요금제 123일 유지, 마이스마트콜·보험 부가 조건 등 상세"
+    }
+  ]
+}
+`;
+    }
+
+    async function runTest2UsimAutoAnalysis() {
+      const apiKey = geminiApiKey || DEFAULT_GEMINI_KEY;
+      if (!apiKey) {
+        alert('AI 분석 키가 없습니다. 관리자에게 문의해 주세요.');
+        return;
+      }
+      const carrier = test2UsimModalState.carrier || 'SK';
+      const slots = test2UsimModalState.slotsByCarrier[carrier] || createEmptyRebateSlots();
+      const activeSlots = ['wholesale', 'online', 'etc']
+        .map(k => ({
+          key: k,
+          channel: getActiveTest2UsimSlotChannel(k, carrier),
+          images: (slots[k] && slots[k].images) || [],
+          policyText: ((slots[k] && slots[k].policyText) || '').trim()
+        }))
+        .filter(s => s.images.length > 0 || s.policyText.length > 0);
+
+      if (activeSlots.every(s => s.images.length === 0)) {
+        alert(`[${carrier}] 도매 · 온라인 · 기타 슬롯 중 최소 한 곳에 유심 단가표 이미지를 넣어주세요!`);
+        return;
+      }
+
+      const stepIn = document.getElementById('test2UsimStepInput');
+      const stepLoad = document.getElementById('test2UsimStepLoading');
+      const loadMsg = document.getElementById('test2UsimLoadingMsg');
+      if (stepIn) stepIn.classList.add('hidden');
+      if (stepLoad) { stepLoad.classList.remove('hidden'); stepLoad.classList.add('flex'); }
+
+      try {
+        ensureTest2UsimRatesInitialized();
+        const analyzedChannels = [];
+        const newItemsByChannel = [];
+
+        for (let i = 0; i < activeSlots.length; i++) {
+          const slot = activeSlots[i];
+          if (loadMsg) loadMsg.innerText = `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 유심 단가표 분석 중...`;
+          const parts = slot.images.map(img => ({ inlineData: { mimeType: img.mimeType || 'image/jpeg', data: img.base64 } }));
+          parts.push({ text: buildTest2UsimPromptForSlot(carrier, slot.channel, slot.policyText) });
+          const data = await executeGeminiGenerateContent(apiKey, parts);
+          const parsed = extractJsonFromGeminiResponse(data);
+          const list = Array.isArray(parsed.usimItems) ? parsed.usimItems : [];
+          analyzedChannels.push(slot.channel);
+          list.forEach((it, idx) => {
+            if (!it) return;
+            newItemsByChannel.push({
+              id: `usim_${Date.now().toString(36)}_${i}_${idx}`,
+              channel: slot.channel,
+              agency: String(it.agency || '기본').trim() || '기본',
+              openType: /신규/.test(it.openType || '') ? (/번이/.test(it.openType || '') ? '번이·신규' : '신규') : '번이',
+              price: (it.price !== undefined && it.price !== null && !isNaN(Number(it.price))) ? Number(it.price) : String(it.price || ''),
+              plan: String(it.plan || '').trim(),
+              shortCondition: String(it.shortCondition || '상세 조건 확인').trim(),
+              detailCondition: String(it.detailCondition || it.shortCondition || '').trim()
+            });
+          });
+        }
+
+        const existingKept = (test2UsimRates[carrier].items || []).filter(it => it && !analyzedChannels.includes(it.channel));
+        test2UsimRates[carrier] = {
+          updatedAt: formatAiStartDateTime(new Date()).date,
+          items: [...existingKept, ...newItemsByChannel]
+        };
+
+        closeTest2UsimModal();
+        activeInputCarrier = carrier;
+        setCarrierInput(carrier);
+        setTest2DailyViewMode('budget');
+        if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
+        scheduleStoreSave('유심 단가 AI 입력', `${carrier} (${analyzedChannels.join('·')}) 유심 ${newItemsByChannel.length}건 반영`);
+        showGeneralToast(`💳 [${carrier}] 유심개통 단가 ${newItemsByChannel.length}건이 상단 표에 반영되었습니다.`);
+      } catch (err) {
+        console.error('USIM analysis error:', err);
+        if (stepIn) stepIn.classList.remove('hidden');
+        if (stepLoad) { stepLoad.classList.add('hidden'); stepLoad.classList.remove('flex'); }
+        alert('유심 단가표 분석 중 오류가 발생했습니다:\n' + (err.message || err));
+      }
     }
 
   </script>
