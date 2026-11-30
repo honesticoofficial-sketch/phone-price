@@ -4259,4 +4259,8 @@ service cloud.firestore {
    - 리베이트 표 열 너비(`기종선택` 16% 가운데 정렬 · `기준` 8% 슬림화), 글자 드래그 선택 비활성화로 줄 순서 이동 1회 즉시 동작, 모든 이모지 제거 및 SVG 아이콘 통일.
    - `대리점` 칸에 통신사 접두어 포함 대리점명(`SK-1D`, `LG-1D` 등)만 표시하고, 클릭 시 **1단계(도매/온라인/특판/K1 최고 혜택·최저가 추천 비교) → 2단계(해당 단가처 내 대리점별 리베이트 미리보기 선택)** 2단계 팝업 적용.
    - 우측 패널명을 **`단가표 별도 정책 정리`**로 간소화, `도매`/`온라인` 배지 세로 줄바꿈 방지(`shrink-0 whitespace-nowrap`), 좌측 표와 우측 정책 패널 높이(`items-stretch`)를 동일하게 정렬 완료.
-   - 명지점 로그인 시 기존 `순서` 칸·헤더(`기종 선택 (드롭다운)` 등)·폭(`max-w-7xl`)·기능 100% 무변경 격리 확인, 테스트매장2 전 항목 동작 및 JS 에러 `0건` 검증 통과.
+6. **고정 비율 레이아웃 · 좌우 상하단 완벽 정렬 · `선약공시` 1줄 통일 (`2026-11-30` 마무리 반영)**:
+   - `#dailySplitScrollWrap`(`overflow-x-auto`) + `#dailyMainSplitContainer`(`grid-cols-[minmax(1110px,1fr)_330px] min-w-[1456px]`) + `#app` `max-w-[1520px]` 및 `#dailyTable` 고정 열 폭(`185/96/148/120/195/120/195/40px`, `min-w-[1110px]`)으로 브라우저 창 크기·화면 배율에 관계없이 표 칸 너비와 좌우 배치 비율이 찌그러지거나 아래로 밀리지 않도록 고정.
+   - `#dailyLeftTableCol`의 `space-y-3` 제거 후 `flex flex-col gap-3` 적용해, 유심 표가 `hidden`일 때 좌측 `#dailyTableOuterBox` 상단이 `12px` 밀려 내려오던 현상을 제거하고 좌우 패널 상·하단 높이를 오차 없이 동일하게 정렬.
+   - `기준` 열과 `광고가격` 탭에서 2줄로 줄바꿈되던 `선약단가 공시적용` 체크박스 문구를 1줄 **`선약공시`**(`whitespace-nowrap`, 상세 설명 툴팁 유지)로 통일.
+   - 명지점 격리(`mjCheck`) 및 테스트매장2 전 항목(`equalTopAndBottomOk`, `fixedRatioOk`, `sunyakGongsiOneLine`, `holdReorderOk`, `budgetFallbackCheck`, `usimCheck`) Edge CDP 검증 및 JS 에러 `0건` 통과.
