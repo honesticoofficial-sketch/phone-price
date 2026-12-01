@@ -4294,6 +4294,52 @@ service cloud.firestore {
       return getTest2DefaultMainTier(carrier, !!(d && d.isTest2Budget));
     }
 
+    function normalizeTest2PlanTierId(carrier, rawTier) {
+      const s = String(rawTier || '').trim();
+      if (!s) return '';
+      const tierList = (typeof TEST2_CARRIER_PLAN_TIERS !== 'undefined' && TEST2_CARRIER_PLAN_TIERS[carrier])
+        ? TEST2_CARRIER_PLAN_TIERS[carrier]
+        : [];
+      const exact = tierList.find(t => t.id === s);
+      if (exact) return exact.id;
+
+      const low = s.toLowerCase().replace(/\s+/g, '');
+      if (carrier === 'SK') {
+        if (/기본구간|기본|표준|33미만|3\.3미만|26/.test(low)) return '기본구간';
+        if (/p_?119|p_?109|119|109|프리미엄|플래티넘/.test(low)) return 'P_119';
+        if (/i_?100|100|99|프라임플러스|프라임\+/.test(low)) return 'I_100';
+        if (/f_?79|89|79|프라임|베스트89/.test(low)) return 'F_79';
+        if (/l_?69|69|66|레귤러/.test(low)) return 'L_69';
+        if (/m_?50|59|64|50|퍼팩트/.test(low)) return 'M_50';
+        if (/r_?43|43|45|49|55|39|슬림|컴팩트|베스트/.test(low)) return 'R_43';
+        if (/s_?33|33|36|세이브|스마트/.test(low)) return 'S_33';
+      } else if (carrier === 'KT') {
+        if (/37k?미만|미만|표준|키즈13|키즈20|키즈24/.test(low)) return '37K 미만';
+        if (/110k?|120k?|130k?|초이스더블|초이스스페셜|초이스프리미엄/.test(low)) return '110K 이상';
+        if (/100k?|y스페셜|베이직100/.test(low)) return '100K 이상';
+        if (/90k?|초이스90|초이스베이직/.test(low)) return '90K 이상';
+        if (/69k?|79|80|심플|웰컴5/.test(low)) return '69K 이상';
+        if (/61k?|키즈38|주니어|스쿨/.test(low)) return '61K 이상';
+        if (/55k?|슬림|웰컴3/.test(low)) return '55K 이상';
+        if (/37k?|45|49|시니어|키즈28|웰컴1/.test(low)) return '37K 이상';
+      } else if (carrier === 'LG') {
+        if (/28군?미만|미만|키즈22|시니어/.test(low)) return '28군 미만';
+        if (/115|130|프리미어/.test(low)) return '115군';
+        if (/105/.test(low)) return '105군';
+        if (/95/.test(low)) return '95군';
+        if (/85|8max/.test(low)) return '85군';
+        if (/75/.test(low)) return '75군';
+        if (/70/.test(low)) return '70군';
+        if (/61|65|69/.test(low)) return '61군';
+        if (/55|59/.test(low)) return '55군';
+        if (/47|49/.test(low)) return '47군';
+        if (/37|39/.test(low)) return '37군';
+        if (/33/.test(low)) return '33군';
+        if (/28|29/.test(low)) return '28군';
+      }
+      return s;
+    }
+
     function findTest2CatalogModelForDevice(d, carrier) {
       if (!d || !carrier || !test2SubsidyCatalog || !test2SubsidyCatalog.carriers) return null;
       const entry = test2SubsidyCatalog.carriers[carrier];
@@ -4635,9 +4681,15 @@ service cloud.firestore {
       const d = findDailyDeviceById(deviceId);
       if (!d) return;
       if (!d.selectedPlanTier) d.selectedPlanTier = getDefaultSelectedPlanTierMap();
+      const prevTierId = getTest2SelectedPlanTier(d, carrier);
+      const nextTierId = tierId || getTest2DefaultMainTier(carrier, !!d.isTest2Budget);
       d.selectedPlanTier[carrier] = tierId || '';
 
+      const noteObj = test2PolicyNotes && test2PolicyNotes[carrier];
+      const manualMap = noteObj && noteObj.manualTierRates && noteObj.manualTierRates[d.id] && noteObj.manualTierRates[d.id][nextTierId];
       const changedItems = [];
+      let rebateAdjustedCount = 0;
+
       ['gongsi', 'sunyak'].forEach(contractType => {
         const isSunyak = contractType === 'sunyak';
         const rateMap = isSunyak
@@ -4650,13 +4702,30 @@ service cloud.firestore {
         ['mnp', 'chg'].forEach(moveType => {
           const ch = (locMap && locMap[carrier] && locMap[carrier][moveType]) || '도매';
           const ag = (agMap && agMap[carrier] && agMap[carrier][moveType]) || '';
-          const calc = (typeof computeRebateForDeviceChannel === 'function')
-            ? computeRebateForDeviceChannel(carrier, d.id, contractType, moveType, ch, ag, tierId)
+          const manualVal = manualMap && manualMap[contractType] && manualMap[contractType][moveType];
+          const prevCalc = (typeof computeRebateForDeviceChannel === 'function' && prevTierId)
+            ? computeRebateForDeviceChannel(carrier, d.id, contractType, moveType, ch, ag, prevTierId)
             : null;
-          if (calc && calc.tierExactMatched && calc.total !== null && calc.total !== undefined) {
-            const prevVal = Number(rateMap[carrier][moveType]);
-            if (prevVal !== calc.total) {
-              rateMap[carrier][moveType] = calc.total;
+          const prevHadTierPricing = !!(prevCalc && (prevCalc.tierExactMatched || prevCalc.planTierDiffApplied));
+
+          let nextValToApply = null;
+          if (manualVal !== undefined && manualVal !== null && manualVal !== '') {
+            nextValToApply = manualVal;
+          } else {
+            const calc = (typeof computeRebateForDeviceChannel === 'function')
+              ? computeRebateForDeviceChannel(carrier, d.id, contractType, moveType, ch, ag, nextTierId)
+              : null;
+            if (calc && calc.total !== null && calc.total !== undefined && (calc.tierExactMatched || calc.planTierDiffApplied || calc.hasAnyTierPricingForDevice || prevHadTierPricing)) {
+              nextValToApply = calc.total;
+            }
+          }
+
+          if (nextValToApply !== null && nextValToApply !== undefined) {
+            const prevRaw = rateMap[carrier][moveType];
+            const prevVal = Number(prevRaw);
+            if (String(prevRaw) !== String(nextValToApply)) {
+              rateMap[carrier][moveType] = nextValToApply;
+              rebateAdjustedCount++;
               changedItems.push({
                 cellId: `${isSunyak ? 'rateSunyak' : 'rate'}_${d.id}_${carrier}_${moveType}`,
                 deviceId: d.id,
@@ -4664,7 +4733,7 @@ service cloud.firestore {
                 contractType,
                 moveType,
                 prevVal: isNaN(prevVal) ? null : prevVal,
-                newVal: calc.total
+                newVal: nextValToApply
               });
             }
           }
@@ -4680,8 +4749,9 @@ service cloud.firestore {
       }
       const subM = getEffectiveDeviceSub(d, carrier, 'mnp');
       const subC = getEffectiveDeviceSub(d, carrier, 'chg');
-      showGeneralToast(`[${d.name} · ${carrier}] 요금제 구간 '${tierId || getTest2DefaultMainTier(carrier)}' 적용 (공시 ${subM}/${subC}만)`);
-      scheduleStoreSave('요금제 구간 변경', `${d.name} (${carrier}) 구간: ${tierId}`);
+      const rebateHint = rebateAdjustedCount > 0 ? ' · 리베이트 구간 반영' : '';
+      showGeneralToast(`[${d.name} · ${carrier}] 요금제 구간 '${nextTierId}' 적용 (공시 ${subM}/${subC}만${rebateHint})`);
+      scheduleStoreSave('요금제 구간 변경', `${d.name} (${carrier}) 구간: ${nextTierId}`);
     }
 
     // 몽키컨설팅 공식 요금제 지급구간표 (SK v7.1 / KT v8.1 / LG v7.9 - 2026.11.03)
@@ -7580,6 +7650,15 @@ service cloud.firestore {
         const mnpFinalHint = calcFinalBuyHtml(mnpRateNum, subMnp, '번이');
         const chgFinalHint = calcFinalBuyHtml(chgRateNum, subChg, '기변');
 
+        const activeTierCalc = (isTest2 && !d.isUsim && typeof computeRebateForDeviceChannel === 'function')
+          ? computeRebateForDeviceChannel(activeInputCarrier, d.id, rowRateType, 'mnp', curLocMnp, curAgMnp, activeTierId)
+          : null;
+        const tierRebateBadge = (activeTierCalc && activeTierCalc.planTierDiffApplied && activeTierCalc.planTierDiffMan)
+          ? ` <span class="text-indigo-600 font-bold">· 리베 ${activeTierCalc.planTierDiffMan > 0 ? '+' : ''}${activeTierCalc.planTierDiffMan}</span>`
+          : ((activeTierCalc && activeTierCalc.tierExactMatched && activeTierId !== getTest2DefaultMainTier(activeInputCarrier, !!d.isTest2Budget))
+            ? ` <span class="text-indigo-600 font-bold">· 구간단가</span>`
+            : '');
+
         const dailyPlanTierColHtml = isTest2 ? `
           <td class="p-2 text-center align-middle">
             <select data-device-id="${d.id}"
@@ -7589,7 +7668,7 @@ service cloud.firestore {
               ${tierOpts.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === activeTierId ? 'selected' : ''}>${escapeHtml(t.label)} (${escapeHtml(t.feeHint)})</option>`).join('')}
             </select>
             <div class="mt-0.5 text-[10px] font-semibold ${d.isUsim ? 'text-amber-600' : 'text-slate-500'} truncate">
-              ${d.isUsim ? '유심(공시 0)' : `공시 ${subMnp}/${subChg}만`}
+              ${d.isUsim ? '유심(공시 0)' : `공시 ${subMnp}/${subChg}만${tierRebateBadge}`}
             </div>
           </td>
         ` : '';
@@ -7930,6 +8009,19 @@ service cloud.firestore {
         if (String(origVal).trim() === String(val).trim()) return;
 
         targetMap[activeInputCarrier][type] = val;
+        if (isTest2FeatureEnabled() && typeof test2PolicyNotes !== 'undefined' && test2PolicyNotes[activeInputCarrier]) {
+          const noteRef = test2PolicyNotes[activeInputCarrier];
+          if (!noteRef.manualTierRates || typeof noteRef.manualTierRates !== 'object') noteRef.manualTierRates = {};
+          const curTier = getTest2SelectedPlanTier(d, activeInputCarrier);
+          const cType = isSunyakEdit ? 'sunyak' : 'gongsi';
+          if (curTier) {
+            if (!noteRef.manualTierRates[d.id]) noteRef.manualTierRates[d.id] = {};
+            if (!noteRef.manualTierRates[d.id][curTier]) noteRef.manualTierRates[d.id][curTier] = {};
+            if (!noteRef.manualTierRates[d.id][curTier][cType]) noteRef.manualTierRates[d.id][curTier][cType] = {};
+            const parsedNum = (val === '품절') ? '품절' : (isNaN(parseFloat(val)) ? val : parseFloat(val));
+            noteRef.manualTierRates[d.id][curTier][cType][type] = parsedNum;
+          }
+        }
         // 중요: 단가 입력 중인 dailyTable의 DOM을 파괴하지 않고, 연동되는 넷가표만 실시간 갱신하여 인풋 포커스 유지!
         renderCalcTable();
         if (currentTab === 'ad') {
@@ -21858,6 +21950,15 @@ ${policyText ? policyText : '(구두정책 텍스트 없음)'}
    - **unlistedPolicies (참고용 특수조건)**: "그레이드(10건 이상 / N건 미만 -X만)", "010 신규", "010 청년", "010 ZEM", "요금제 조건", "회선183일/요금제 123일 유지조건" 등 구체적 수치·유지조건·유의사항만 분류하세요. (단, 구체적 부가 명칭·금액·유지일수가 없는 일반 행정/인증 문구는 넣지 마세요.)
    - **★ 정책 분류(category)는 반드시 다음 4가지 중 하나만 사용**: \`부가서비스\` | \`그레이드\` | \`구두정책\` | \`요금제정책\`
    - **★ 저가·보급형 목록 기종 추출 규칙**: \`[저가·보급형 목록]\` 기종들은 이 단가표 이미지에 실제로 단가 숫자가 적혀 있는 기종만 matchedDevices에 포함하고, 유심 개통 행은 제외하세요.
+9. ★ 요금제 구간별 리베이트 차이 추출 규칙 (매우 중요 — 구간 변경 시 리베이트 자동 연동용!):
+   - **경우 A (표에 요금제 구간별 열/행이 따로 있는 경우 → \`tierRebates\`)**:
+     * 단가표에 \`109 / 99 / 89 / 69\` 또는 \`M_50 / R_43 / S_33\` 등 요금제 구간별 숫자가 나뉘어 적혀 있으면, 각 기종(또는 대리점)의 \`tierRebates\`에 구간 ID를 키로 하여 빠짐없이 기록하세요!
+     * 키 이름은 반드시 위 \`[통신사 요금제 구간 기준 참고]\`의 정확한 ID(\`P_119\`, \`I_100\`, \`F_79\`, \`110K 이상\`, \`115군\` 등)를 사용하세요.
+   - **경우 B (상·하단이나 구두정책에 "요금제별 차감/가산표"가 적힌 경우 → \`planTierDiffs\`)**:
+     * 예: "109 기준 / 99 -3만 / 89 -6만 / 69 -12만", "프라임89 하향 시 -5만", "선약 89 -2만 / 공시 89 -5만" 처럼 기준 요금제 대비 다른 구간으로 변경 시 차감/가산되는 금액이 적혀 있으면 **반드시 \`planTierDiffs\` 배열에 구간별로 추출**하세요!
+     * **절대 주의**: 요금제 하향 시 차감되는 금액(\`-3만\`, \`-6만\`)을 \`includedDeductions\`나 \`policyAdjustments\`에 넣지 마세요! (기본 요금제에서 미리 차감되면 안 되고, 사용자가 요금제 구간을 변경할 때만 \`planTierDiffs\`가 자동 반영됩니다.)
+     * 주력 플래그십 기준 차감표면 \`"scope": "flagship"\`, 저가·A시리즈 기준이면 \`"scope": "budget"\`, 전 모델 공통이면 \`"scope": "all"\`로 지정하세요.
+   - \`basePlanTier\`: 이 단가표 기본 숫자(\`rawGongsiMnp\` 등)가 어느 요금제 구간 기준인지 위 정확한 ID로 기재하세요 (예: \`"P_119"\`, \`"110K 이상"\`, \`"115군"\`).
 
 JSON 응답 스키마:
 {
@@ -21865,6 +21966,7 @@ JSON 응답 스키마:
   "detectedHeader": "이미지 좌측 상단 표기 (예: SK_도매)",
   "detectedChannel": "도매 | 온라인 | K1 | 특판 중 이미지에서 판독한 단가처 (불명확하면 빈 문자열)",
   "planTier": "기준 요금제 구간명 (예: P_109구간 프리미엄 109)",
+  "basePlanTier": "P_119 | 110K 이상 | 115군 등 기본 단가 기준 구간 ID",
   "addonBonusMan": 0,
   "addonSummary": "하단 부가 판독 요약",
   "matchedDevices": [
@@ -21883,11 +21985,24 @@ JSON 응답 스키마:
           "rawSunyakMnp": null,
           "rawSunyakChg": null,
           "tierRebates": {
-            "P_119": { "rawGongsiMnp": 20, "rawGongsiChg": 19, "rawSunyakMnp": null, "rawSunyakChg": null }
+            "P_119": { "rawGongsiMnp": 20, "rawGongsiChg": 19, "rawSunyakMnp": null, "rawSunyakChg": null },
+            "I_100": { "rawGongsiMnp": 17, "rawGongsiChg": 16, "rawSunyakMnp": null, "rawSunyakChg": null }
           }
         }
       ],
       "note": "특이사항 (tierRebates는 요금제 구간별 금액이 나뉘어 적힌 표일 때만 포함)"
+    }
+  ],
+  "planTierDiffs": [
+    {
+      "planTier": "I_100",
+      "diffMan": -3,
+      "contractType": "all",
+      "moveType": "all",
+      "scope": "flagship",
+      "includeDeviceIds": [],
+      "excludeDeviceIds": [],
+      "conditionNote": "단가표 상에 99요금제(I_100) 변경 시 -3만 등 구간별 차감/가산 조건이 명시된 경우만 기재 (없으면 빈 배열 [])"
     }
   ],
   "includedDeductions": [
@@ -22089,6 +22204,27 @@ JSON 응답 스키마:
       return Array.isArray(list) ? list : [];
     }
 
+    function getPlanTierDiffForDevice(sec, carrier, deviceId, dRef, contractType, moveType, wantTier) {
+      if (!sec || !Array.isArray(sec.planTierDiffs) || sec.planTierDiffs.length === 0 || !wantTier) return 0;
+      const isBudgetDev = !!(dRef && dRef.isTest2Budget);
+      const secBaseTier = normalizeTest2PlanTierId(carrier, sec.basePlanTier || sec.planTier || '') || getTest2DefaultMainTier(carrier, false);
+      let sum = 0;
+      sec.planTierDiffs.forEach(pd => {
+        if (!pd || pd.enabled === false) return;
+        const pdTier = normalizeTest2PlanTierId(carrier, pd.planTier || pd.tierId || '');
+        if (!pdTier || pdTier !== wantTier) return;
+        if (!doesAdjustmentMatchDevice(pd, deviceId, contractType, moveType)) return;
+        const scope = String(pd.scope || 'flagship').toLowerCase();
+        const explicitInc = normalizeDeviceIdList(pd.includeDeviceIds, carrier);
+        const explicitlyIncluded = explicitInc.includes(deviceId);
+        if (isBudgetDev && scope !== 'all' && scope !== 'budget' && !explicitlyIncluded) return;
+        if (!isBudgetDev && scope === 'budget' && !explicitlyIncluded) return;
+        if (wantTier === secBaseTier && (Number(pd.diffMan) || 0) === 0) return;
+        sum += (Number(pd.diffMan) || 0);
+      });
+      return Math.round(sum * 100) / 100;
+    }
+
     function computeRebateForDeviceChannel(carrier, deviceId, contractType, moveType, channel, agencyName = '', planTier = '') {
       const noteObj = test2PolicyNotes && test2PolicyNotes[carrier];
       if (!noteObj || !noteObj.rawCandidatesByDevice) return null;
@@ -22099,23 +22235,38 @@ JSON 응답 스키마:
 
       const wantAgency = (agencyName && agencyName !== '__BEST__') ? String(agencyName).trim() : '';
       const dRef = findDailyDeviceById(deviceId);
-      const wantTier = String(planTier || (dRef && dRef.selectedPlanTier && dRef.selectedPlanTier[carrier]) || '').trim();
+      const rawWantTier = String(planTier || (dRef && dRef.selectedPlanTier && dRef.selectedPlanTier[carrier]) || '').trim();
+      const wantTier = normalizeTest2PlanTierId(carrier, rawWantTier) || getTest2DefaultMainTier(carrier, !!(dRef && dRef.isTest2Budget));
       let tierExactMatched = false;
+      let hasAnyTierSpecificCandidates = false;
+
+      const sections = Array.isArray(noteObj.sections) ? noteObj.sections : [];
+      const sec = sections.find(s => s && s.channel === channel) || null;
+      const secBaseTier = normalizeTest2PlanTierId(carrier, (sec && (sec.basePlanTier || sec.planTier)) || '') || getTest2DefaultMainTier(carrier, false);
 
       const pickChannelCand = (arr, chName) => {
         if (!Array.isArray(arr) || arr.length === 0) return null;
         const chMatches = arr.filter(c => c && c.channel === chName && c.rawBase !== null && c.rawBase !== undefined && !isNaN(Number(c.rawBase)));
         if (chMatches.length === 0) return null;
 
+        if (chMatches.some(c => !!String(c.planTier || '').trim())) {
+          hasAnyTierSpecificCandidates = true;
+        }
+
         let scoped = chMatches;
         if (wantTier) {
-          const tierPool = chMatches.filter(c => String(c.planTier || '').trim() === wantTier);
+          const tierPool = chMatches.filter(c => normalizeTest2PlanTierId(carrier, c.planTier) === wantTier);
           if (tierPool.length > 0) {
             scoped = tierPool;
             tierExactMatched = true;
           } else {
             const generalPool = chMatches.filter(c => !c.planTier);
-            if (generalPool.length > 0) scoped = generalPool;
+            if (generalPool.length > 0) {
+              scoped = generalPool;
+            } else if (secBaseTier) {
+              const basePool = chMatches.filter(c => normalizeTest2PlanTierId(carrier, c.planTier) === secBaseTier);
+              if (basePool.length > 0) scoped = basePool;
+            }
           }
         } else {
           const generalPool = chMatches.filter(c => !c.planTier);
@@ -22148,8 +22299,6 @@ JSON 응답 스키마:
 
       if (!cand || cand.rawBase === null || cand.rawBase === undefined || isNaN(Number(cand.rawBase))) return null;
 
-      const sections = Array.isArray(noteObj.sections) ? noteObj.sections : [];
-      const sec = sections.find(s => s && s.channel === channel) || null;
       const chBonus = Number((test2ChannelBonuses && test2ChannelBonuses[channel] !== undefined) ? test2ChannelBonuses[channel] : (sec ? sec.channelBonus : 0)) || 0;
       const addonBonus = (sec && sec.addon && sec.addon.enabled !== false)
         ? (Number(sec.addon.amountMan) || 0)
@@ -22169,7 +22318,12 @@ JSON 응답 스키마:
         return acc + Math.abs(Number(inc.deductMan) || 0);
       }, 0);
 
-      const total = Math.round((Number(cand.rawBase) + chBonus + addonBonus + adjSum - deductSum) * 100) / 100;
+      const planTierDiffMan = !tierExactMatched
+        ? getPlanTierDiffForDevice(sec, carrier, deviceId, dRef, contractType, moveType, wantTier)
+        : 0;
+      const hasAnySectionDiffs = !!(sec && Array.isArray(sec.planTierDiffs) && sec.planTierDiffs.some(pd => pd && pd.enabled !== false && (!dRef?.isTest2Budget || pd.scope === 'all' || pd.scope === 'budget')));
+
+      const total = Math.round((Number(cand.rawBase) + chBonus + addonBonus + adjSum + planTierDiffMan - deductSum) * 100) / 100;
       return {
         total,
         rawBase: Number(cand.rawBase),
@@ -22177,6 +22331,9 @@ JSON 응답 스키마:
         addonBonus,
         adjSum,
         deductSum,
+        planTierDiffMan,
+        planTierDiffApplied: planTierDiffMan !== 0,
+        hasAnyTierPricingForDevice: hasAnyTierSpecificCandidates || hasAnySectionDiffs,
         agencyName: cand.agencyName || '기본',
         planTier: cand.planTier || '',
         tierExactMatched,
@@ -22192,7 +22349,11 @@ JSON 응답 스키마:
         : (moveType === 'chg' ? 'gongsiChg' : 'gongsiMnp');
 
       const dRef = findDailyDeviceById(deviceId);
-      const wantTier = String(planTier || (dRef && dRef.selectedPlanTier && dRef.selectedPlanTier[carrier]) || '').trim();
+      const rawWantTier = String(planTier || (dRef && dRef.selectedPlanTier && dRef.selectedPlanTier[carrier]) || '').trim();
+      const wantTier = normalizeTest2PlanTierId(carrier, rawWantTier) || getTest2DefaultMainTier(carrier, !!(dRef && dRef.isTest2Budget));
+      const sections = Array.isArray(noteObj.sections) ? noteObj.sections : [];
+      const sec = sections.find(s => s && s.channel === channel) || null;
+      const secBaseTier = normalizeTest2PlanTierId(carrier, (sec && (sec.basePlanTier || sec.planTier)) || '') || getTest2DefaultMainTier(carrier, false);
 
       let arr = [];
       if (deviceId === 's26') {
@@ -22212,11 +22373,15 @@ JSON 응답 스키마:
       }
 
       if (wantTier) {
-        const tierList = arr.filter(c => String(c.planTier || '').trim() === wantTier);
+        const tierList = arr.filter(c => normalizeTest2PlanTierId(carrier, c.planTier) === wantTier);
         if (tierList.length > 0) arr = tierList;
         else {
           const genList = arr.filter(c => !c.planTier);
           if (genList.length > 0) arr = genList;
+          else if (secBaseTier) {
+            const baseList = arr.filter(c => normalizeTest2PlanTierId(carrier, c.planTier) === secBaseTier);
+            if (baseList.length > 0) arr = baseList;
+          }
         }
       } else {
         const genList = arr.filter(c => !c.planTier);
@@ -22612,9 +22777,11 @@ JSON 응답 스키마:
         detectedHeader: '',
         detectedChannel: '',
         planTier: '',
+        basePlanTier: '',
         addonBonusMan: 0,
         addonSummary: '',
         matchedDevices: [],
+        planTierDiffs: [],
         includedDeductions: [],
         policyAdjustments: [],
         unlistedPolicies: []
@@ -22623,6 +22790,7 @@ JSON 응답 스키마:
       const addonSummaries = [];
       const seenAddonEntries = new Map();
       const deviceMap = new Map();
+      const seenPlanDiffs = new Set();
       const seenInc = new Set();
       const seenAdj = new Set();
       const seenUnlisted = new Set();
@@ -22632,6 +22800,7 @@ JSON 응답 스키마:
         if (!merged.detectedHeader && p.detectedHeader) merged.detectedHeader = p.detectedHeader;
         if (!merged.detectedChannel && p.detectedChannel) merged.detectedChannel = p.detectedChannel;
         if (!merged.planTier && p.planTier) merged.planTier = p.planTier;
+        if (!merged.basePlanTier && p.basePlanTier) merged.basePlanTier = p.basePlanTier;
 
         const sumTxt = String(p.addonSummary || '').trim();
         const amt = Number(p.addonBonusMan) || 0;
@@ -22663,6 +22832,24 @@ JSON 응답 스키마:
           targetDev.rawSunyakMnp = pickMaxNum(targetDev.rawSunyakMnp, item.rawSunyakMnp);
           targetDev.rawSunyakChg = pickMaxNum(targetDev.rawSunyakChg, item.rawSunyakChg);
 
+          if (item.tierRebates && typeof item.tierRebates === 'object') {
+            if (!targetDev.tierRebates) targetDev.tierRebates = {};
+            Object.keys(item.tierRebates).forEach(tKey => {
+              const tr = item.tierRebates[tKey];
+              if (!tr) return;
+              const normTier = normalizeTest2PlanTierId(carrier, tKey);
+              if (!normTier) return;
+              if (!targetDev.tierRebates[normTier]) {
+                targetDev.tierRebates[normTier] = { rawGongsiMnp: null, rawGongsiChg: null, rawSunyakMnp: null, rawSunyakChg: null };
+              }
+              const dstTr = targetDev.tierRebates[normTier];
+              dstTr.rawGongsiMnp = pickMaxNum(dstTr.rawGongsiMnp, tr.rawGongsiMnp);
+              dstTr.rawGongsiChg = pickMaxNum(dstTr.rawGongsiChg, tr.rawGongsiChg);
+              dstTr.rawSunyakMnp = pickMaxNum(dstTr.rawSunyakMnp, tr.rawSunyakMnp);
+              dstTr.rawSunyakChg = pickMaxNum(dstTr.rawSunyakChg, tr.rawSunyakChg);
+            });
+          }
+
           const agArr = Array.isArray(item.agencies) ? item.agencies : [];
           agArr.forEach(ag => {
             if (!ag) return;
@@ -22688,10 +22875,12 @@ JSON 응답 스키마:
               Object.keys(ag.tierRebates).forEach(tKey => {
                 const tr = ag.tierRebates[tKey];
                 if (!tr) return;
-                if (!targetAg.tierRebates[tKey]) {
-                  targetAg.tierRebates[tKey] = { rawGongsiMnp: null, rawGongsiChg: null, rawSunyakMnp: null, rawSunyakChg: null };
+                const normTier = normalizeTest2PlanTierId(carrier, tKey);
+                if (!normTier) return;
+                if (!targetAg.tierRebates[normTier]) {
+                  targetAg.tierRebates[normTier] = { rawGongsiMnp: null, rawGongsiChg: null, rawSunyakMnp: null, rawSunyakChg: null };
                 }
-                const dstTr = targetAg.tierRebates[tKey];
+                const dstTr = targetAg.tierRebates[normTier];
                 dstTr.rawGongsiMnp = pickMaxNum(dstTr.rawGongsiMnp, tr.rawGongsiMnp);
                 dstTr.rawGongsiChg = pickMaxNum(dstTr.rawGongsiChg, tr.rawGongsiChg);
                 dstTr.rawSunyakMnp = pickMaxNum(dstTr.rawSunyakMnp, tr.rawSunyakMnp);
@@ -22699,6 +22888,18 @@ JSON 응답 스키마:
               });
             }
           });
+        });
+
+        (Array.isArray(p.planTierDiffs) ? p.planTierDiffs : []).forEach(pd => {
+          if (!pd) return;
+          const normTier = normalizeTest2PlanTierId(carrier, pd.planTier || pd.tierId || '');
+          const diffVal = Number(pd.diffMan);
+          if (!normTier || isNaN(diffVal) || diffVal === 0) return;
+          const sig = `${normTier}|${pd.contractType || 'all'}|${pd.moveType || 'all'}|${pd.scope || 'flagship'}|${diffVal}`;
+          if (!seenPlanDiffs.has(sig)) {
+            seenPlanDiffs.add(sig);
+            merged.planTierDiffs.push({ ...pd, planTier: normTier, diffMan: diffVal });
+          }
         });
 
         (Array.isArray(p.includedDeductions) ? p.includedDeductions : []).forEach(inc => {
@@ -23008,6 +23209,36 @@ JSON 응답 스키마:
           mismatches.push(`[${ch}] 슬롯 이미지 상단 표기가 '${parsed.detectedHeader || detectedCh}'로 인식됨`);
         }
 
+        const rawPlanDiffs = Array.isArray(parsed.planTierDiffs) ? parsed.planTierDiffs : [];
+        const planTierDiffs = [];
+        const seenPlanDiffKey = new Set();
+        rawPlanDiffs.forEach((pd, idx) => {
+          if (!pd) return;
+          const normTier = normalizeTest2PlanTierId(carrier, pd.planTier || pd.tierId || '');
+          const diffVal = Number(pd.diffMan);
+          if (!normTier || isNaN(diffVal) || diffVal === 0) return;
+          const cType = pd.contractType || 'all';
+          const mType = pd.moveType || 'all';
+          const scope = String(pd.scope || 'flagship').toLowerCase();
+          const sig = `${normTier}|${cType}|${mType}|${scope}|${diffVal}`;
+          if (seenPlanDiffKey.has(sig)) return;
+          seenPlanDiffKey.add(sig);
+          planTierDiffs.push({
+            id: pd.id || `${ch}_tier_${idx}`,
+            enabled: pd.enabled !== false,
+            planTier: normTier,
+            diffMan: diffVal,
+            contractType: cType,
+            moveType: mType,
+            scope,
+            includeDeviceIds: normalizeDeviceIdList(pd.includeDeviceIds, carrier),
+            excludeDeviceIds: normalizeDeviceIdList(pd.excludeDeviceIds, carrier),
+            conditionNote: pd.conditionNote || `${normTier} 변경 시 ${diffVal > 0 ? '+' : ''}${diffVal}만`
+          });
+        });
+
+        const basePlanTier = normalizeTest2PlanTierId(carrier, parsed.basePlanTier || parsed.planTier || '') || getTest2DefaultMainTier(carrier, false);
+
         newSectionsByChannel[ch] = {
           channel: ch,
           channelBonus: chBonus,
@@ -23017,6 +23248,8 @@ JSON 응답 스키마:
           analyzedAtFull: startStamp.full,
           detectedHeader: parsed.detectedHeader || `${carrier}_${ch}`,
           planTier: parsed.planTier || '',
+          basePlanTier,
+          planTierDiffs,
           addon: {
             enabled: true,
             amountMan: addonBonus,
@@ -23052,7 +23285,7 @@ JSON 응답 스키마:
             if (rawVal === null || rawVal === undefined || rawVal === '' || isNaN(Number(rawVal))) return;
             const numVal = Number(rawVal);
             const agName = String(agencyName || '기본').trim() || '기본';
-            const tierKey = String(planTier || '').trim();
+            const tierKey = normalizeTest2PlanTierId(carrier, planTier);
             const existing = newRawByDevice[storeKey][bucketKey].find(
               c => c && c.channel === ch && (c.agencyName || '기본') === agName && String(c.planTier || '') === tierKey
             );
@@ -23094,6 +23327,17 @@ JSON 응답 스키마:
           if (!pushedBuckets.gongsiChg) pushRaw('gongsiChg', item.rawGongsiChg, item.bestAgencyName || '기본');
           if (!pushedBuckets.sunyakMnp) pushRaw('sunyakMnp', item.rawSunyakMnp, item.bestAgencyName || '기본');
           if (!pushedBuckets.sunyakChg) pushRaw('sunyakChg', item.rawSunyakChg, item.bestAgencyName || '기본');
+          if (item.tierRebates && typeof item.tierRebates === 'object') {
+            Object.keys(item.tierRebates).forEach(tKey => {
+              const trObj = item.tierRebates[tKey];
+              if (!trObj) return;
+              const defAg = item.bestAgencyName || '기본';
+              pushRaw('gongsiMnp', trObj.rawGongsiMnp, defAg, tKey);
+              pushRaw('gongsiChg', trObj.rawGongsiChg, defAg, tKey);
+              pushRaw('sunyakMnp', trObj.rawSunyakMnp, defAg, tKey);
+              pushRaw('sunyakChg', trObj.rawSunyakChg, defAg, tKey);
+            });
+          }
         });
       });
 
@@ -23126,11 +23370,19 @@ JSON 응답 스키마:
       });
 
       const usedChannels = mergedSections.map(s => s.channel);
+      const preservedManualTierRates = (prevNote && prevNote.manualTierRates && typeof prevNote.manualTierRates === 'object')
+        ? JSON.parse(JSON.stringify(prevNote.manualTierRates))
+        : {};
+      Object.keys(newRawByDevice).forEach(k => {
+        const cleanId = k === 's26_new' ? 's26' : k;
+        delete preservedManualTierRates[cleanId];
+      });
       test2PolicyNotes[carrier] = {
         channelSummary: usedChannels.join(' · '),
         updatedAt: startStamp.full,
         sections: mergedSections,
-        rawCandidatesByDevice: mergedRawByDevice
+        rawCandidatesByDevice: mergedRawByDevice,
+        manualTierRates: preservedManualTierRates
       };
 
       // 전기종 우선 기본 단가처('도매') 유지, 단 저가형은 도매에 없고 온라인 등에만 있으면 보유 채널로 자동 폴백 표시
@@ -23403,6 +23655,10 @@ JSON 응답 스키마:
         if (!Array.isArray(sec.appliedAdjustments) || !sec.appliedAdjustments[itemIdx]) return;
         sec.appliedAdjustments[itemIdx].enabled = !!checked;
         label = sec.appliedAdjustments[itemIdx].title || '구두정책';
+      } else if (kind === 'planTier') {
+        if (!Array.isArray(sec.planTierDiffs) || sec.planTierDiffs.length === 0) return;
+        sec.planTierDiffs.forEach(pd => { if (pd) pd.enabled = !!checked; });
+        label = '요금제 구간별 리베이트';
       }
       recalculateTest2RatesFromPolicies(carrier, label);
     }
@@ -23509,6 +23765,19 @@ JSON 응답 스키마:
         } else {
           impactMsg = `• 기준: ${chName} / ${cLabel} / ${mLabel}\n• 대상: ${incList}`;
         }
+      } else if (kind === 'planTier') {
+        const pdList = Array.isArray(sec.planTierDiffs) ? sec.planTierDiffs : [];
+        if (pdList.length === 0) return;
+        const isOn = pdList.some(pd => pd && pd.enabled !== false);
+        cat = '요금제정책';
+        title = `요금제 구간별 리베이트 연동 (${pdList.length}개 구간)`;
+        detail = pdList.map(pd => `${pd.planTier}: ${pd.diffMan > 0 ? '+' : ''}${pd.diffMan}만${pd.conditionNote ? ` (${pd.conditionNote})` : ''}`).join('\n');
+        const minD = Math.min(...pdList.map(pd => Number(pd.diffMan) || 0));
+        const maxD = Math.max(...pdList.map(pd => Number(pd.diffMan) || 0));
+        amountText = (minD === maxD) ? `${minD > 0 ? '+' : ''}${minD}만` : `${minD}~${maxD > 0 ? '+' : ''}${maxD}만`;
+        statusLabel = isOn ? '구간 변경 시 자동 연동 중' : '체크 해제 (미연동)';
+        statusCls = isOn ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600';
+        impactMsg = `• 기준 요금제(${sec.basePlanTier || getTest2DefaultMainTier(carrier, false)}) 대비 표의 [요금제 구간] 변경 시 리베이트가 자동으로 가감됩니다.`;
       } else {
         const u = (sec.unlistedPolicies || [])[itemIdx];
         if (!u) return;
@@ -23570,6 +23839,9 @@ JSON 응답 스키마:
         removedLabel = sec.includedDeductions.splice(ctx.itemIdx, 1)[0]?.title || '포함 조건';
       } else if (ctx.kind === 'adj' && Array.isArray(sec.appliedAdjustments) && sec.appliedAdjustments[ctx.itemIdx]) {
         removedLabel = sec.appliedAdjustments.splice(ctx.itemIdx, 1)[0]?.title || '구두정책';
+      } else if (ctx.kind === 'planTier' && Array.isArray(sec.planTierDiffs)) {
+        sec.planTierDiffs = [];
+        removedLabel = '요금제 구간별 리베이트';
       } else if (Array.isArray(sec.unlistedPolicies) && sec.unlistedPolicies[ctx.itemIdx]) {
         removedLabel = sec.unlistedPolicies.splice(ctx.itemIdx, 1)[0]?.title || '참고 조건';
       }
@@ -23622,11 +23894,33 @@ JSON 응답 스키마:
         const list = Array.isArray(sec.unlistedPolicies) ? sec.unlistedPolicies : [];
         const adj = Array.isArray(sec.appliedAdjustments) ? sec.appliedAdjustments : [];
         const incList = Array.isArray(sec.includedDeductions) ? sec.includedDeductions : [];
+        const pdList = Array.isArray(sec.planTierDiffs) ? sec.planTierDiffs : [];
         const addonObj = sec.addon || { enabled: true, amountMan: Number(sec.addonBonus) || 0, summary: sec.addonSummary || '' };
         const hasAddonBonus = !!addonObj.amountMan;
         const hasAddonInfoOnly = !hasAddonBonus && !!(addonObj.summary || sec.addonSummary) && incList.length === 0;
 
         const itemsWithCat = [];
+
+        if (pdList.length > 0) {
+          const isOn = pdList.some(pd => pd && pd.enabled !== false);
+          const cat = '요금제정책';
+          const previewText = pdList.slice(0, 3).map(pd => `${pd.planTier} ${pd.diffMan > 0 ? '+' : ''}${pd.diffMan}만`).join(' / ') + (pdList.length > 3 ? ` 외 ${pdList.length - 3}구간` : '');
+          itemsWithCat.push({
+            cat,
+            html: renderTwoLinePolicyCard({
+              onclickAttr: `openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'planTier', -1)`,
+              cardCls: isOn ? 'bg-white border-purple-200 hover:border-purple-400 hover:bg-purple-50/40' : 'bg-slate-100/70 border-slate-200/80 opacity-65',
+              hasCheckbox: true,
+              checked: isOn,
+              checkboxOnChange: `toggleTest2PolicyCheckbox('${targetCarrier}', ${secIdx}, 'planTier', -1, this.checked)`,
+              cat,
+              catCls: TEST2_POLICY_BADGE_COLORS[cat],
+              titleText: `요금제 구간별 리베이트 연동 (${previewText})`,
+              strikeThrough: !isOn,
+              badgeRightHtml: `<span class="text-[11px] font-black ${isOn ? 'text-purple-700' : 'text-slate-400'}">${pdList.length}구간</span>`
+            })
+          });
+        }
 
         if (hasAddonBonus) {
           const isOn = addonObj.enabled !== false;

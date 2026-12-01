@@ -4299,3 +4299,19 @@ service cloud.firestore {
    - **기종 ID 정규화 (`resolveTest2DeviceId` · `normalizeDeviceIdList` · `doesAdjustmentMatchDevice`)**: 문자열/배열 모두 안전 변환해 특정 기종 정책의 전 기종 누수 차단 및 `t2_sma185nk` → `t2_sma185n` 등 통신사 접미어 자동 보정.
 3. **검증 및 격리 확인**:
    - Edge CDP 샌드박스(`verify_rebate_fix.ps1`, Firestore 차단 격리)에서 명지점(`152411`) 미노출, 테스트매장2(`222222`) 그레이드 격리·선택부가 기본 OFF·문자열 `includeDeviceIds` 누수 차단·다중이미지 병합(`공시 70 / 선약 65`, 부가 체크 시 `74`) 및 JS 콘솔 에러 `0건` 통과 후 GitHub `main` 푸시 완료.
+
+---
+
+## 110. 📶 [제110장] 테스트매장2 요금제 구간별 리베이트 실시간 연동 완성 (`tierRebates` + `planTierDiffs` 차감표 + 구간별 수동 기억 + 기준구간 복원) (2026-12-01)
+
+1. **기존 미반영 원인**:
+   - **원인 1 (`planTierDiffs` 차감표 미추출·미연동)**: 단가표 상·하단이나 구두정책에 적힌 요금제 구간별 차감/가산 조건(`109 기준 / 99 -3만 / 89 -6만 / 69 -12만` 등)을 추출·계산하는 구조가 없어, 표에서 `요금제 구간`을 바꿔도 공시지원금만 바뀌고 리베이트는 109 기준에 고정되어 있었음.
+   - **원인 2 (요금제 ID 표기 불일치 & 상위 `tierRebates` 누락)**: AI가 `99`, `P_109`, `110K`, `115`처럼 축약 표기하면 `=== wantTier` 엄격 비교에 걸려 매칭이 모두 실패하고, 기종 최상위 `item.tierRebates`도 무시되었음.
+   - **원인 3 (기준 구간 복원 불가)**: 하위 구간(`I_100` 등)으로 바꿨다가 다시 기본 구간(`P_119`)으로 되돌릴 때, 기본 단가에 `planTier: ''`가 저장되어 있어 `tierExactMatched === false`가 되며 하위 구간 단가에서 되돌아가지 못하던 문제 발생.
+2. **해결 반영 내역 (`index.html`, `test2` 격리 유지)**:
+   - **`normalizeTest2PlanTierId()` 신설**: SK(`P_109`/`99`/`89`/`69` 등), KT(`110K`/`100K`/`37K미만` 등), LG(`115`/`105`/`28군미만` 등) 축약·변형 표기를 모두 공식 구간 ID로 정규화해 `tierRebates`·`planTierDiffs` 매칭 정확도 확보 (`item.tierRebates` 및 `ag.tierRebates` 모두 지원).
+   - **단가표 요금제 차감/가산표(`planTierDiffs` + `basePlanTier`) AI 추출 & 자동 계산**: `buildRebatePromptForSlot()`, `mergeParsedSlotResults()`, `applyMultiChannelRebatesToTest2Store()`, `getPlanTierDiffForDevice()`, `computeRebateForDeviceChannel()`에 `planTierDiffs` 연동 구축. 주력(`flagship`) 차감표가 저가·A시리즈(`isTest2Budget`)에 오적용되지 않도록 `scope` 격리 적용.
+   - **구간 전환 시 양방향 즉시 반영 & 수동 단가 기억 (`setTest2DevicePlanTier` · `updateRate`)**: `tierExactMatched`뿐 아니라 `planTierDiffApplied`, `hasAnyTierPricingForDevice`, 기준 구간 복원(`prevHadTierPricing`), 그리고 사용자가 특정 구간 선택 상태에서 직접 수정한 단가(`manualTierRates`)까지 모두 구간 전환 시 자동 반영·복원되도록 개선.
+   - **UI 시인성 보강 (`renderDailyTable` · `buildUnlistedPolicyHtml` · `openPolicyDetailModal`)**: 요금제 구간 칸 하단에 `· 리베 -6` / `· 구간단가` 배지 표시, 우측 정책 패널에 `요금제 구간별 리베이트 연동` 체크/상세/삭제 카드 추가.
+3. **검증 및 배포**:
+   - Edge CDP 샌드박스(`verify_rebate_fix.ps1`)에서 `normalizeTest2PlanTierId`, `tierRebates`(70→67), `planTierDiffs`(70→64→58), 기준 구간 복원(→70), 저가형(A37) 차감 격리(35 유지), 수동 수정 기억(61↔70), 우측 정책 카드 노출, 명지점 격리 및 JS 에러 `0건` 모두 통과 후 GitHub `main` 푸시 완료.
