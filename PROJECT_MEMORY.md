@@ -4278,3 +4278,24 @@ service cloud.firestore {
      - `fetchWithTimeoutAndSignal()` 신설(`ListModels` 6초, 모델 호출당 45초 하드 타임아웃), 실제 응답 검증된 고속 모델(`gemini-3-flash-preview`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.1-flash-lite-preview`, `gemini-flash-lite-latest`) 우선 배치 및 1회 최대 6개 `v1beta` 후보 제한 + 최근 성공 모델 10분 캐싱(`_lastHealthyGeminiModel`).
      - `#rebateAutoStepLoading`에 `[분석 중단하고 돌아가기]` 버튼(`cancelRebateAutoAnalysis`) 및 모델 시도 상태 실시간 표기 추가, `extractJsonFromGeminiResponse()` JSON 블록 fallback 파싱 보강.
      - Edge CDP 점검(`aiTimeoutCheck` 포함 전 항목 `true`, JS 에러 `0건`) 통과.
+
+---
+
+## 109. 🔧 [제109장] 테스트매장2 AI 자동단가입력 분석·계산 오류 근본 수정 (모델 폴백·단독 이미지 판독·그레이드 +10만 오판·구독부가 기본 OFF·문자열 기종필터 버그) (2026-12-01)
+
+1. **원인 규명 (실서버 `stores/test2` 데이터 및 Gemini API 모델 실측 기반)**:
+   - **원인 A (AI 정밀 모델 → 경량 `flash-lite` 폴백 고착화)**: `executeGeminiGenerateContent()`에서 `gemini-3-flash-preview`가 다수 이미지 동시 처리 시 45초 타임아웃으로 끊기면 `gemini-3.6-flash`(서버 무응답 연결종료)를 거쳐 `gemini-3.5-flash-lite`로 넘어가고, 10분간 `_lastHealthyGeminiModel`에 캐싱되면서 이후 SK/KT/LG 전부 경량 모델로 분석됨. 이로 인해 KT 전 기종 공시=선약 동일 복사, LG 선약 전체 누락(`0`), `S26`/`S26+`/`S26U` 및 `18프로`/`18프로맥스` 동일 숫자 복사 발생.
+   - **원인 B (이미지 압축 해상도 부족)**: `compressRebateImageFile()` `maxDim = 1800` 제한으로 세로로 긴 단가표 이미지의 가로 해상도가 반토막 나 표 숫자 시인성이 저하됨.
+   - **원인 C (다중 이미지 1회 일괄 전송 혼동)**: 한 슬롯에 공시+선약 또는 여러 대리점 이미지 2~4장을 한 번에 넣어 공시 숫자가 선약 칸으로 복사되거나 한쪽 이미지가 통째로 누락됨.
+   - **원인 D (건수 그레이드 `+10만원` 가짜 합산)**: SK 도매의 `"단가표 그레이드 정책 (10건 이상 기준 / 7~9건 -3만 / 5건 미만 -10만)"`을 AI가 `tiers: [{ minRebateMan: 10, amountMan: 10 }]`으로 오해해 SK 주요 기종 전체에 **+10만원**을 잘못 더함.
+   - **원인 E (선택형 구독 부가서비스 동시 자동 합산)**: KT 도매의 `"구독 부가정책 1 (+4만)"`, `"구독 부가정책 2 (+5만)"` 등 선택형 부가가 모두 기본 `enabled: true`로 들어가 **+9만원**씩 과다 계산됨.
+   - **원인 F (`includeDeviceIds` 단일 문자열 누수 버그)**: AI가 `"includeDeviceIds": "s25e"`처럼 문자열 1개로 반환할 때 `doesAdjustmentMatchDevice()`의 `Array.isArray()`가 `false`가 되어 **특정 기종 전용 추가금(+10만/+5만)이 전 기종에 적용**되던 치명적 버그 발견.
+2. **해결 반영 내역 (`index.html`, `test2` 격리 유지)**:
+   - **`executeGeminiGenerateContent()` 개선**: 무응답/503 모델(`3.6-flash`, `3.7-flash`, `3.8-flash`, `3.5-flash`, `flash-latest`) 필터링 제외, `gemini-3-flash-preview` 타임아웃 `90초` 상향 및 일시 오류 1회 재시도, `lite` 모델은 `_lastHealthyGeminiModel` 10분 캐싱 제외 및 `_isLiteFallback` 경고 배너 표기.
+   - **`compressRebateImageFile()` 화질 개선**: `maxDim`을 `1800` → **`3072`**로 상향하고 `imageSmoothingQuality = 'high'`, JPEG `0.94`로 세로형 단가표 선명도 유지.
+   - **이미지 1장씩 순차 정밀 판독 & 병합 (`runRebateAutoAnalysis` · `mergeParsedSlotResults`)**: 슬롯에 2장 이상 업로드 시 1장씩 단독 정밀 판독 후 `deviceId`·`agencyName`·`planTier` 기준으로 공시/선약 병합 및 하단 정책 중복 제거 (`slot.policyText`는 1회만 전달).
+   - **프롬프트 정밀화 (`buildTargetDevicesPromptSummary` · `buildRebatePromptForSlot`)**: 전 플래그십 기종 정확한 모델코드(`SM-S947N`, `SM-S948N`, `SM-F971N` 등) 및 `256G 기준(512G/1T 제외)` 힌트 추가, 공시/선약 전용 이미지 시 반대편 `null` 고정 및 `tierRebates` JSON 스키마 예시 명시.
+   - **그레이드 오판 차단 & 선택형 부가 기본 OFF (`isGradePolicyText` · `isOptionalAddonPolicy` · `normalizePolicyAdjustments` · `getAdjustmentAmountForDevice`)**: `10건 이상`/`그레이드` 항목은 자동 차단하여 참고용 `unlistedPolicies(그레이드)`로 격리하고(기존 데이터도 계산 시 0원 차단), 선택형 구독/부가(`유튜브`, `디즈니`, `티빙`, `구독 부가` 등)는 기본 **`체크 해제(선택시 +N만)`** 상태로 반영해 필요 시에만 체크 합산.
+   - **기종 ID 정규화 (`resolveTest2DeviceId` · `normalizeDeviceIdList` · `doesAdjustmentMatchDevice`)**: 문자열/배열 모두 안전 변환해 특정 기종 정책의 전 기종 누수 차단 및 `t2_sma185nk` → `t2_sma185n` 등 통신사 접미어 자동 보정.
+3. **검증 및 격리 확인**:
+   - Edge CDP 샌드박스(`verify_rebate_fix.ps1`, Firestore 차단 격리)에서 명지점(`152411`) 미노출, 테스트매장2(`222222`) 그레이드 격리·선택부가 기본 OFF·문자열 `includeDeviceIds` 누수 차단·다중이미지 병합(`공시 70 / 선약 65`, 부가 체크 시 `74`) 및 JS 콘솔 에러 `0건` 통과 후 GitHub `main` 푸시 완료.

@@ -17276,19 +17276,17 @@ function handleSelectAffiliateCard(cardId) {
       if (!apiKey) throw new Error("Gemini API 키가 설정되지 않았습니다.");
 
       const externalSignal = opts.signal || null;
-      const perModelTimeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 45000;
+      const perModelTimeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 90000;
       const statusCb = typeof opts.onModelAttempt === 'function' ? opts.onModelAttempt : null;
+      const isLiteModel = (m) => /-lite/i.test(String(m || ''));
 
-      // 검증된 고속 비전·JSON 모델 우선순위 (응답 지연/쿼터 0 모델은 후순위 또는 제외)
+      // 검증된 고속·고정밀 비전·JSON 모델 우선순위 (무응답·503·종료 모델은 제외)
       const priorityList = [
         'gemini-3-flash-preview',
-        'gemini-3.6-flash',
         'gemini-3.5-flash-lite',
         'gemini-3.1-flash-lite',
         'gemini-3.1-flash-lite-preview',
-        'gemini-flash-lite-latest',
-        'gemini-3.5-flash',
-        'gemini-flash-latest'
+        'gemini-flash-lite-latest'
       ];
 
       let modelNames = [];
@@ -17307,8 +17305,8 @@ function handleSelectAffiliateCard(cardId) {
             const available = listData.models
               .filter(m => {
                 const n = (m.name || '').toLowerCase();
-                // TTS, 이미지생성 전용, 임베딩, 리서치, 2.5 구형(종료), gemma 등은 제외
-                if (/tts|embed|transcribe|audio|realtime|lyria|veo|imagen|banana|image|robotics|computer-use|deep-research|antigravity|customtools|2\.5-flash|2\.5-pro|gemma/.test(n)) {
+                // TTS, 이미지생성 전용, 임베딩, 리서치, 무응답/503/종료 구형 모델(3.6/3.7/3.8/3.5-flash/2.5/gemma)은 제외
+                if (/tts|embed|transcribe|audio|realtime|lyria|veo|imagen|banana|image|robotics|computer-use|deep-research|antigravity|customtools|2\.5-flash|2\.5-pro|3\.6-flash|3\.7-flash|3\.8-flash|gemini-3\.5-flash$|gemini-flash-latest|gemma/.test(n)) {
                   return false;
                 }
                 return m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent');
@@ -17335,13 +17333,13 @@ function handleSelectAffiliateCard(cardId) {
         modelNames = [...priorityList];
       }
 
-      // 최근 10분 내 성공한 모델이 있으면 최우선 배치
-      if (_lastHealthyGeminiModel && (Date.now() - _lastHealthyGeminiModelAt) < 10 * 60 * 1000) {
+      // 최근 10분 내 성공한 정밀 비전 모델(lite 제외)이 있으면 최우선 배치
+      if (_lastHealthyGeminiModel && !isLiteModel(_lastHealthyGeminiModel) && (Date.now() - _lastHealthyGeminiModelAt) < 10 * 60 * 1000) {
         modelNames = [_lastHealthyGeminiModel, ...modelNames.filter(m => m !== _lastHealthyGeminiModel)];
       }
 
-      // 1슬롯당 최대 6개 모델만 시도 (수십 분 무한 대기 차단)
-      const selectedModels = Array.from(new Set(modelNames)).slice(0, 6);
+      // 1슬롯당 최대 5개 모델만 시도 (수십 분 무한 대기 차단)
+      const selectedModels = Array.from(new Set(modelNames)).slice(0, 5);
       const candidates = selectedModels.map(m => ({
         model: m,
         url: `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${apiKey}`
@@ -17349,49 +17347,67 @@ function handleSelectAffiliateCard(cardId) {
 
       let lastError = null;
       for (const item of candidates) {
-        if (externalSignal && externalSignal.aborted) {
-          const userErr = new Error('USER_ABORTED');
-          userErr.isUserAborted = true;
-          throw userErr;
-        }
-        if (statusCb) {
-          try { statusCb(item.model); } catch (_) {}
-        }
-        try {
-          const response = await fetchWithTimeoutAndSignal(item.url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: contentsParts }],
-              generationConfig: {
-                temperature: 0.1,
-                responseMimeType: "application/json"
+        const maxAttempts = isLiteModel(item.model) ? 1 : 2;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (externalSignal && externalSignal.aborted) {
+            const userErr = new Error('USER_ABORTED');
+            userErr.isUserAborted = true;
+            throw userErr;
+          }
+          if (statusCb) {
+            try { statusCb(attempt > 1 ? `${item.model} 재시도` : item.model); } catch (_) {}
+          }
+          try {
+            const response = await fetchWithTimeoutAndSignal(item.url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: contentsParts }],
+                generationConfig: {
+                  temperature: 0.1,
+                  responseMimeType: "application/json"
+                }
+              })
+            }, perModelTimeoutMs, externalSignal);
+
+            if (response.ok) {
+              if (!isLiteModel(item.model)) {
+                _lastHealthyGeminiModel = item.model;
+                _lastHealthyGeminiModelAt = Date.now();
               }
-            })
-          }, perModelTimeoutMs, externalSignal);
+              const resJson = await response.json();
+              if (resJson && typeof resJson === 'object') {
+                resJson._usedModel = item.model;
+                resJson._isLiteFallback = isLiteModel(item.model);
+              }
+              return resJson;
+            }
 
-          if (response.ok) {
-            _lastHealthyGeminiModel = item.model;
-            _lastHealthyGeminiModelAt = Date.now();
-            return await response.json();
+            const errData = await response.json().catch(() => ({}));
+            const errMsg = errData.error?.message || response.statusText;
+            lastError = new Error(errMsg);
+
+            if (errMsg.includes('API_KEY_INVALID') || errMsg.includes('API key not valid')) {
+              throw new Error(`Google API 키 인증 오류: ${errMsg}\n(관리자에게 API 키 확인을 요청해 주세요.)`);
+            }
+
+            console.warn(`모델 전환 시도 (${attempt}/${maxAttempts}): ${item.model} 실패 (${errMsg})`);
+            if (attempt < maxAttempts && (response.status >= 500 || response.status === 429)) {
+              await new Promise(r => setTimeout(r, 1200));
+              continue;
+            }
+            break;
+          } catch (err) {
+            if (err && (err.isUserAborted || (err.message && err.message.includes('Google API 키 인증 오류')))) {
+              throw err;
+            }
+            console.warn(`모델 전환 시도 (${attempt}/${maxAttempts}): ${item.model} 예외 (${err.message || err})`);
+            lastError = err;
+            if (attempt < maxAttempts) {
+              await new Promise(r => setTimeout(r, 1000));
+              continue;
+            }
           }
-
-          const errData = await response.json().catch(() => ({}));
-          const errMsg = errData.error?.message || response.statusText;
-          lastError = new Error(errMsg);
-
-          if (errMsg.includes('API_KEY_INVALID') || errMsg.includes('API key not valid')) {
-            throw new Error(`Google API 키 인증 오류: ${errMsg}\n(관리자에게 API 키 확인을 요청해 주세요.)`);
-          }
-
-          console.warn(`모델 전환 시도: ${item.model} 실패 (${errMsg})`);
-          continue;
-        } catch (err) {
-          if (err && (err.isUserAborted || (err.message && err.message.includes('Google API 키 인증 오류')))) {
-            throw err;
-          }
-          console.warn(`모델 전환 시도: ${item.model} 예외 (${err.message || err})`);
-          lastError = err;
         }
       }
 
@@ -21526,7 +21542,7 @@ JSON 규격:
           const img = new Image();
           img.onerror = () => reject(new Error('올바른 이미지 파일이 아닙니다.'));
           img.onload = () => {
-            const maxDim = 1800;
+            const maxDim = 3072;
             let w = img.naturalWidth || img.width;
             let h = img.naturalHeight || img.height;
             if (w > maxDim || h > maxDim) {
@@ -21538,10 +21554,12 @@ JSON 규격:
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, w, h);
             ctx.drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
             const base64 = dataUrl.split(',')[1] || '';
             resolve({
               id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -21676,9 +21694,65 @@ JSON 규격:
       }
     });
 
+    function resolveTest2DeviceId(rawId, carrier = activeInputCarrier) {
+      const id = String(rawId || '').trim();
+      if (!id) return '';
+      if (id === 's26_new') return 's26_new';
+      if (findDailyDeviceById(id)) return id;
+
+      // 저가형 ID에 통신사 끝자리(k/s/l)가 잘못 붙은 경우 (예: t2_sma185nk -> t2_sma185n) 보정
+      if (/^t2_/i.test(id)) {
+        const lower = id.toLowerCase();
+        const trimmed = lower.replace(/[ksl]$/, '');
+        if (findDailyDeviceById(trimmed)) return trimmed;
+        const catModels = test2SubsidyCatalog && test2SubsidyCatalog.carriers && test2SubsidyCatalog.carriers[carrier] && test2SubsidyCatalog.carriers[carrier].models;
+        if (catModels) {
+          const matchedCat = Object.values(catModels).find(m => {
+            if (!m) return false;
+            const normCode = `t2_${String(m.code || m.c || '').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+            return normCode === lower || normCode === trimmed;
+          });
+          if (matchedCat) {
+            return `t2_${String(matchedCat.code || matchedCat.c || '').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+          }
+        }
+      }
+      return id;
+    }
+
+    function normalizeDeviceIdList(rawVal, carrier = activeInputCarrier) {
+      if (!rawVal) return [];
+      let arr = [];
+      if (Array.isArray(rawVal)) {
+        arr = rawVal;
+      } else if (typeof rawVal === 'string') {
+        arr = rawVal.split(/[\s,]+/).filter(Boolean);
+      } else {
+        return [];
+      }
+      return Array.from(new Set(arr.map(x => resolveTest2DeviceId(x, carrier)).filter(Boolean)));
+    }
+
     function buildTargetDevicesPromptSummary(carrier) {
       const lines = [];
       const seenBudgetIds = new Set();
+      const FLAGSHIP_ALIAS_HINTS = {
+        s26p: ' (갤26+ / 갤26플러스 / S26+ / SM-S947N — 256G만, 512G 제외)',
+        s26u: ' (갤26울 / 갤26울트라 / S26U / SM-S948N — 256G만, 512G/1T 제외)',
+        s25: ' (갤25 / S25 / SM-S931N — 256G만, 512G 제외)',
+        s25e: ' (갤25엣지 / S25엣지 / SM-S937N — 256G만, 512G 제외)',
+        s25u: ' (갤25울 / S25울트라 / SM-S938N — 256G만, 512G/1T 제외)',
+        fold8: ' (폴드8 / Z폴드8 / SM-F971N — 256G 기준, 512G/1T·울트라 제외)',
+        flip8: ' (플립8 / Z플립8 / SM-F776N — 256G 기준, 512G 제외)',
+        fold8u: ' (폴드8울트라 / Z폴드8U / SM-F976N — 256G 기준, 512G/1T 제외)',
+        ip17: ' (아17 / 아이폰17 / IP17_256GB / IP17_256GB_NEW)',
+        ipair: ' (아17에어 / 아이폰AIR / IPA_256GB)',
+        ip17p: ' (아17프로 / 아이폰17PRO / IP17P_256GG)',
+        ipduo: ' (아이폰듀오 / IP_DUO_256GW)',
+        iphone18_m37r: ' (아18프로 / 아이폰18PRO / IP18P_256GB / UIP18PR-256)',
+        iphone18_ocr3: ' (아18프로맥스 / 아이폰18PROMAX / IP18PM_256GB / UIP18PX-256)',
+        iphonedu_l7y0: ' (아18듀오 / 아이폰듀오 / IP_DUO_256GW / UIPD-256)'
+      };
       devices
         .filter(d => d && d.id !== 'empty')
         .forEach(d => {
@@ -21690,16 +21764,7 @@ JSON 규격:
           const effPrice = getEffectiveDevicePrice(d, carrier);
           const subMnp = getEffectiveDeviceSub(d, carrier, 'mnp');
           const subChg = getEffectiveDeviceSub(d, carrier, 'chg');
-          let aliasHint = '';
-          if (d.id === 'fold8') aliasHint = ' (폴드8 / SM-F971N, 512G 아님)';
-          if (d.id === 'flip8') aliasHint = ' (플립8 / SM-F776N, 512G 아님)';
-          if (d.id === 'fold8u') aliasHint = ' (폴드8울트라 / SM-F976N, 512G 아님)';
-          if (d.id === 'ip17') aliasHint = ' (아17 / IP17_256GB_NEW)';
-          if (d.id === 'ipair') aliasHint = ' (아17에어 / IPA_256GB)';
-          if (d.id === 'ip17p') aliasHint = ' (아17프로 / IP17P_256GG)';
-          if (d.id === 'iphone18_m37r') aliasHint = ' (아18프로 / IP18P_256GB)';
-          if (d.id === 'iphone18_ocr3') aliasHint = ' (아18프로맥스 / IP18PM_256GB)';
-          if (d.id === 'iphonedu_l7y0') aliasHint = ' (아18듀오 / IP_DUO_256GW)';
+          const aliasHint = FLAGSHIP_ALIAS_HINTS[d.id] || '';
           lines.push(`- id="${d.id}", name="${d.name}", 현재매장출고가=${effPrice}만, 공시지원금(번이/기변)=${subMnp}/${subChg}만${aliasHint}`);
         });
       const seenBudgetCodes = new Set();
@@ -21727,15 +21792,18 @@ JSON 규격:
       return lines.join('\n');
     }
 
-    function buildRebatePromptForSlot(carrier, channel, channelBonus, policyText, imgCount) {
+    function buildRebatePromptForSlot(carrier, channel, channelBonus, policyText, imgCount, imgIndex = 1, totalImages = 1) {
       const planCfg = (typeof carrierConditions !== 'undefined' && carrierConditions[carrier])
         ? `${carrierConditions[carrier].planName || ''} (${carrierConditions[carrier].plan || ''})`
         : '';
       const s26HikeOn = (typeof isS26HikeActive === 'function') && isS26HikeActive(carrier);
       const catalogText = buildTargetDevicesPromptSummary(carrier);
+      const imgOrderNote = totalImages > 1
+        ? ` (총 ${totalImages}장 중 ${imgIndex}번째 이미지 단독 정밀 판독)`
+        : '';
       return `
 당신은 대한민국 휴대폰 판매점의 통신사(${carrier}) 일일 대리점 단가표(리베이트) 및 구두정책 정산 전문가입니다.
-첨부된 단가표 이미지(${imgCount}장)와 아래 구두정책 공지글을 읽고, **우리 매장 기종 목록에 등록된 모델만** 정확히 매칭하여 아래 JSON 형식으로 반환하세요. (마크다운 코드블록 백틱 없이 순수 JSON만 반환)
+첨부된 단가표 이미지(${imgCount}장${imgOrderNote})와 아래 구두정책 공지글을 읽고, **우리 매장 기종 목록에 등록된 모델만** 정확히 매칭하여 아래 JSON 형식으로 반환하세요. (마크다운 코드블록 백틱 없이 순수 JSON만 반환)
 
 [선택된 조건]
 - 통신사: ${carrier}
@@ -21755,38 +21823,49 @@ ${catalogText}
 ${policyText ? policyText : '(구두정책 텍스트 없음)'}
 
 ★ 절대 준수 판독 규칙 (오답 방지 핵심):
-1. 이미지 좌측 상단의 단가처 표기(예: "SK_도매", "SK_온라인", "KT_도매" 등)와 날짜, 각 이미지가 공시개통인지 선약개통인지 정확히 읽어주세요.
-2. 표의 칸 밀림 주의: "신규" 열이 비어있는 경우가 매우 많습니다! 반드시 각 열 헤더의 "MNP(번호이동)"와 "기변(기기변경)" 열에 정확히 위치한 숫자(만원 단위)를 그대로 추출하세요. 해당 칸이 빈칸이거나 품절이면 null을 반환하세요.
-3. rawGongsi / rawSunyak 에는 이미지 표에 적힌 **원본 1차 단가(만원 단위 숫자)** 만 넣으세요. (채널 가산금 ${channelBonus}만 원, 하단 부가, 구두정책 추가지원금은 절대로 raw 숫자에 미리 더하지 마세요 — 앱 JS가 정확히 가산합니다!)
-4. ★ 복수 대리점/하위 라인 전체 분리 판독 (TS vs 1D, SK_D vs SK_Y 등 — 개수 제한 없음, 매우 중요!):
-   - 한 단가표 이미지나 같은 슬롯 안의 여러 장 이미지에 대리점/라인이 2개 이상 있는 경우(예: "TS", "1D", "SK-D", "SK-Y", "대리점A" 등 몇 개든 제한 없이 전부), 반드시 각 기종의 "agencies" 배열 안에 대리점별로 **모두 따로** 담아주세요!
+1. ★ 공시 vs 선약 절대 분리 (복사 금지 — 매우 중요!):
+   - 이미지 좌측 상단·제목·표 헤더를 보고 이 이미지에 **공시(공통지원금)** 표만 있는지, **선약(선택약정)** 표만 있는지, 둘 다 있는지 먼저 정확히 판별하세요!
+   - **공시 전용 이미지(또는 공시 칸만 있는 표)이면 반드시 \`rawSunyakMnp: null, rawSunyakChg: null\`로 두세요! 절대로 공시 숫자를 선약 칸에 복사하지 마세요!**
+   - **선약 전용 이미지(또는 선약 칸만 있는 표)이면 반드시 \`rawGongsiMnp: null, rawGongsiChg: null\`로 두세요! 절대로 선약 숫자를 공시 칸에 복사하지 마세요!**
+2. ★ 기종 행 정확 매칭 & 윗줄·아랫줄 복사 절대 금지:
+   - 표의 각 줄(행)에 적힌 모델명·출고가·용량을 한 줄씩 정확히 맞춰 읽으세요.
+   - \`S26\` / \`S26+\` / \`S26 Ultra\`, \`아17\` / \`아17에어\`, \`아18프로\` / \`아18프로맥스\`, \`플립8\` / \`폴드8\` / \`폴드8울트라\`는 완전히 다른 기종입니다. **절대 다른 기종이나 위아래 행 숫자를 복사하지 마세요.** 표에 없는 기종은 제외하고, 빈칸·품절 칸은 \`null\`로 두세요.
+   - 256G 기준 모델에는 반드시 256G 행만 매칭하세요 (512G / 1TB 행 숫자 제외).
+3. 표의 칸 밀림 주의: "신규" 열이 비어있는 경우가 매우 많습니다! 반드시 각 열 헤더의 "MNP(번호이동)"와 "기변(기기변경)" 열에 정확히 위치한 숫자(만원 단위)를 그대로 추출하세요.
+4. rawGongsi / rawSunyak 에는 이미지 표에 적힌 **원본 1차 단가(만원 단위 숫자)** 만 넣으세요. (채널 가산금 ${channelBonus}만 원, 하단 부가, 구두정책 추가지원금은 절대로 raw 숫자에 미리 더하지 마세요 — 앱 JS가 정확히 가산합니다!)
+5. ★ 복수 대리점/하위 라인 전체 분리 판독 (TS vs 1D, SK_D vs SK_Y 등 — 개수 제한 없음, 매우 중요!):
+   - 한 단가표 이미지에 대리점/라인이 2개 이상 있는 경우(예: "TS", "1D", "SK-D", "SK-Y", "대리점A" 등 몇 개든 제한 없이 전부), 반드시 각 기종의 "agencies" 배열 안에 대리점별로 **모두 따로** 담아주세요!
    - 동시에 해당 기종의 최상위 rawGongsiMnp / rawGongsiChg / rawSunyakMnp / rawSunyakChg 칸에는 모든 대리점 중 **각 칸별 최고 숫자**를 함께 채워주세요.
-   - 이미지에 대리점 구분이 1곳뿐이거나 별도 대리점 표기가 없으면 agencies에 [{ "agencyName": "기본", ... }] 형태로 1개만 넣으세요. (특정 대리점 칸이 빈칸·품절·미기재이면 해당 숫자는 반드시 null로 두세요.)
-5. ★ 갤럭시 S26 일반(s26) vs S26 NEW(s26_new) 분리 판독 (매우 중요!):
-   - 공시 단가표 및 선약 단가표 이미지에 '갤26 / SM-S942N (125.4만)'과 '갤26new / S26 NEW / SM-S942N_NEW (140.36만)' 두 행이 모두 있으면, **반드시 일반 행은 id="s26", NEW(인상) 행은 id="s26_new"로 각각 따로 추출**하세요!
-   - 특히 **선약(선택약정) 이미지에서도** '갤26new / SM-S942N_NEW / 140.36만' 행의 선약 번이·기변 숫자를 일반 's26' 숫자와 절대로 섞지 말고 반드시 id="s26_new"에 넣으세요! (만약 표에 1개 행만 있으면 모델명과 출고가가 140.36만/new인지 125.4만인지 확인해 맞는 id에 넣으세요.)
-6. 이미지 하단의 부가서비스/차감 조건 판독 (★ 절대 추측 금지):
+   - 이미지에 대리점 구분이 1곳뿐이거나 별도 대리점 표기가 없으면 agencies에 [{ "agencyName": "기본", ... }] 형태로 1개만 넣으세요.
+6. ★ 갤럭시 S26 일반(s26) vs S26 NEW(s26_new) 분리 판독 (매우 중요!):
+   - 공시·선약 이미지에 '갤26 / SM-S942N (125.4만)'과 '갤26new / S26 NEW / SM-S942N_NEW (140.36만)' 두 행이 모두 있으면, **반드시 일반 행은 id="s26", NEW(인상) 행은 id="s26_new"로 각각 따로 추출**하세요!
+   - 만약 표에 1개 행만 있으면 모델명(\`_NEW\`/new 여부)과 출고가(140.36만 vs 125.4만)를 확인해 맞는 1개의 id에만 넣으세요 (둘 다에 똑같이 복사 금지).
+7. 이미지 하단의 부가서비스/차감 조건 판독 (★ 절대 추측 금지):
    - "✅ ... 반영 (미가입시 차감 -N만)" 또는 "추가지원금 미입력 시 차감 (-N만)" 처럼 **미입력/미가입 시 차감되는 금액(숫자)이 이미지·텍스트에 명확히 적힌 경우에만** includedDeductions 배열에 양수(deductMan)로 넣으세요! (최초 계산 시에는 차감 미반영 상태가 기본입니다.)
-   - **★ 주의**: 단순히 "마이스마트콜", "보험", "특별점", "기본 부가 2종" 등 **차감 금액(-N만)이 명시되지 않은 일반 부가서비스 안내 문구를 보고 임의로 '마스콜 미가입 차감 -1만' 같은 항목을 지어내지 마세요!** 실제 차감액 표기가 없으면 includedDeductions는 반드시 빈 배열 []로 반환하세요.
+   - **★ 주의**: 단순히 "마이스마트콜(M+2), 보험(M+1) 유지조건" 처럼 단가표에 이미 포함된 조건이나 차감액(-N만) 표기가 없는 문구는 **addonBonusMan을 반드시 0**으로 두고, 임의로 차감 항목을 지어내지 마세요!
    - "추가 5000" 또는 "보험 가입시 추가 5,000원" 처럼 가입 시 표 숫자에 **추가로 더해지는 금액**이 명확히 적힌 경우만 만원 단위로 변환해 addonBonusMan(예: 5000원 -> 0.5)에 넣으세요.
-7. 구두정책 문구 분류 규칙 (매우 중요 — 특히 구간별 차등 지급 & 미입력 차감 주의!):
-   - **policyAdjustments (체크 해제 시 빠지는 가산 정책)**: 표 숫자에 아직 안 들어가 있어서 일반 번이/기변(공시 또는 선약) 단가에 실제로 **더하는(+) 구두정책**(예: 추지 정책, 선약 기변 구두정책, 특정 기종 추가금)만 넣으세요. (절대로 음수 차감 항목을 넣지 마세요!)
-   - **★ 구간별 차등 지급(예: "20만▲ +5만 / 10만▲ +3만 / 05만▲ +1만", "20만 이상 +3만") 판독 절대 규칙**:
-     * "20만▲ +5만", "10만▲ +3만", "05만▲ +1만" 은 **단가표 원단가(rawBase) 구간별로 최고 1개 구간만 지급**하는 뜻입니다! (절대로 5+3+1 = +9만 으로 합산하지 마세요!)
-     * 구간별 차등 지급은 절대로 여러 개의 객체로 쪼개지 말고, **반드시 하나의 policyAdjustments 객체 안의 tiers 배열에 모두 묶어서 1개만** 반환하세요! (amountMan은 0으로 두고 tiers에 { "minRebateMan": 20, "amountMan": 5 } 형태로 넣으세요.)
-     * 공시 구간과 선약 구간이 다르면 공시용 1개 객체 + 선약용 1개 객체로 각각 tiers를 묶어 반환하세요.
-   - **includedDeductions (단가표 포함 조건 / 미입력·미가입 시 차감 — 기본 상태는 차감 미반영!)**: "추가지원금 미입력 시 차감", "부가서비스 미가입 시 차감", "그레이드 미적용 시 차감" 등 미입력/미가입 시 차감되는 조건은 **반드시 여기에 양수 deductMan으로** 넣으세요. (최초 입력 시에는 차감 미반영으로 정상 원단가가 그대로 나오고, 사용자가 체크를 풀 때만 차감됩니다.)
-   - **unlistedPolicies (참고용 특수조건)**: "010 신규", "010 청년", "010 ZEM", "요금제 조건", "회선183일/요금제 123일 유지조건" 등 구체적 수치·유지조건·유의사항만 분류해 주세요. (단, "전 부가서비스 인증필수", "필수 부가서비스 조건", "신분증 스캔"처럼 구체적 부가서비스 명칭·금액·유지일수가 없는 일반 행정/인증 안내 문구는 넣지 마세요.)
+8. 구두정책 문구 분류 규칙 (매우 중요 — 특히 그레이드·구간별 차등·구독부가 주의!):
+   - **★ 건수 그레이드 조건 오독 절대 금지 ("10건 이상", "7~9건 -3만", "5건 미만 -10만", "그레이드")**:
+     * **"10건 이상", "N건 미만 -X만"**은 매장 판매 **건수(수량)** 조건이지 단가표 원단가 금액(\`만원 이상\`)이 **절대 아닙니다!**
+     * 그레이드 조건은 **절대 policyAdjustments에 넣지 말고(tiers 생성 금지!)**, 반드시 참고용 **unlistedPolicies** (\`"category": "그레이드"\`)로만 분류하세요!
+   - **선택형 구독·옵션 부가서비스 추가금("유튜브/디즈니/티빙 구독 부가 가입 시 +4만", "필수팩 선택 가입 시 +2만" 등)**:
+     * 기본 단가에 미포함된 선택형 부가 추가금은 policyAdjustments에 넣되 반드시 \`"category": "부가서비스"\`, \`"isOptionalAddon": true\`를 함께 기재하세요. (사용자가 체크할 때만 선택 가산됩니다.)
+   - **policyAdjustments (일반 가산 구두정책)**: 표 숫자에 아직 안 들어가 있어서 일반 번이/기변(공시 또는 선약) 단가에 실제로 **더하는(+) 구두정책**만 넣으세요. (절대로 음수 차감 항목을 넣지 마세요! 단가표 이미지에 없는 개통유형이라도 [첨부 구두정책 문구]에 적힌 정책은 빠짐없이 추출하세요.)
+   - **★ 원단가 구간별 차등 지급(예: "20만▲ +5만 / 10만▲ +3만 / 05만▲ +1만", "단가 15만원 이상 +5만 / 5~15미만 +2만") 판독 절대 규칙**:
+     * **건수(건)**가 아니라 **리베이트 단가 금액(만원 이상 / 만▲)** 기준 차등 지급일 때만, 반드시 **하나의 policyAdjustments 객체 안의 tiers 배열에 모두 묶어서 1개만** 반환하세요! (절대로 합산하지 마세요.)
+   - **★ includeDeviceIds / excludeDeviceIds 형식**: 반드시 문자열 배열(\`["s25e"]\`)로 작성하고, 단일 문자열(\`"s25e"\`)로 쓰지 마세요. 특정 기종 전용 정책이면 반드시 해당 기종 id만 배열에 넣으세요!
+   - **includedDeductions (단가표 포함 조건 / 미입력·미가입 시 차감 — 기본 상태는 차감 미반영!)**: "추가지원금 미입력 시 차감", "부가서비스 미가입 시 차감" 등 미입력/미가입 시 차감되는 조건은 **여기에 양수 deductMan으로** 넣으세요.
+   - **unlistedPolicies (참고용 특수조건)**: "그레이드(10건 이상 / N건 미만 -X만)", "010 신규", "010 청년", "010 ZEM", "요금제 조건", "회선183일/요금제 123일 유지조건" 등 구체적 수치·유지조건·유의사항만 분류하세요. (단, 구체적 부가 명칭·금액·유지일수가 없는 일반 행정/인증 문구는 넣지 마세요.)
    - **★ 정책 분류(category)는 반드시 다음 4가지 중 하나만 사용**: \`부가서비스\` | \`그레이드\` | \`구두정책\` | \`요금제정책\`
-   - **★ 저가·보급형 목록 기종 추출 규칙**: \`[저가·보급형 목록]\` 기종들은 이 단가표 이미지에 실제로 단가 숫자가 적혀 있는 기종만 matchedDevices에 포함하고, 단가표에 없는 저가 기종은 절대 넣지 마세요. (유심 개통 행은 별도 메뉴에서 입력하므로 matchedDevices에서 제외하세요.)
+   - **★ 저가·보급형 목록 기종 추출 규칙**: \`[저가·보급형 목록]\` 기종들은 이 단가표 이미지에 실제로 단가 숫자가 적혀 있는 기종만 matchedDevices에 포함하고, 유심 개통 행은 제외하세요.
 
 JSON 응답 스키마:
 {
-  "sheetDate": "이미지 상단 날짜 (예: 2026. 11. 26)",
+  "sheetDate": "이미지 상단 날짜 (예: 2026. 12. 01)",
   "detectedHeader": "이미지 좌측 상단 표기 (예: SK_도매)",
   "detectedChannel": "도매 | 온라인 | K1 | 특판 중 이미지에서 판독한 단가처 (불명확하면 빈 문자열)",
   "planTier": "기준 요금제 구간명 (예: P_109구간 프리미엄 109)",
-  "addonBonusMan": 0.5,
+  "addonBonusMan": 0,
   "addonSummary": "하단 부가 판독 요약",
   "matchedDevices": [
     {
@@ -21794,25 +21873,21 @@ JSON 응답 스키마:
       "sheetModelName": "이미지 속 모델 표기명",
       "rawGongsiMnp": 22,
       "rawGongsiChg": 19,
-      "rawSunyakMnp": 47,
-      "rawSunyakChg": 65,
+      "rawSunyakMnp": null,
+      "rawSunyakChg": null,
       "agencies": [
         {
           "agencyName": "TS",
           "rawGongsiMnp": 20,
           "rawGongsiChg": 19,
-          "rawSunyakMnp": 45,
-          "rawSunyakChg": 65
-        },
-        {
-          "agencyName": "1D",
-          "rawGongsiMnp": 22,
-          "rawGongsiChg": 17,
-          "rawSunyakMnp": 47,
-          "rawSunyakChg": 60
+          "rawSunyakMnp": null,
+          "rawSunyakChg": null,
+          "tierRebates": {
+            "P_119": { "rawGongsiMnp": 20, "rawGongsiChg": 19, "rawSunyakMnp": null, "rawSunyakChg": null }
+          }
         }
       ],
-      "note": "특이사항"
+      "note": "특이사항 (tierRebates는 요금제 구간별 금액이 나뉘어 적힌 표일 때만 포함)"
     }
   ],
   "includedDeductions": [
@@ -21830,6 +21905,8 @@ JSON 응답 스키마:
   "policyAdjustments": [
     {
       "title": "선약 구간별 구두정책 (20만▲+5 / 10만▲+3 / 05만▲+1)",
+      "category": "구두정책",
+      "isOptionalAddon": false,
       "contractType": "sunyak",
       "moveType": "all",
       "amountMan": 0,
@@ -21846,9 +21923,9 @@ JSON 응답 스키마:
   "unlistedPolicies": [
     {
       "category": "부가서비스 | 그레이드 | 구두정책 | 요금제정책",
-      "title": "정책 제목 (예: 회선·요금제 유지조건)",
-      "detail": "상세 조건 (예: 회선 183일 / 요금제 123일 유지조건)",
-      "badgeText": "+25만 등 핵심 수치 또는 유지조건"
+      "title": "정책 제목 (예: 그레이드 기준 / 회선·요금제 유지조건)",
+      "detail": "상세 조건 (예: 10건 이상 기준 / 7~9건 -3만 / 5~6건 -5만 / 5건 미만 -10만)",
+      "badgeText": "10건 기준 / 183일 등 핵심 조건"
     }
   ]
 }
@@ -21857,6 +21934,7 @@ JSON 응답 스키마:
 
     function getAdjustmentAmountForDevice(adj, deviceId, contractType, moveType, rawBase) {
       if (!adj || !doesAdjustmentMatchDevice(adj, deviceId, contractType, moveType)) return 0;
+      if (isGradePolicyText(`${adj.title || ''} ${adj.conditionNote || ''}`)) return 0;
       if (Array.isArray(adj.tiers) && adj.tiers.length > 0) {
         const baseNum = Number(rawBase);
         if (isNaN(baseNum)) return 0;
@@ -21869,10 +21947,26 @@ JSON 응답 스키마:
       return Number(adj.amountMan) || 0;
     }
 
+    function isGradePolicyText(text) {
+      const str = String(text || '');
+      if (/그레이드/i.test(str)) return true;
+      if (/\d+\s*건\s*(?:이상|이하|미만|초과|기준)/.test(str)) return true;
+      if (/미만\s*(?:시)?\s*-\s*\d+/.test(str) && /건/.test(str)) return true;
+      return false;
+    }
+
+    function isOptionalAddonPolicy(adj, cat, txt) {
+      if (adj && adj.isOptionalAddon === true) return true;
+      if (cat === '부가서비스') return true;
+      if (/유튜브|디즈니|티빙|넷플릭스|웨이브|구독\s*부가|선택\s*부가|필수팩\s*추가|지정\s*부가/.test(String(txt || ''))) return true;
+      return false;
+    }
+
     function parseTierFromPolicyText(text) {
       const str = String(text || '');
+      if (isGradePolicyText(str)) return null;
       const matches = [];
-      const regex = /(\d+(?:\.\d+)?)\s*만?\s*(?:▲|이상)\s*\+?\s*(\d+(?:\.\d+)?)\s*만?/g;
+      const regex = /(\d+(?:\.\d+)?)\s*만(?:원)?\s*(?:▲|이상)\s*(?:설정\s*시\s*)?\+?\s*(\d+(?:\.\d+)?)\s*만?/g;
       let m;
       while ((m = regex.exec(str)) !== null) {
         matches.push({ minRebateMan: Number(m[1]), amountMan: Number(m[2]) });
@@ -21883,10 +21977,30 @@ JSON 응답 스키마:
       return Array.from(dedup.values()).sort((a, b) => b.minRebateMan - a.minRebateMan);
     }
 
-    function normalizePolicyAdjustments(rawAdj, ch) {
+    function normalizePolicyAdjustments(rawAdj, ch, carrier = activeInputCarrier) {
       const list = Array.isArray(rawAdj) ? rawAdj : [];
-      const prepared = list.map((a, idx) => {
+      const demotedToUnlisted = [];
+      const prepared = [];
+
+      list.forEach((a, idx) => {
+        if (!a) return;
         const cleanTitle = (a.title || '구두정책').replace(/미포함\s*추가지원금/g, '구두정책');
+        const txt = `${cleanTitle} ${a.conditionNote || ''}`;
+
+        // 건수 기반 그레이드 정책("10건 이상 / 7~9건 -3만")을 리베이트 가산으로 오독한 경우 자동 차단 & 참고용 그레이드로 격리
+        if (isGradePolicyText(txt)) {
+          demotedToUnlisted.push({
+            category: '그레이드',
+            title: cleanTitle,
+            detail: a.conditionNote || cleanTitle,
+            badgeText: '건수 기준'
+          });
+          return;
+        }
+
+        const incList = normalizeDeviceIdList(a.includeDeviceIds, carrier);
+        const excList = normalizeDeviceIdList(a.excludeDeviceIds, carrier);
+
         let tiers = (Array.isArray(a.tiers) && a.tiers.length > 0)
           ? a.tiers.filter(t => t && !isNaN(Number(t.minRebateMan))).map(t => ({
               minRebateMan: Number(t.minRebateMan),
@@ -21895,20 +22009,28 @@ JSON 응답 스키마:
           : null;
 
         if (!tiers) {
-          const parsedFromText = parseTierFromPolicyText(`${cleanTitle} ${a.conditionNote || ''}`);
+          const parsedFromText = parseTierFromPolicyText(txt);
           if (parsedFromText && parsedFromText.length > 0) {
             tiers = parsedFromText;
           }
         }
 
-        return {
+        const resolvedCat = normalizeTest2PolicyCategory(a.category || '구두정책', txt);
+        const isOptAddon = !tiers && (Number(a.amountMan) || 0) > 0 && isOptionalAddonPolicy(a, resolvedCat, txt);
+        const defaultEnabled = (a.enabled !== undefined) ? (a.enabled !== false && !isOptAddon) : !isOptAddon;
+
+        prepared.push({
           ...a,
           id: a.id || `${ch}_adj_${idx}`,
-          enabled: a.enabled !== false,
+          category: isOptAddon ? '부가서비스' : resolvedCat,
+          isOptionalAddon: isOptAddon || undefined,
+          enabled: defaultEnabled,
           title: cleanTitle,
+          includeDeviceIds: incList,
+          excludeDeviceIds: excList,
           tiers: tiers || undefined,
           amountMan: tiers ? 0 : (Number(a.amountMan) || 0)
-        };
+        });
       });
 
       // 만약 AI가 같은 계약유형/개통유형/대상기종에 대해 단일 구간(tiers.length === 1)을 여러 개로 쪼개 반환한 경우 하나로 자동 병합해 중복 합산 원천 차단!
@@ -21948,6 +22070,7 @@ JSON 응답 스키마:
         merged.push(g);
       });
 
+      merged._demotedUnlisted = demotedToUnlisted;
       return merged;
     }
 
@@ -22451,10 +22574,10 @@ JSON 응답 스키마:
       const cMatch = !adj.contractType || adj.contractType === 'all' || adj.contractType === contractType;
       const mMatch = !adj.moveType || adj.moveType === 'all' || adj.moveType === moveType;
       if (!cMatch || !mMatch) return false;
-      const inc = Array.isArray(adj.includeDeviceIds) && adj.includeDeviceIds.length > 0;
-      if (inc && !adj.includeDeviceIds.includes(deviceId)) return false;
-      const exc = Array.isArray(adj.excludeDeviceIds) && adj.excludeDeviceIds.includes(deviceId);
-      if (exc) return false;
+      const incArr = normalizeDeviceIdList(adj.includeDeviceIds);
+      if (incArr.length > 0 && !incArr.includes(deviceId) && !(deviceId === 's26' && incArr.includes('s26_new'))) return false;
+      const excArr = normalizeDeviceIdList(adj.excludeDeviceIds);
+      if (excArr.includes(deviceId) || (deviceId === 's26' && excArr.includes('s26_new'))) return false;
       return true;
     }
 
@@ -22469,6 +22592,149 @@ JSON 응답 스키마:
         time: timeFormatted,
         full: `${dateFormatted} ${timeFormatted}`
       };
+    }
+
+    function mergeParsedSlotResults(parsedList, carrier) {
+      const list = (Array.isArray(parsedList) ? parsedList : []).filter(Boolean);
+      if (list.length === 0) return {};
+      if (list.length === 1) return list[0];
+
+      const pickMaxNum = (a, b) => {
+        const na = (a === null || a === undefined || a === '' || isNaN(Number(a))) ? null : Number(a);
+        const nb = (b === null || b === undefined || b === '' || isNaN(Number(b))) ? null : Number(b);
+        if (na === null) return nb;
+        if (nb === null) return na;
+        return Math.max(na, nb);
+      };
+
+      const merged = {
+        sheetDate: '',
+        detectedHeader: '',
+        detectedChannel: '',
+        planTier: '',
+        addonBonusMan: 0,
+        addonSummary: '',
+        matchedDevices: [],
+        includedDeductions: [],
+        policyAdjustments: [],
+        unlistedPolicies: []
+      };
+
+      const addonSummaries = [];
+      const seenAddonEntries = new Map();
+      const deviceMap = new Map();
+      const seenInc = new Set();
+      const seenAdj = new Set();
+      const seenUnlisted = new Set();
+
+      list.forEach(p => {
+        if (!merged.sheetDate && p.sheetDate) merged.sheetDate = p.sheetDate;
+        if (!merged.detectedHeader && p.detectedHeader) merged.detectedHeader = p.detectedHeader;
+        if (!merged.detectedChannel && p.detectedChannel) merged.detectedChannel = p.detectedChannel;
+        if (!merged.planTier && p.planTier) merged.planTier = p.planTier;
+
+        const sumTxt = String(p.addonSummary || '').trim();
+        const amt = Number(p.addonBonusMan) || 0;
+        if (sumTxt && !addonSummaries.includes(sumTxt)) addonSummaries.push(sumTxt);
+        if (amt !== 0) {
+          const aKey = `${sumTxt.replace(/\s+/g, '') || 'addon'}_${amt}`;
+          if (!seenAddonEntries.has(aKey)) seenAddonEntries.set(aKey, amt);
+        }
+
+        (Array.isArray(p.matchedDevices) ? p.matchedDevices : []).forEach(item => {
+          if (!item || !item.deviceId) return;
+          const devId = resolveTest2DeviceId(item.deviceId, carrier);
+          if (!devId) return;
+          if (!deviceMap.has(devId)) {
+            deviceMap.set(devId, {
+              deviceId: devId,
+              sheetModelName: item.sheetModelName || '',
+              rawGongsiMnp: null,
+              rawGongsiChg: null,
+              rawSunyakMnp: null,
+              rawSunyakChg: null,
+              agencies: [],
+              note: item.note || ''
+            });
+          }
+          const targetDev = deviceMap.get(devId);
+          targetDev.rawGongsiMnp = pickMaxNum(targetDev.rawGongsiMnp, item.rawGongsiMnp);
+          targetDev.rawGongsiChg = pickMaxNum(targetDev.rawGongsiChg, item.rawGongsiChg);
+          targetDev.rawSunyakMnp = pickMaxNum(targetDev.rawSunyakMnp, item.rawSunyakMnp);
+          targetDev.rawSunyakChg = pickMaxNum(targetDev.rawSunyakChg, item.rawSunyakChg);
+
+          const agArr = Array.isArray(item.agencies) ? item.agencies : [];
+          agArr.forEach(ag => {
+            if (!ag) return;
+            const agName = String(ag.agencyName || '기본').trim() || '기본';
+            let targetAg = targetDev.agencies.find(x => x.agencyName === agName);
+            if (!targetAg) {
+              targetAg = {
+                agencyName: agName,
+                rawGongsiMnp: null,
+                rawGongsiChg: null,
+                rawSunyakMnp: null,
+                rawSunyakChg: null
+              };
+              targetDev.agencies.push(targetAg);
+            }
+            targetAg.rawGongsiMnp = pickMaxNum(targetAg.rawGongsiMnp, ag.rawGongsiMnp);
+            targetAg.rawGongsiChg = pickMaxNum(targetAg.rawGongsiChg, ag.rawGongsiChg);
+            targetAg.rawSunyakMnp = pickMaxNum(targetAg.rawSunyakMnp, ag.rawSunyakMnp);
+            targetAg.rawSunyakChg = pickMaxNum(targetAg.rawSunyakChg, ag.rawSunyakChg);
+
+            if (ag.tierRebates && typeof ag.tierRebates === 'object') {
+              if (!targetAg.tierRebates) targetAg.tierRebates = {};
+              Object.keys(ag.tierRebates).forEach(tKey => {
+                const tr = ag.tierRebates[tKey];
+                if (!tr) return;
+                if (!targetAg.tierRebates[tKey]) {
+                  targetAg.tierRebates[tKey] = { rawGongsiMnp: null, rawGongsiChg: null, rawSunyakMnp: null, rawSunyakChg: null };
+                }
+                const dstTr = targetAg.tierRebates[tKey];
+                dstTr.rawGongsiMnp = pickMaxNum(dstTr.rawGongsiMnp, tr.rawGongsiMnp);
+                dstTr.rawGongsiChg = pickMaxNum(dstTr.rawGongsiChg, tr.rawGongsiChg);
+                dstTr.rawSunyakMnp = pickMaxNum(dstTr.rawSunyakMnp, tr.rawSunyakMnp);
+                dstTr.rawSunyakChg = pickMaxNum(dstTr.rawSunyakChg, tr.rawSunyakChg);
+              });
+            }
+          });
+        });
+
+        (Array.isArray(p.includedDeductions) ? p.includedDeductions : []).forEach(inc => {
+          if (!inc) return;
+          const sig = `${(inc.title || '').replace(/\s+/g, '')}|${inc.contractType || 'all'}|${inc.moveType || 'all'}|${Number(inc.deductMan) || 0}`;
+          if (!seenInc.has(sig)) {
+            seenInc.add(sig);
+            merged.includedDeductions.push(inc);
+          }
+        });
+
+        (Array.isArray(p.policyAdjustments) ? p.policyAdjustments : []).forEach(adj => {
+          if (!adj) return;
+          const sig = `${(adj.title || '').replace(/\s+/g, '')}|${adj.contractType || 'all'}|${adj.moveType || 'all'}|${Number(adj.amountMan) || 0}|${JSON.stringify(adj.tiers || [])}`;
+          if (!seenAdj.has(sig)) {
+            seenAdj.add(sig);
+            merged.policyAdjustments.push(adj);
+          }
+        });
+
+        (Array.isArray(p.unlistedPolicies) ? p.unlistedPolicies : []).forEach(u => {
+          if (!u) return;
+          const sig = `${(u.title || '').replace(/\s+/g, '')}|${(u.badgeText || '').replace(/\s+/g, '')}`;
+          if (!seenUnlisted.has(sig)) {
+            seenUnlisted.add(sig);
+            merged.unlistedPolicies.push(u);
+          }
+        });
+      });
+
+      let addonTotal = 0;
+      seenAddonEntries.forEach(v => { addonTotal += v; });
+      merged.addonBonusMan = Math.round(addonTotal * 100) / 100;
+      merged.addonSummary = addonSummaries.join(' / ');
+      merged.matchedDevices = Array.from(deviceMap.values());
+      return merged;
     }
 
     async function runRebateAutoAnalysis() {
@@ -22505,35 +22771,57 @@ JSON 응답 스키마:
 
       try {
         const channelResults = [];
+        let usedLiteFallback = false;
         for (let i = 0; i < activeSlots.length; i++) {
           const slot = activeSlots[i];
           const chBonus = Number(test2ChannelBonuses[slot.channel] || 0);
-          const baseLabel = `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 단가표(${slot.images.length}장)와 구두정책 분석 중...`;
-          if (loadingMsg) loadingMsg.innerText = baseLabel;
-          const aiOpts = {
-            signal: abortSignal,
-            timeoutMs: 45000,
-            onModelAttempt: (modelName) => {
-              if (loadingMsg) loadingMsg.innerText = `${baseLabel} (${modelName})`;
-            }
-          };
           if (slot.images.length === 0) {
-            const parts = [{ text: buildRebatePromptForSlot(carrier, slot.channel, chBonus, slot.policyText, 0) }];
-            const data = await executeGeminiGenerateContent(apiKey, parts, aiOpts);
+            const baseLabel = `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 구두정책 분석 중...`;
+            if (loadingMsg) loadingMsg.innerText = baseLabel;
+            const data = await executeGeminiGenerateContent(
+              apiKey,
+              [{ text: buildRebatePromptForSlot(carrier, slot.channel, chBonus, slot.policyText, 0, 1, 1) }],
+              {
+                signal: abortSignal,
+                timeoutMs: 90000,
+                onModelAttempt: (modelName) => {
+                  if (loadingMsg) loadingMsg.innerText = `${baseLabel} (${modelName})`;
+                }
+              }
+            );
+            if (data && data._isLiteFallback) usedLiteFallback = true;
             const parsed = extractJsonFromGeminiResponse(data);
             channelResults.push({ channel: slot.channel, channelBonus: chBonus, parsed });
           } else {
-            const parts = slot.images.map(img => ({ inlineData: { mimeType: img.mimeType || 'image/jpeg', data: img.base64 } }));
-            parts.push({ text: buildRebatePromptForSlot(carrier, slot.channel, chBonus, slot.policyText, slot.images.length) });
-            const data = await executeGeminiGenerateContent(apiKey, parts, aiOpts);
-            const parsed = extractJsonFromGeminiResponse(data);
-            channelResults.push({ channel: slot.channel, channelBonus: chBonus, parsed });
+            const perImgParsed = [];
+            for (let imgIdx = 0; imgIdx < slot.images.length; imgIdx++) {
+              const img = slot.images[imgIdx];
+              const imgLabel = slot.images.length > 1
+                ? `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 단가표 ${imgIdx + 1}/${slot.images.length}장 정밀 분석 중...`
+                : `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 단가표와 구두정책 분석 중...`;
+              if (loadingMsg) loadingMsg.innerText = imgLabel;
+              const parts = [
+                { inlineData: { mimeType: img.mimeType || 'image/jpeg', data: img.base64 } },
+                { text: buildRebatePromptForSlot(carrier, slot.channel, chBonus, imgIdx === 0 ? slot.policyText : '', 1, imgIdx + 1, slot.images.length) }
+              ];
+              const data = await executeGeminiGenerateContent(apiKey, parts, {
+                signal: abortSignal,
+                timeoutMs: 90000,
+                onModelAttempt: (modelName) => {
+                  if (loadingMsg) loadingMsg.innerText = `${imgLabel} (${modelName})`;
+                }
+              });
+              if (data && data._isLiteFallback) usedLiteFallback = true;
+              perImgParsed.push(extractJsonFromGeminiResponse(data));
+            }
+            const mergedParsed = mergeParsedSlotResults(perImgParsed, carrier);
+            channelResults.push({ channel: slot.channel, channelBonus: chBonus, parsed: mergedParsed });
           }
         }
 
         if (loadingMsg) loadingMsg.innerText = '단가처별 최고 리베이트를 비교 산정하고 입력표에 반영하는 중...';
         rebateAutoAbortController = null;
-        applyMultiChannelRebatesToTest2Store(channelResults, { carrier, startedAt: startedInfo });
+        applyMultiChannelRebatesToTest2Store(channelResults, { carrier, startedAt: startedInfo, usedLiteFallback });
       } catch (err) {
         rebateAutoAbortController = null;
         if (err && err.isUserAborted) {
@@ -22596,7 +22884,7 @@ JSON 응답 스키마:
     }
 
     function applyMultiChannelRebatesToTest2Store(channelResults, opts) {
-      const { carrier, startedAt } = opts;
+      const { carrier, startedAt, usedLiteFallback } = opts;
       const startStamp = startedAt && startedAt.full ? startedAt : formatAiStartDateTime(new Date());
       const resultsArr = Array.isArray(channelResults) ? channelResults : [];
 
@@ -22622,6 +22910,9 @@ JSON 응답 스키마:
       };
 
       const mismatches = [];
+      if (usedLiteFallback) {
+        mismatches.push('AI 정밀 모델 일시 지연으로 경량 모드로 분석됨 (단가 한 번 더 확인 권장)');
+      }
       const newSectionsByChannel = {};
       const newRawByDevice = {};
 
@@ -22631,7 +22922,8 @@ JSON 응답 스키마:
         const parsed = entry.parsed || {};
         let addonBonus = Number(parsed.addonBonusMan) || 0;
         const rawAdj = Array.isArray(parsed.policyAdjustments) ? parsed.policyAdjustments : [];
-        const normalizedAdjAll = normalizePolicyAdjustments(rawAdj, ch);
+        const normalizedAdjAll = normalizePolicyAdjustments(rawAdj, ch, carrier);
+        const demotedGradePolicies = Array.isArray(normalizedAdjAll._demotedUnlisted) ? normalizedAdjAll._demotedUnlisted : [];
         const adjustments = [];
         const autoConvertedDeductions = [];
 
@@ -22666,8 +22958,8 @@ JSON 응답 스키마:
               title: (a.title || '미입력 시 차감 조건').replace(/^-/, ''),
               contractType: a.contractType || 'all',
               moveType: a.moveType || 'all',
-              includeDeviceIds: a.includeDeviceIds || [],
-              excludeDeviceIds: a.excludeDeviceIds || [],
+              includeDeviceIds: normalizeDeviceIdList(a.includeDeviceIds, carrier),
+              excludeDeviceIds: normalizeDeviceIdList(a.excludeDeviceIds, carrier),
               conditionNote: a.conditionNote || `미입력/미가입 시 -${Math.abs(amt)}만 차감 (기본: 차감 미반영)`
             });
           } else {
@@ -22687,6 +22979,8 @@ JSON 응답 스키마:
               id: inc.id || `${ch}_inc_${idx}`,
               enabled: true,
               deductMan: Math.abs(Number(inc.deductMan) || 0),
+              includeDeviceIds: normalizeDeviceIdList(inc.includeDeviceIds, carrier),
+              excludeDeviceIds: normalizeDeviceIdList(inc.excludeDeviceIds, carrier),
               category: normalizeTest2PolicyCategory(inc.category, `${inc.title || ''} ${inc.conditionNote || ''}`),
               title: inc.title || '단가표 포함 조건'
             })),
@@ -22695,10 +22989,19 @@ JSON 응답 스키마:
 
         const matched = Array.isArray(parsed.matchedDevices) ? parsed.matchedDevices : [];
         const rawUnlisted = Array.isArray(parsed.unlistedPolicies) ? parsed.unlistedPolicies : [];
-        const unlisted = rawUnlisted.map(u => ({
-          ...u,
-          category: normalizeTest2PolicyCategory(u.category, `${u.title || ''} ${u.detail || ''}`)
-        }));
+        const combinedUnlisted = [...rawUnlisted, ...demotedGradePolicies];
+        const seenUnlistedTitle = new Set();
+        const unlisted = [];
+        combinedUnlisted.forEach(u => {
+          if (!u) return;
+          const sig = `${(u.title || '').replace(/\s+/g, '')}|${(u.badgeText || '').replace(/\s+/g, '')}`;
+          if (seenUnlistedTitle.has(sig)) return;
+          seenUnlistedTitle.add(sig);
+          unlisted.push({
+            ...u,
+            category: normalizeTest2PolicyCategory(u.category, `${u.title || ''} ${u.detail || ''}`)
+          });
+        });
 
         const detectedCh = (parsed.detectedChannel || '').trim();
         if (detectedCh && LOCATION_OPTIONS.includes(detectedCh) && detectedCh !== ch) {
@@ -22727,12 +23030,13 @@ JSON 응답 스키마:
         };
 
         matched.forEach(item => {
-          const isS26New = item.deviceId === 's26_new';
-          let d = isS26New ? devices.find(x => x.id === 's26') : findDailyDeviceById(item.deviceId);
-          if (!d && item.deviceId && String(item.deviceId).startsWith('t2_')) {
+          const resolvedId = resolveTest2DeviceId(item.deviceId, carrier);
+          const isS26New = resolvedId === 's26_new';
+          let d = isS26New ? devices.find(x => x.id === 's26') : findDailyDeviceById(resolvedId);
+          if (!d && resolvedId && String(resolvedId).startsWith('t2_')) {
             const catModels = test2SubsidyCatalog && test2SubsidyCatalog.carriers && test2SubsidyCatalog.carriers[carrier] && test2SubsidyCatalog.carriers[carrier].models;
             if (catModels) {
-              const matchedCat = Object.values(catModels).find(m => m && `t2_${String(m.code || m.c || '').toLowerCase().replace(/[^a-z0-9]/g, '')}` === item.deviceId);
+              const matchedCat = Object.values(catModels).find(m => m && `t2_${String(m.code || m.c || '').toLowerCase().replace(/[^a-z0-9]/g, '')}` === resolvedId);
               if (matchedCat) {
                 const matId = ensureTest2CatalogModelMaterialized(matchedCat, carrier);
                 if (matId) d = findDailyDeviceById(matId);
@@ -23164,8 +23468,9 @@ JSON 응답 스키마:
 
         const cLabel = inc.contractType === 'sunyak' ? '선약' : (inc.contractType === 'gongsi' ? '공시' : '공시·선약 전체');
         const mLabel = inc.moveType === 'mnp' ? '번호이동' : (inc.moveType === 'chg' ? '기기변경' : '번이·기변 전체');
-        const incList = Array.isArray(inc.includeDeviceIds) && inc.includeDeviceIds.length > 0
-          ? inc.includeDeviceIds.map(id => devices.find(d => d.id === id)?.name || id).join(', ')
+        const incArr = normalizeDeviceIdList(inc.includeDeviceIds, carrier);
+        const incList = incArr.length > 0
+          ? incArr.map(id => findDailyDeviceById(id)?.name || id).join(', ')
           : '매장 등록 기종 전체';
         impactMsg = `• 기준: ${chName} / ${cLabel} / ${mLabel}\n• 대상: ${incList}\n• 체크 해제 시 -${dAmt}만원 차감된 단가로 즉시 바뀝니다.`;
       } else if (kind === 'adj') {
@@ -23188,13 +23493,14 @@ JSON 응답 스키마:
           amountText = amt ? `${amt > 0 ? '+' : ''}${amt}만` : '';
         }
         const isOn = adj.enabled !== false;
-        statusLabel = isOn ? '현재 단가 반영 중' : '체크 해제 (미포함)';
-        statusCls = isOn ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+        statusLabel = isOn ? '현재 단가 반영 중' : (adj.isOptionalAddon ? '선택 부가 (미체크 · 클릭 시 추가)' : '체크 해제 (미포함)');
+        statusCls = isOn ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600';
 
         const cLabel = adj.contractType === 'sunyak' ? '선약' : (adj.contractType === 'gongsi' ? '공시' : '공시·선약 전체');
         const mLabel = adj.moveType === 'mnp' ? '번호이동' : (adj.moveType === 'chg' ? '기기변경' : '번이·기변 전체');
-        const incList = Array.isArray(adj.includeDeviceIds) && adj.includeDeviceIds.length > 0
-          ? adj.includeDeviceIds.map(id => devices.find(d => d.id === id)?.name || id).join(', ')
+        const incArr = normalizeDeviceIdList(adj.includeDeviceIds, carrier);
+        const incList = incArr.length > 0
+          ? incArr.map(id => findDailyDeviceById(id)?.name || id).join(', ')
           : '매장 등록 기종 전체';
         if (hasTiers) {
           const sortedTiers = [...adj.tiers].sort((x, y) => Number(y.minRebateMan) - Number(x.minRebateMan));
@@ -23367,7 +23673,7 @@ JSON 응답 스키마:
           const isOn = a.enabled !== false;
           const cleanTitle = (a.title || '구두정책').replace(/미포함\s*추가지원금/g, '구두정책');
           const cat = normalizeTest2PolicyCategory(a.category || '구두정책', `${cleanTitle} ${a.conditionNote || ''}`);
-          let badgeAmtText = `+${a.amountMan}만`;
+          let badgeAmtText = (!isOn && a.isOptionalAddon) ? `선택시 +${a.amountMan}만` : `+${a.amountMan}만`;
           if (Array.isArray(a.tiers) && a.tiers.length > 0) {
             const amts = a.tiers.map(t => Number(t.amountMan) || 0);
             const minA = Math.min(...amts);
@@ -23380,15 +23686,15 @@ JSON 응답 스키마:
             cat,
             html: renderTwoLinePolicyCard({
               onclickAttr: `openPolicyDetailModal('${targetCarrier}', ${secIdx}, 'adj', ${adjIdx})`,
-              cardCls: isOn ? 'bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40' : 'bg-slate-100/70 border-slate-200/80 opacity-65',
+              cardCls: isOn ? 'bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40' : (a.isOptionalAddon ? 'bg-slate-50 border-dashed border-slate-300 hover:border-indigo-400' : 'bg-slate-100/70 border-slate-200/80 opacity-65'),
               hasCheckbox: true,
               checked: isOn,
               checkboxOnChange: `toggleTest2PolicyCheckbox('${targetCarrier}', ${secIdx}, 'adj', ${adjIdx}, this.checked)`,
               cat,
               catCls: TEST2_POLICY_BADGE_COLORS[cat] || 'bg-emerald-100 text-emerald-800',
               titleText: cleanTitle,
-              strikeThrough: !isOn,
-              badgeRightHtml: `<span class="text-[11px] font-black ${isOn ? 'text-emerald-700' : 'text-slate-400'}">${escapeHtml(badgeAmtText)}</span>`
+              strikeThrough: !isOn && !a.isOptionalAddon,
+              badgeRightHtml: `<span class="text-[11px] font-black ${isOn ? 'text-emerald-700' : (a.isOptionalAddon ? 'text-sky-700' : 'text-slate-400')}">${escapeHtml(badgeAmtText)}</span>`
             })
           });
         });
