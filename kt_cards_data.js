@@ -76,11 +76,11 @@ const KT_AFFILIATE_CARDS = [
     cardCompany: "롯데카드",
     cardName: "KT 할부 롯데카드",
     theme: "theme-red",
-    highlightBadge: "50만 실적 3.4만 / 100만 실적 3.5만원 최대 24개월 캐시백",
+    highlightBadge: "50만 실적 3.5만 / 100만 실적 3.6만원 최대 24개월 캐시백",
     phone: "롯데카드 고객센터 1588-8100",
     applyUrl: "http://m.lottecard.co.kr/spa/card/booth?bId=106378&vtCdKndC=P15912-A15912",
     isEventApplyRequired: false,
-    eventUrl: "https://m.site.naver.com/2gcOy",
+    eventUrl: "http://m.lottecard.co.kr/app/LPBNFDA_V540.lc?evn_bult_seq=9651&cco_evn_gubun=KTSuperDC_sin_6",
     eventTarget: "직전 6개월 무실적 고객 프로모션 참여 후 장기할부 수납 완료 시",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/3dab1f98-3e05-4452-bc7f-54574612b7e3",
     cardPlateOrientation: "vertical",
@@ -103,10 +103,10 @@ const KT_AFFILIATE_CARDS = [
         badge: "프로모션할인",
         title: "매월 통신요금 캐시백 프로모션 (24개월)",
         condition: "직전 6개월 무실적 고객 장기할부 수납 완료 시",
-        highlight: "매월 최대 35,000원 결제계좌 현금 캐시백",
+        highlight: "매월 최대 36,000원 결제계좌 현금 캐시백",
         tiers: [
-          { label: "전월 50만원 이상", amount: "월 34,000원 할인", amountNum: 34000, baseAmount: "8,000", promoAmount: "26,000", sub: "기본 8,000원 + 프로모션 26,000원", total24: "24개월 총 816,000원 할인", total24Num: 816000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
-          { label: "전월 100만원 이상", amount: "월 35,000원 할인", amountNum: 35000, baseAmount: "10,000", promoAmount: "25,000", sub: "기본 10,000원 + 프로모션 25,000원", total24: "24개월 총 840,000원 할인", total24Num: 840000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
+          { label: "전월 50만원 이상", amount: "월 35,000원 할인", amountNum: 35000, baseAmount: "8,000", promoAmount: "27,000", sub: "기본 8,000원 + 프로모션 27,000원", total24: "24개월 총 840,000원 할인", total24Num: 840000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
+          { label: "전월 100만원 이상", amount: "월 36,000원 할인", amountNum: 36000, baseAmount: "10,000", promoAmount: "26,000", sub: "기본 10,000원 + 프로모션 26,000원", total24: "24개월 총 864,000원 할인", total24Num: 864000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
         ]
       }
     ],
@@ -141,11 +141,11 @@ const KT_AFFILIATE_CARDS = [
     cardCompany: "현대카드",
     cardName: "KT 현대카드M Edition3 (통신할인형 2.0)",
     theme: "theme-red",
-    highlightBadge: "최대 35,000원 청구할인 & Apple Pay 완벽 지원",
+    highlightBadge: "최대 31,000원 청구할인 & Apple Pay 완벽 지원",
     phone: "현대카드 고객센터 02-2655-6033",
-    applyUrl: "https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardwcd=MKTE3",
+    applyUrl: "https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardWcd=MKTE3TP&eventCode=KTP9N",
     isEventApplyRequired: true,
-    eventUrl: "https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardWcd=MKTE3TP&eventCode=KTP9N",
+    eventUrl: "https://card.hyundaicard.com/EVENT?id=KTPMTT&agentCode=L600100000000&eventCode=KTT15&pmotDtlCn=KTPMTT&pmotClasCd=C0&tmYn=N&seprStagCd=X2",
     eventTarget: "직전 6개월 무실적 고객 프로모션 (장기할부 결제 시)",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/056b253d-354e-4f10-bbdd-9472ffc5c190",
     cardPlateOrientation: "vertical",
@@ -168,10 +168,10 @@ const KT_AFFILIATE_CARDS = [
         badge: "프로모션할인",
         title: "매월 통신요금 프로모션할인 (24개월)",
         condition: "신규 발급 또는 6개월 무실적 고객",
-        highlight: "매월 최대 35,000원",
+        highlight: "매월 최대 31,000원",
         tiers: [
-          { label: "전월 50만원 이상", amount: "월 34,000원 할인", amountNum: 34000, baseAmount: "15,000", promoAmount: "19,000", sub: "기본 15,000원 + 프로모션 19,000원", total24: "24개월 총 816,000원 할인", total24Num: 816000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
-          { label: "전월 100만원 이상", amount: "월 35,000원 할인", amountNum: 35000, baseAmount: "25,000", promoAmount: "10,000", sub: "기본 25,000원 + 프로모션 10,000원", total24: "24개월 총 840,000원 할인", total24Num: 840000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
+          { label: "전월 50만원 이상", amount: "월 29,000원 할인", amountNum: 29000, baseAmount: "15,000", promoAmount: "14,000", sub: "기본 15,000원 + 프로모션 14,000원", total24: "24개월 총 696,000원 할인", total24Num: 696000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
+          { label: "전월 100만원 이상", amount: "월 31,000원 할인", amountNum: 31000, baseAmount: "25,000", promoAmount: "6,000", sub: "기본 25,000원 + 프로모션 6,000원", total24: "24개월 총 744,000원 할인", total24Num: 744000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
         ]
       }
     ],
@@ -211,7 +211,7 @@ const KT_AFFILIATE_CARDS = [
     phone: "삼성카드 고객센터 1588-8700",
     applyUrl: "https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1839&alncmpC=QKKTLITE&affcode=QKKTLITE",
     isEventApplyRequired: false,
-    eventUrl: "https://m.site.naver.com/282hO",
+    eventUrl: "https://www.samsungcard.com/home/card/promotion/PGHPPCCCardPromotionCheck001?tlccoGbn=2&cms_id=3755612",
     eventTarget: "전월 40/80/120만원 이상 이용 시 프로모션 적용",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/46d651ec-5640-421d-b78a-cc09054e04e6",
     cardPlateOrientation: "vertical",
@@ -277,7 +277,7 @@ const KT_AFFILIATE_CARDS = [
     phone: "신한카드 고객센터 1544-7000",
     applyUrl: "https://www.shinhancard.com/pconts/html/card/apply/credit/1221484_2207.html?EntryLoc=3298&empSeq=501&btnApp=dp01",
     isEventApplyRequired: false,
-    eventUrl: "https://shcard.io/tlight6m",
+    eventUrl: "https://www.shinhancard.com/evt/MOBEVENTN/MOBEVT026R20.shc?crdPdN=BOAD8R&brdCd=1",
     eventTarget: "직전 6개월 무실적 고객 프로모션 (30만 이상 이용 시)",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/4cec261f-497f-4be8-941c-5759f0a48aa8",
     cardPlateOrientation: "vertical",
@@ -302,8 +302,8 @@ const KT_AFFILIATE_CARDS = [
         condition: "신규 발급 또는 6개월 무실적 고객",
         highlight: "매월 최대 27,000원",
         tiers: [
-          { label: "전월 30만원 이상", amount: "월 25,000원 할인", amountNum: 25000, baseAmount: "10,000", promoAmount: "15,000", sub: "기본 10,000원 + 프로모션 15,000원", total24: "24개월 총 600,000원 할인", total24Num: 600000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
-          { label: "전월 70만원 이상", amount: "월 27,000원 할인", amountNum: 27000, baseAmount: "15,000", promoAmount: "12,000", sub: "기본 15,000원 + 프로모션 12,000원", total24: "24개월 총 648,000원 할인", total24Num: 648000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
+          { label: "전월 30만원 이상", amount: "월 25,000원 할인", amountNum: 25000, baseAmount: "10,000", promoAmount: "15,000", sub: "기본 10,000원 + 프로모션 12,000원 (+가족 3,000원)", total24: "24개월 총 600,000원 할인", total24Num: 600000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
+          { label: "전월 70만원 이상", amount: "월 27,000원 할인", amountNum: 27000, baseAmount: "15,000", promoAmount: "12,000", sub: "기본 15,000원 + 프로모션 9,000원 (+가족 3,000원)", total24: "24개월 총 648,000원 할인", total24Num: 648000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
         ]
       }
     ],
@@ -339,7 +339,7 @@ const KT_AFFILIATE_CARDS = [
     cardCompany: "우리카드",
     cardName: "KT 36 Plus 우리카드",
     theme: "theme-blue",
-    highlightBadge: "최대 36개월 3.1만원 청구할인 & 36개월 장기할부",
+    highlightBadge: "최대 36개월 2.8만원 청구할인 & 36개월 장기할부",
     phone: "우리카드 고객센터 1588-9955",
     applyUrl: "https://m.wooricard.com/dcmw/yh1/crd/crd01/M1CRD101S02.do?cdPrdCd=104168&canvasser=88936106",
     isEventApplyRequired: false,
@@ -366,11 +366,11 @@ const KT_AFFILIATE_CARDS = [
         badge: "프로모션할인",
         title: "매월 통신요금 프로모션할인 (최대 36개월)",
         condition: "신규 발급 또는 6개월 무실적 고객",
-        highlight: "매월 최대 31,000원",
+        highlight: "매월 최대 28,000원",
         tiers: [
-          { label: "전월 40만원 이상", amount: "월 24,000원 할인", amountNum: 24000, baseAmount: "10,000", promoAmount: "14,000", sub: "기본 10,000원 + 프로모션 14,000원", total24: "24개월 총 576,000원 할인", total24Num: 576000, total36: "36개월 총 864,000원 할인", total36Num: 864000, total36Note: "36개월간 월 24,000원 청구할인" },
-          { label: "전월 80만원 이상", amount: "월 29,000원 할인", amountNum: 29000, baseAmount: "15,000", promoAmount: "14,000", sub: "기본 15,000원 + 프로모션 14,000원", total24: "24개월 총 696,000원 할인", total24Num: 696000, total36: "36개월 총 1,044,000원 할인", total36Num: 1044000, total36Note: "36개월간 월 29,000원 청구할인" },
-          { label: "전월 120만원 이상", amount: "월 31,000원 할인", amountNum: 31000, baseAmount: "20,000", promoAmount: "11,000", sub: "기본 20,000원 + 프로모션 11,000원", total24: "24개월 총 744,000원 할인", total24Num: 744000, total36: "36개월 총 1,116,000원 할인", total36Num: 1116000, total36Note: "36개월간 월 31,000원 청구할인" }
+          { label: "전월 40만원 이상", amount: "월 21,000원 할인", amountNum: 21000, baseAmount: "8,000", promoAmount: "13,000", sub: "기본 8,000원 + 프로모션 13,000원 (37개월 이후 0.5만)", total24: "24개월 총 504,000원 할인", total24Num: 504000, total36: "36개월 총 756,000원 할인", total36Num: 756000, total36Note: "36개월간 월 21,000원 청구할인" },
+          { label: "전월 80만원 이상", amount: "월 26,000원 할인", amountNum: 26000, baseAmount: "13,000", promoAmount: "13,000", sub: "기본 13,000원 + 프로모션 13,000원 (37개월 이후 0.5만)", total24: "24개월 총 624,000원 할인", total24Num: 624000, total36: "36개월 총 936,000원 할인", total36Num: 936000, total36Note: "36개월간 월 26,000원 청구할인" },
+          { label: "전월 120만원 이상", amount: "월 28,000원 할인", amountNum: 28000, baseAmount: "18,000", promoAmount: "10,000", sub: "기본 18,000원 + 프로모션 10,000원 (37개월 이후 0.5만)", total24: "24개월 총 672,000원 할인", total24Num: 672000, total36: "36개월 총 1,008,000원 할인", total36Num: 1008000, total36Note: "36개월간 월 28,000원 청구할인" }
         ]
       }
     ],
@@ -537,7 +537,7 @@ const KT_AFFILIATE_CARDS = [
     phone: "롯데카드 고객센터 1588-8100",
     applyUrl: "http://m.lottecard.co.kr/spa/card/booth?bId=107345&vtCdKndC=P15933-A15933",
     isEventApplyRequired: false,
-    eventUrl: "https://m.site.naver.com/2gcOy",
+    eventUrl: "http://m.lottecard.co.kr/app/LPBNFDA_V540.lc?evn_bult_seq=9653&cco_evn_gubun=KTDCPLUS_sin_6",
     eventTarget: "직전 6개월 무실적 고객 프로모션",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/b9dd0721-6d77-446f-968f-1169fdd01cda",
     cardPlateOrientation: "vertical",
@@ -562,8 +562,8 @@ const KT_AFFILIATE_CARDS = [
         condition: "신규 발급 또는 6개월 무실적 고객",
         highlight: "매월 최대 29,000원",
         tiers: [
-          { label: "전월 40만원 이상", amount: "월 28,000원 할인", amountNum: 28000, baseAmount: "8,000", promoAmount: "20,000", sub: "기본 8,000원 + 프로모션 20,000원", total24: "24개월 총 672,000원 할인", total24Num: 672000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
-          { label: "전월 80만원 이상", amount: "월 29,000원 할인", amountNum: 29000, baseAmount: "13,000", promoAmount: "16,000", sub: "기본 13,000원 + 프로모션 16,000원", total24: "24개월 총 696,000원 할인", total24Num: 696000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
+          { label: "전월 40만원 이상", amount: "월 28,000원 할인", amountNum: 28000, baseAmount: "5,000", promoAmount: "23,000", sub: "기본 5,000원 + 프로모션 23,000원", total24: "24개월 총 672,000원 할인", total24Num: 672000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
+          { label: "전월 80만원 이상", amount: "월 29,000원 할인", amountNum: 29000, baseAmount: "8,000", promoAmount: "21,000", sub: "기본 8,000원 + 프로모션 21,000원", total24: "24개월 총 696,000원 할인", total24Num: 696000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
         ]
       }
     ],
@@ -601,7 +601,7 @@ const KT_AFFILIATE_CARDS = [
     phone: "신한카드 고객센터 1544-7000",
     applyUrl: "https://www.shinhancard.com/pconts/html/card/apply/credit/1223352_2207.html?empSeq=501&btnApp=dp01",
     isEventApplyRequired: false,
-    eventUrl: "https://shcard.io/tlight6m",
+    eventUrl: "https://www.shinhancard.com/evt/MOBEVENTN/MOBEVT026R20.shc?crdPdN=BOADBW&brdCd=1",
     eventTarget: "직전 6개월 무실적 고객 프로모션",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/074b0e83-5f28-4167-b895-fea12fdef0a2",
     cardPlateOrientation: "vertical",
@@ -626,8 +626,8 @@ const KT_AFFILIATE_CARDS = [
         condition: "신규 발급 또는 6개월 무실적 고객",
         highlight: "매월 최대 27,000원",
         tiers: [
-          { label: "전월 30만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "8,000", promoAmount: "14,000", sub: "기본 8,000원 + 프로모션 14,000원", total24: "24개월 총 528,000원 할인", total24Num: 528000, total36: "36개월 총 792,000원 할인", total36Num: 792000, total36Note: "36개월간 월 22,000원 할인" },
-          { label: "전월 70만원 이상", amount: "월 27,000원 할인", amountNum: 27000, baseAmount: "12,000", promoAmount: "15,000", sub: "기본 12,000원 + 프로모션 15,000원", total24: "24개월 총 648,000원 할인", total24Num: 648000, total36: "36개월 총 972,000원 할인", total36Num: 972000, total36Note: "36개월간 월 27,000원 할인" }
+          { label: "전월 30만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "7,000", promoAmount: "15,000", sub: "기본 7,000원 + 프로모션 12,000원 (+가족 3,000원)", total24: "24개월 총 528,000원 할인", total24Num: 528000, total36: "36개월 총 792,000원 할인", total36Num: 792000, total36Note: "36개월간 월 22,000원 할인" },
+          { label: "전월 70만원 이상", amount: "월 27,000원 할인", amountNum: 27000, baseAmount: "15,000", promoAmount: "12,000", sub: "기본 15,000원 + 프로모션 9,000원 (+가족 3,000원)", total24: "24개월 총 648,000원 할인", total24Num: 648000, total36: "36개월 총 972,000원 할인", total36Num: 972000, total36Note: "36개월간 월 27,000원 할인" }
         ]
       }
     ],
@@ -667,7 +667,7 @@ const KT_AFFILIATE_CARDS = [
     phone: "삼성카드 고객센터 1588-8700",
     applyUrl: "https://www.samsungcard.com/home/card/cardinfo/PGHPPCCCardCardinfoDetails001?code=AAP1665&alncmpC=QKKT&affcode=QKKT",
     isEventApplyRequired: false,
-    eventUrl: "https://m.site.naver.com/282hO",
+    eventUrl: "https://www.samsungcard.com/home/card/promotion/PGHPPCCCardPromotionCheck001?tlccoGbn=2&cms_id=3755609",
     eventTarget: "직전 6개월 무실적 고객 프로모션",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/c04ea319-cf93-421f-b8fa-20b9f4857c1e",
     cardPlateOrientation: "vertical",
@@ -856,7 +856,7 @@ const KT_AFFILIATE_CARDS = [
     cardCompany: "하나카드",
     cardName: "KT DC Plus 더 심플 하나카드",
     theme: "theme-teal",
-    highlightBadge: "30만 실적 1만원 / 80만 실적 1.5만원 청구할인",
+    highlightBadge: "30만 실적 2.3만 / 80만 실적 2.5만원 24개월 청구할인 (프로모션 적용)",
     phone: "하나카드 고객센터 1800-1111",
     applyUrl: "https://m.hanacard.co.kr/MPACMM101M.web?_frame=no&CD_PD_SEQ=17454",
     isEventApplyRequired: false,
@@ -880,12 +880,12 @@ const KT_AFFILIATE_CARDS = [
     promotions: [
       {
         badge: "프로모션할인",
-        title: "매월 통신요금 프로모션할인",
-        condition: "신규 발급 또는 6개월 무실적 고객",
-        highlight: "매월 최대 15,000원",
+        title: "매월 통신요금 프로모션할인 (24개월)",
+        condition: "직전 6개월 무실적 & 더 심플 하나카드 KT 자동납부 이력 없는 고객",
+        highlight: "매월 최대 25,000원",
         tiers: [
-          { label: "전월 30만원 이상", amount: "월 10,000원 할인", amountNum: 10000, baseAmount: "5,000", promoAmount: "5,000", sub: "기본 5,000원 + 프로모션 5,000원", total24: "24개월 총 240,000원 할인", total24Num: 240000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
-          { label: "전월 80만원 이상", amount: "월 15,000원 할인", amountNum: 15000, baseAmount: "10,000", promoAmount: "5,000", sub: "기본 10,000원 + 프로모션 5,000원", total24: "24개월 총 360,000원 할인", total24Num: 360000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
+          { label: "전월 30만원 이상", amount: "월 23,000원 할인", amountNum: 23000, baseAmount: "10,000", promoAmount: "13,000", sub: "기본 10,000원 + 프로모션 13,000원", total24: "24개월 총 552,000원 할인", total24Num: 552000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
+          { label: "전월 80만원 이상", amount: "월 25,000원 할인", amountNum: 25000, baseAmount: "15,000", promoAmount: "10,000", sub: "기본 15,000원 + 프로모션 10,000원", total24: "24개월 총 600,000원 할인", total24Num: 600000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
         ]
       }
     ],
@@ -923,7 +923,7 @@ const KT_AFFILIATE_CARDS = [
     phone: "신한카드 고객센터 1544-7000",
     applyUrl: "https://www.shinhancard.com/pconts/html/card/apply/credit/1235115_2207.html?empSeq=501&btnApp=dp01",
     isEventApplyRequired: false,
-    eventUrl: "https://shcard.io/tlight6m",
+    eventUrl: "https://www.shinhancard.com/evt/MOBEVENTN/MOBEVT026R20.shc?crdPdN=BOADU5&brdCd=1",
     eventTarget: "신한은행 결제계좌 등록 및 Master 프로모션 (최대 60개월 청구할인)",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/ed7ee762-199c-4ee6-adc9-ba259a64ee98",
     cardPlateOrientation: "vertical",
