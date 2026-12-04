@@ -279,7 +279,7 @@ const LGU_AFFILIATE_CARDS = [
     theme: "theme-blue",
     highlightBadge: "월 최대 2.8만원 청구할인 & 최대 100.8만원 할인 (36개월 / 공문 108.8만 표기)",
     phone: "우리카드 고객센터 1800-4701",
-    applyUrl: "https://m.site.naver.com/2aNh7",
+    applyUrl: "https://m.wooricard.com/dcmw/yh1/crd/crd01/M1CRD101S02.do?cdPrdCd=500056&canvasser=88936107",
     isEventApplyRequired: false,
     eventUrl: "https://m.site.naver.com/1gafU",
     eventTarget: "직전 6개월 무실적 고객 프로모션 (우리카드 탈회 1년 미경과 시 혜택 제외)",
@@ -306,9 +306,9 @@ const LGU_AFFILIATE_CARDS = [
         condition: "신규 발급 또는 6개월 무실적 고객 (동일카드 탈회 1년 미경과 시 제외)",
         highlight: "매월 최대 28,000원",
         tiers: [
-          { label: "전월 40만원 이상", amount: "월 21,000원 할인", amountNum: 21000, baseAmount: "8,000", promoAmount: "13,000", sub: "기본 8,000원 + 프로모션 13,000원 (37개월 이후 0.5만)", total24: "24개월 504,000원 할인", total24Num: 504000, total36: "36개월 총 756,000원 할인", total36Num: 756000 },
-          { label: "전월 80만원 이상", amount: "월 26,000원 할인", amountNum: 26000, baseAmount: "13,000", promoAmount: "13,000", sub: "기본 13,000원 + 프로모션 13,000원 (37개월 이후 0.5만)", total24: "24개월 624,000원 할인", total24Num: 624000, total36: "36개월 총 936,000원 할인", total36Num: 936000 },
-          { label: "전월 120만원 이상", amount: "월 28,000원 할인", amountNum: 28000, baseAmount: "18,000", promoAmount: "10,000", sub: "기본 18,000원 + 프로모션 10,000원 (37개월 이후 0.5만)", total24: "24개월 672,000원 할인", total24Num: 672000, total36: "36개월 총 1,008,000원 할인", total36Num: 1008000 }
+          { label: "전월 40만원 이상", amount: "월 21,000원 할인", amountNum: 21000, baseAmount: "8,000", promoAmount: "13,000", sub: "기본 8,000원 + 프로모션 13,000원 (37개월 이후 0.5만)", total24: "24개월 총 504,000원 할인", total24Num: 504000, total36: "36개월 총 756,000원 할인", total36Num: 756000, total36Note: "36개월간 월 21,000원 할인 (프로모션 36회 전액)" },
+          { label: "전월 80만원 이상", amount: "월 26,000원 할인", amountNum: 26000, baseAmount: "13,000", promoAmount: "13,000", sub: "기본 13,000원 + 프로모션 13,000원 (37개월 이후 0.5만)", total24: "24개월 총 624,000원 할인", total24Num: 624000, total36: "36개월 총 936,000원 할인", total36Num: 936000, total36Note: "36개월간 월 26,000원 할인 (프로모션 36회 전액)" },
+          { label: "전월 120만원 이상", amount: "월 28,000원 할인", amountNum: 28000, baseAmount: "18,000", promoAmount: "10,000", sub: "기본 18,000원 + 프로모션 10,000원 (37개월 이후 0.5만)", total24: "24개월 총 672,000원 할인", total24Num: 672000, total36: "36개월 총 1,008,000원 할인", total36Num: 1008000, total36Note: "36개월간 월 28,000원 할인 (프로모션 36회 전액)" }
         ]
       }
     ],
@@ -423,7 +423,7 @@ const LGU_AFFILIATE_CARDS = [
       minPayment: "최소결제금액 10만원 이상",
       autoTransfer: "장기할부 필수",
       annualFee: "2.5만",
-      installmentInterest: "24개월/36개월 연 5.9%",
+      installmentInterest: "24개월 연 5.9% / 36개월 연 7.0%",
       applyMethod: "ARS 직통 1668-4509 / 공식 모바일 발급"
     },
     summary: {
@@ -436,9 +436,9 @@ const LGU_AFFILIATE_CARDS = [
         condition: "신규 발급 또는 6개월 무실적 고객 (6개월 무실적 프로모션 혜택)",
         highlight: "매월 최대 24,000원",
         tiers: [
-          { label: "전월 40만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "3,000", promoAmount: "19,000", sub: "기본 3,000원 + 프로모션 19,000원 (이후 0.3만)", total24: "24개월 528,000원 할인", total24Num: 528000, total36: "36개월 총 792,000원 할인", total36Num: 792000 },
-          { label: "전월 80만원 이상", amount: "월 23,000원 할인", amountNum: 23000, baseAmount: "5,000", promoAmount: "18,000", sub: "기본 5,000원 + 프로모션 18,000원 (이후 0.5만)", total24: "24개월 552,000원 할인", total24Num: 552000, total36: "36개월 총 828,000원 할인", total36Num: 828000 },
-          { label: "전월 120만원 이상", amount: "월 24,000원 할인", amountNum: 24000, baseAmount: "8,000", promoAmount: "16,000", sub: "기본 8,000원 + 프로모션 16,000원 (이후 0.8만)", total24: "24개월 576,000원 할인", total24Num: 576000, total36: "36개월 총 864,000원 할인", total36Num: 864000 }
+          { label: "전월 40만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "3,000", promoAmount: "19,000", sub: "기본 3,000원 + 프로모션 19,000원 (이후 0.3만)", total24: "24개월 총 528,000원 할인", total24Num: 528000, total36: "36개월 총 792,000원 할인", total36Num: 792000, total36Note: "36개월간 월 22,000원 할인 (프로모션 36회 전액)" },
+          { label: "전월 80만원 이상", amount: "월 23,000원 할인", amountNum: 23000, baseAmount: "5,000", promoAmount: "18,000", sub: "기본 5,000원 + 프로모션 18,000원 (이후 0.5만)", total24: "24개월 총 552,000원 할인", total24Num: 552000, total36: "36개월 총 828,000원 할인", total36Num: 828000, total36Note: "36개월간 월 23,000원 할인 (프로모션 36회 전액)" },
+          { label: "전월 120만원 이상", amount: "월 24,000원 할인", amountNum: 24000, baseAmount: "8,000", promoAmount: "16,000", sub: "기본 8,000원 + 프로모션 16,000원 (이후 0.8만)", total24: "24개월 총 576,000원 할인", total24Num: 576000, total36: "36개월 총 864,000원 할인", total36Num: 864000, total36Note: "36개월간 월 24,000원 할인 (프로모션 36회 전액)" }
         ]
       }
     ],
@@ -474,7 +474,7 @@ const LGU_AFFILIATE_CARDS = [
     theme: "theme-red",
     highlightBadge: "최대 84만원 할인 & 50만 실적 3.4만 할인 (24개월)",
     phone: "롯데카드 고객센터 1522-0359",
-    applyUrl: "https://m.lottecard.co.kr/spa/card/booth?bId=106379",
+    applyUrl: "https://m.lottecard.co.kr/spa/card/booth?bId=106379&vtCdKndC=P15762-A15762",
     isEventApplyRequired: false,
     eventUrl: "https://m.site.naver.com/1QaNp",
     eventTarget: "직전 6개월 무실적 고객 프로모션 (롯데카드는 가족카드 발급 불가)",
@@ -630,9 +630,9 @@ const LGU_AFFILIATE_CARDS = [
         condition: "신규 발급 또는 6개월 무실적 고객",
         highlight: "매월 최대 23,000원",
         tiers: [
-          { label: "전월 30만원 이상", amount: "월 21,000원 할인", amountNum: 21000, baseAmount: "6,000", promoAmount: "15,000", sub: "기본 6,000원 + 프로모션 15,000원 (이후 0.6만)", total24: "24개월 504,000원 할인", total24Num: 504000, total36: "36개월 총 756,000원 할인", total36Num: 756000 },
-          { label: "전월 70만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "8,000", promoAmount: "14,000", sub: "기본 8,000원 + 프로모션 14,000원 (이후 0.8만)", total24: "24개월 528,000원 할인", total24Num: 528000, total36: "36개월 총 792,000원 할인", total36Num: 792000 },
-          { label: "전월 120만원 이상", amount: "월 23,000원 할인", amountNum: 23000, baseAmount: "10,000", promoAmount: "13,000", sub: "기본 10,000원 + 프로모션 13,000원 (이후 1.0만)", total24: "24개월 552,000원 할인", total24Num: 552000, total36: "36개월 총 828,000원 할인", total36Num: 828000 }
+          { label: "전월 30만원 이상", amount: "월 21,000원 할인", amountNum: 21000, baseAmount: "6,000", promoAmount: "15,000", sub: "기본 6,000원 + 프로모션 15,000원 (이후 0.6만)", total24: "24개월 총 504,000원 할인", total24Num: 504000, total36: "36개월 총 756,000원 할인", total36Num: 756000, total36Note: "36개월간 월 21,000원 할인 (프로모션 36회 전액)" },
+          { label: "전월 70만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "8,000", promoAmount: "14,000", sub: "기본 8,000원 + 프로모션 14,000원 (이후 0.8만)", total24: "24개월 총 528,000원 할인", total24Num: 528000, total36: "36개월 총 792,000원 할인", total36Num: 792000, total36Note: "36개월간 월 22,000원 할인 (프로모션 36회 전액)" },
+          { label: "전월 120만원 이상", amount: "월 23,000원 할인", amountNum: 23000, baseAmount: "10,000", promoAmount: "13,000", sub: "기본 10,000원 + 프로모션 13,000원 (이후 1.0만)", total24: "24개월 총 552,000원 할인", total24Num: 552000, total36: "36개월 총 828,000원 할인", total36Num: 828000, total36Note: "36개월간 월 23,000원 할인 (프로모션 36회 전액)" }
         ]
       }
     ],

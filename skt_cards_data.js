@@ -1,4 +1,4 @@
-﻿const SKT_AFFILIATE_CARDS = [
+const SKT_AFFILIATE_CARDS = [
   {
     id: "skt_samsung_premium",
     carrier: "SKT",
@@ -17,7 +17,7 @@
     cardPlateOrientation: "horizontal",
     supports36Months: true,
     installmentPlanType: "both",
-    promo36Months: false,
+    promo36Months: true,
     specs: {
       targetDevice: "전 단말기",
       minPayment: "50만원 이상",
@@ -36,9 +36,9 @@
         condition: "삼성카드 신규 또는 행사월 기준 6개월 이상 무실적 고객 (과거 해당 카드 청구할인 수혜 이력 없는 고객)",
         highlight: "매월 최대 70,000원",
         tiers: [
-          { label: "전월 80만원 이상", amount: "월 35,000원 할인", amountNum: 35000, baseAmount: "25,000", promoAmount: "10,000", sub: "기본 25,000원 + 프로모션 10,000원", total24: "24개월 총 840,000원 할인", total24Num: 840000, total36: "36개월 총 1,140,000원 할인", total36Num: 1140000, total36Note: "1~24회차: 월 35,000원 / 25~36회차: 기본 월 25,000원" },
-          { label: "전월 160만원 이상", amount: "월 50,000원 할인", amountNum: 50000, baseAmount: "40,000", promoAmount: "10,000", sub: "기본 40,000원 + 프로모션 10,000원", total24: "24개월 총 1,200,000원 할인", total24Num: 1200000, total36: "36개월 총 1,680,000원 할인", total36Num: 1680000, total36Note: "1~24회차: 월 50,000원 / 25~36회차: 기본 월 40,000원" },
-          { label: "전월 250만원 이상", amount: "월 70,000원 할인", amountNum: 70000, baseAmount: "60,000", promoAmount: "10,000", sub: "기본 60,000원 + 프로모션 10,000원", total24: "24개월 총 1,680,000원 할인", total24Num: 1680000, total36: "36개월 총 2,400,000원 할인", total36Num: 2400000, total36Note: "1~24회차: 월 70,000원 / 25~36회차: 기본 월 60,000원" }
+          { label: "전월 80만원 이상", amount: "월 35,000원 할인", amountNum: 35000, baseAmount: "25,000", promoAmount: "10,000", sub: "기본 25,000원 + 프로모션 10,000원", total24: "24개월 총 840,000원 할인", total24Num: 840000, total36: "36개월 총 1,260,000원 할인", total36Num: 1260000, total36Note: "36개월간 월 35,000원 할인 (프로모션 36회 전액)" },
+          { label: "전월 160만원 이상", amount: "월 50,000원 할인", amountNum: 50000, baseAmount: "40,000", promoAmount: "10,000", sub: "기본 40,000원 + 프로모션 10,000원", total24: "24개월 총 1,200,000원 할인", total24Num: 1200000, total36: "36개월 총 1,800,000원 할인", total36Num: 1800000, total36Note: "36개월간 월 50,000원 할인 (프로모션 36회 전액)" },
+          { label: "전월 250만원 이상", amount: "월 70,000원 할인", amountNum: 70000, baseAmount: "60,000", promoAmount: "10,000", sub: "기본 60,000원 + 프로모션 10,000원", total24: "24개월 총 1,680,000원 할인", total24Num: 1680000, total36: "36개월 총 2,520,000원 할인", total36Num: 2520000, total36Note: "36개월간 월 70,000원 할인 (프로모션 36회 전액)" }
         ]
       }
     ],
@@ -502,8 +502,8 @@
         condition: "신한카드 신규 또는 행사월 기준 6개월 이상 무실적 고객 (신한 T라이트 최초발급, 해외브랜드 Master 한정)",
         highlight: "매월 최대 24,000원",
         tiers: [
-          { label: "전월 30만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "10,000", promoAmount: "12,000", sub: "기본 10,000원 + 프로모션 12,000원", total24: "24개월 총 528,000원 할인", total24Num: 528000, total36: "36개월 총 648,000원 할인", total36Num: 648000, total36Note: "1~24회차: 월 22,000원 / 25~36회차: 기본 월 10,000원" },
-          { label: "전월 70만원 이상", amount: "월 24,000원 할인", amountNum: 24000, baseAmount: "15,000", promoAmount: "9,000", sub: "기본 15,000원 + 프로모션 9,000원", total24: "24개월 총 576,000원 할인", total24Num: 576000, total36: "36개월 총 756,000원 할인", total36Num: 756000, total36Note: "1~24회차: 월 24,000원 / 25~36회차: 기본 월 15,000원" }
+          { label: "전월 30만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "10,000", promoAmount: "12,000", sub: "기본 10,000원 + 프로모션 12,000원", total24: "24개월 총 528,000원 할인", total24Num: 528000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
+          { label: "전월 70만원 이상", amount: "월 24,000원 할인", amountNum: 24000, baseAmount: "15,000", promoAmount: "9,000", sub: "기본 15,000원 + 프로모션 9,000원", total24: "24개월 총 576,000원 할인", total24Num: 576000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
         ]
       }
     ],
@@ -682,7 +682,7 @@
     theme: "theme-gold",
     highlightBadge: "매월 최대 17,000원 통신요금 자동이체 할인",
     phone: "KB국민카드 고객센터 1577-9900",
-    applyUrl: "http://m.site.naver.com/1KYxS",
+    applyUrl: "https://m.kbcard.com/CRD/DVIEW/MCAMCXHIACRC0002?mainCC=b&allianceCode=04288",
     isEventApplyRequired: false,
     eventUrl: "https://m.site.naver.com/1it3e",
     eventTarget: "KB국민카드 신규 또는 행사월 기준 6개월 이상 무실적 고객 (SKT 통신료 자동이체 연결 필수)",

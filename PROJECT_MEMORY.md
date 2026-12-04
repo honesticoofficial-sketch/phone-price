@@ -4376,3 +4376,20 @@ service cloud.firestore {
 5. **동기화 및 전수 무결성·CDP 검증 (`index.html`, `SITE_UPDATES_DATA`)**:
    - `scripts/sync_cards_to_index.ps1`로 `index.html` 인라인 데이터 동기화 및 `SITE_UPDATES_DATA`에 12월 제휴카드 최신화 내역 반영(PIN/PII 비노출 준수).
    - `scripts/audit_all_41_cards_deep.ps1` (누락 0, 중복 URL 0, 불일치 0, 계산 오류 0, 방향 미지정 0) 및 `scripts/verify_cross_check_urls.ps1` (41/41 PASS), Edge Headless CDP 실시간 렌더링 검증(에러 0, 3사 카드 수 14/15/12 및 주요 변동 카드 금액·QR·이미지 확인) 완료 후 GitHub `main` 푸시.
+
+---
+
+## 114. 🔧 [제114장] 36개월 기본·프로모션 할인 계산 전수 점검 & 발급 직통 QR 전수 검증 및 교정 (2026-12-04)
+
+1. **36개월 할부/요금할인 전수 재검토 및 계산 오류 교정 (41종 전수 대조)**:
+   - **`삼성카드 T PREMIUM` (`skt_samsung_premium`)**: `SK_12월_제카.xlsx` `26년12월` 시트 Row 19(`36개월 할부 시 기본할인: 36개월`) 및 Row 20(`36개월 할부 시 프로모션할인: 36개월`) 재확인 결과, 36개월 할부 시 기본할인과 프로모션(1만원) 모두 **36개월 전액 지급**됨을 확인. 기존 `promo36Months: false`로 인해 25~36회차 프로모션이 빠진 금액(`114만/168만/240만`)으로 계산되던 오류를 **`promo36Months: true` / `126만(1,260,000)·180만(1,800,000)·252만(2,520,000)`** 및 `total36Note`로 정정. (SKT 타 36개월 카드인 `skt_nh_tlight`, `skt_woori_tlight`, `skt_kb_tlight`, `skt_lotte_tlight`는 Row 20 `24개월`로 `promo36Months: false` 유지, `skt_shinhan_tlight`는 36개월 미지원으로 잔여 `total36Num`을 `0`으로 정리)
+   - **`KT 할부 Plus NH농협카드` (`kt_nh_light_plus`)**: 24개월(연 5.9%) / 36개월(연 7.0%) 라이트할부 모두 지원(기본할인 36개월 + 프로모션 캐시백 24개월, 농협카드 live 상품페이지 교차 확인)을 반영해 `supports36Months: true`, `installmentPlanType: "both"`, `promo36Months: false`, 36개월 합산 `648,000 / 720,000 / 828,000`으로 교정.
+   - **KT 36개월 요금할인형 3종 (`kt_shinhan_family_dc`, `kt_bc_dc_plus`, `kt_shinhan_uratchacha`)**: `installmentPlanType`이 `"24_only"`로 묶여 36개월 총액 대신 24개월로 출력되던 문제를 `supports36Months: true, installmentPlanType: "36_only", promo36Months: true`로 수정하고, `handleSelectAffiliateCard`가 `bill` + `36_only` 조합일 때 `"요금할인형 (36개월 프로모션 적용)"` 및 전용 안내 문구를 띄우도록 개선.
+   - **`U+ 라이트 삼성카드` (`lgu_samsung_light`) & UI 상세 문구**: 36개월 할부이자 `24개월 연 5.9% / 36개월 연 7.0%` 정정, `renderCardPreview()`에서 36개월 선택 시 각 구간 하단에 `t.total36Note`(전액 36회 vs 1~24회/25~36회 구분 안내)를 명시.
+2. **41종 전수 발급신청 QR(`applyUrl`) 모바일 실화면 점검 및 직통 발급 링크 교정**:
+   - Edge 모바일 UA로 41종 `applyUrl`의 최종 도달 페이지와 `[카드신청]` 버튼 유무를 전수 점검하여 아래 3건의 QR URL을 직통 발급 페이지로 교정.
+   - **`U+ × 36우리카드` (`lgu_woori_36`)**: 기존 `https://m.site.naver.com/2aNh7` → `movePrgEvntDtl.do?...&cardDtlPage=Y` 이벤트/상세 안내 화면(`카드 자세히보기`만 존재)으로 넘어가던 문제를 해당 버튼의 실제 직통 발급 주소 **`https://m.wooricard.com/dcmw/yh1/crd/crd01/M1CRD101S02.do?cdPrdCd=500056&canvasser=88936107`**(`카드신청`·`빠른신청`·`전화신청` 버튼 확인)로 교정.
+   - **`U+ × LOCA 라이트할부` (`lgu_lotte_light`)**: `vtCdKndC` 파라미터 누락으로 롯데카드 모바일 오류 화면이 뜨던 `bId=106379` URL에 공식 프로모션 코드 **`&vtCdKndC=P15762-A15762`**를 추가하여 `카드 신청` 버튼 정상 노출 확인.
+   - **`T-economy KB국민카드` (`skt_kb_teconomy`)**: 이벤트 페이지(`MBBV0004?evntId=1001426`)로 연결되던 URL을 타 국민카드 4종과 동일한 직접 신청 페이지 **`https://m.kbcard.com/CRD/DVIEW/MCAMCXHIACRC0002?mainCC=b&allianceCode=04288`**(`KB Pay에서 카드신청` / `웹에서 카드신청` 확인)로 통일.
+3. **무결성 · CDP · 시크릿 스캔 검증 후 GitHub `main` 반영**:
+   - `audit_all_41_cards_deep.ps1` (`0` 오류), `verify_cross_check_urls.ps1` (41/41 PASS), `verify_36m_and_qr_cdp.ps1` (실시간 A4 미리보기·드롭다운·QR·스크린샷 및 JS 에러 `0건` 검증) 통과 후 GitHub `main` 푸시 완료.

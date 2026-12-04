@@ -405,22 +405,22 @@ const KT_AFFILIATE_CARDS = [
     cardCompany: "NH농협카드",
     cardName: "KT 할부 Plus NH농협카드",
     theme: "theme-green",
-    highlightBadge: "월 2.2만/2.4만/2.7만원 청구할인 & 40만 실적 혜택",
+    highlightBadge: "월 2.2만/2.4만/2.7만원 청구할인 & 24/36개월 장기할부 지원",
     phone: "NH농협카드 고객센터 1644-4000",
     applyUrl: "https://go.nhcard.com/LkMCWj6",
     isEventApplyRequired: false,
     eventTarget: "라이트할부 수납 고객 프로모션 (캐시백 + 청구할인)",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/c6389d85-e974-4857-9532-fffc5b89e0bf",
     cardPlateOrientation: "vertical",
-    supports36Months: false,
-    installmentPlanType: "24_only",
+    supports36Months: true,
+    installmentPlanType: "both",
     promo36Months: false,
     specs: {
       targetDevice: "전기종",
       minPayment: "5만원 이상",
       autoTransfer: "장기할부 필수",
       annualFee: "국내 2만원 / 해외(Visa) 2.3만원",
-      installmentInterest: "24개월 연 5.9%",
+      installmentInterest: "24개월 연 5.9% / 36개월 연 7.0%",
       applyMethod: "발급 QR코드 스캔 / 공식 모바일 URL"
     },
     summary: {
@@ -433,9 +433,9 @@ const KT_AFFILIATE_CARDS = [
         condition: "신규 발급 또는 6개월 무실적 고객",
         highlight: "매월 최대 27,000원",
         tiers: [
-          { label: "전월 40만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "10,000", promoAmount: "12,000", sub: "기본 10,000원 + 캐시백 12,000원", total24: "24개월 총 528,000원 할인", total24Num: 528000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
-          { label: "전월 80만원 이상", amount: "월 24,000원 할인", amountNum: 24000, baseAmount: "12,000", promoAmount: "12,000", sub: "기본 12,000원 + 캐시백 12,000원", total24: "24개월 총 576,000원 할인", total24Num: 576000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 },
-          { label: "전월 120만원 이상", amount: "월 27,000원 할인", amountNum: 27000, baseAmount: "15,000", promoAmount: "12,000", sub: "기본 15,000원 + 캐시백 12,000원", total24: "24개월 총 648,000원 할인", total24Num: 648000, total36: "36개월 미지원 (24개월 전용)", total36Num: 0 }
+          { label: "전월 40만원 이상", amount: "월 22,000원 할인", amountNum: 22000, baseAmount: "10,000", promoAmount: "12,000", sub: "기본 10,000원 + 캐시백 12,000원", total24: "24개월 총 528,000원 할인", total24Num: 528000, total36: "36개월 총 648,000원 할인", total36Num: 648000, total36Note: "1~24회차: 월 22,000원 / 25~36회차: 기본 월 10,000원" },
+          { label: "전월 80만원 이상", amount: "월 24,000원 할인", amountNum: 24000, baseAmount: "12,000", promoAmount: "12,000", sub: "기본 12,000원 + 캐시백 12,000원", total24: "24개월 총 576,000원 할인", total24Num: 576000, total36: "36개월 총 720,000원 할인", total36Num: 720000, total36Note: "1~24회차: 월 24,000원 / 25~36회차: 기본 월 12,000원" },
+          { label: "전월 120만원 이상", amount: "월 27,000원 할인", amountNum: 27000, baseAmount: "15,000", promoAmount: "12,000", sub: "기본 15,000원 + 캐시백 12,000원", total24: "24개월 총 648,000원 할인", total24Num: 648000, total36: "36개월 총 828,000원 할인", total36Num: 828000, total36Note: "1~24회차: 월 27,000원 / 25~36회차: 기본 월 15,000원" }
         ]
       }
     ],
@@ -444,7 +444,7 @@ const KT_AFFILIATE_CARDS = [
       "농협 하나로클럽 및 계열 가맹점 포인트 적립"
     ],
     details: [
-      "24개월 라이트할부 수납 시 최대 24개월 적용",
+      "24개월/36개월 라이트할부 수납 시 (프로모션 캐시백 24개월)",
       "출처: 세이브드림 KT 공식 정책"
     ],
     performanceIncludes: 
@@ -605,9 +605,9 @@ const KT_AFFILIATE_CARDS = [
     eventTarget: "직전 6개월 무실적 고객 프로모션",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/074b0e83-5f28-4167-b895-fea12fdef0a2",
     cardPlateOrientation: "vertical",
-    supports36Months: false,
-    installmentPlanType: "24_only",
-    promo36Months: false,
+    supports36Months: true,
+    installmentPlanType: "36_only",
+    promo36Months: true,
     specs: {
       targetDevice: "통신사 전회선 (자동이체)",
       minPayment: "할부 약정 없음",
@@ -735,9 +735,9 @@ const KT_AFFILIATE_CARDS = [
     isEventApplyRequired: false,
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/3b366cc2-5db0-4b8e-9ab9-5ac4a28b0f0c",
     cardPlateOrientation: "vertical",
-    supports36Months: false,
-    installmentPlanType: "24_only",
-    promo36Months: false,
+    supports36Months: true,
+    installmentPlanType: "36_only",
+    promo36Months: true,
     specs: {
       targetDevice: "통신사 전회선",
       minPayment: "할부 약정 없음",
@@ -927,9 +927,9 @@ const KT_AFFILIATE_CARDS = [
     eventTarget: "신한은행 결제계좌 등록 및 Master 프로모션 (최대 60개월 청구할인)",
     cardPlateImageUrl: "https://savedream.co.kr/api/v1/resources/categories/PRODUCT/item/ed7ee762-199c-4ee6-adc9-ba259a64ee98",
     cardPlateOrientation: "vertical",
-    supports36Months: false,
-    installmentPlanType: "24_only",
-    promo36Months: false,
+    supports36Months: true,
+    installmentPlanType: "36_only",
+    promo36Months: true,
     specs: {
       targetDevice: "통신사 전회선",
       minPayment: "할부 약정 없음",
