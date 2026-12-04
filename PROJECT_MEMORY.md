@@ -4331,3 +4331,21 @@ service cloud.firestore {
    - **`SITE_UPDATES_DATA` (`2026. 12. 04`)**: PIN·지점명 등 민감정보 없이 쉬운 한국어 안내 추가.
 3. **검증 및 배포**:
    - Edge CDP 샌드박스(가상 메모리 DB 격리 환경, 실서버 무오염)에서 마스터(`103105`) 로그인 → 명지점 `s25e` 추가 직후 `copyOrderCheck` 복사 → 광안점 클라우드/로컬스토리지/DOM 반영 → 클릭 쿨다운 우회 및 타이핑 중 지연 반영 → `SITE_UPDATES_DATA` 무노출 · JS 에러 `0건` 통과 후 GitHub `main` 푸시 완료.
+
+---
+
+## 112. ⚡ [제112장] 테스트매장2 전용 개편: 3사(SK·KT·LG) 일괄 AI 자동단가입력 · 완료 후 이미지/정책 자동 초기화 · 상단 헤더 반영일시(주요·저가·유심) 표시 (2026-12-04)
+
+1. **테스트매장2 (`test2`) 단독 격리 유지**:
+   - 실매장(`myeongji`, `gwangan`)과 `test1`, 그리고 전 매장 공용 `업데이트 내역`(`SITE_UPDATES_DATA`)에는 일절 노출되지 않고 `테스트매장2`에서만 동작.
+2. **3사(SK·KT·LG) 일괄 AI 자동단가입력 & 일괄 되돌리기 지원**:
+   - `#rebateAutoModal` 내 `SK`, `KT`, `LG` 탭에 이미지와 구두정책을 모두 채워두면, 버튼이 자동으로 **`SK · KT · LG 일괄 AI 단가 분석 및 자동입력`**으로 전환되며 클릭 1회로 입력된 통신사들을 순서대로 일괄 분석·반영 (`runRebateAutoAnalysis`, `applyMultiChannelRebatesToTest2Store`).
+   - 유심개통 모달(`#test2UsimModal`)도 동일하게 다중 통신사 일괄 분석·저장 지원 (`runTest2UsimAutoAnalysis`).
+   - 일괄 반영 후 `[방금 반영 되돌리기]` (`undoLastRebateAutoApply`) 클릭 시 해당 회차에 반영된 3사 전체 단가·정책·저가목록·반영일시가 한 번에 직전 상태로 복구됨.
+3. **분석 완료 후 이미지·구두정책 자동 초기화 (실패·중단 시 미완료분 보존)**:
+   - 각 통신사 분석·반영이 성공하는 즉시 `clearRebateAutoSlotsForCarrier()` / `test2UsimModalState.slotsByCarrier`를 초기화하여 다음에 모달을 열었을 때 이전 이미지나 구두정책이 남지 않도록 개선. (중도 오류·취소 시 아직 완료되지 않은 통신사 입력값은 유지)
+4. **리베이트 탭 상단 헤더 빈 공간에 AI 반영 일시(주요·저가·유심 분리) 표시 (`#dailyTest2AiStatusBox`, `test2AiTimestamps`)**:
+   - `#tab-daily` 헤더 제목 우측 빈 공간에 현재 선택된 통신사 기준 **`AI 자동입력 (SK/KT/LG) · [주요 OO.OO 오전/오후 HH:MM 반영] · [저가 ...] · [유심 ...]`** 배지를 실시간 표시(`renderTest2AiStatusBar`), 마우스 호버 툴팁으로 3사 전체 반영 시간 확인 가능.
+   - `test2AiTimestamps`를 `localStorage` 및 Firestore `stores/test2`에 독립 저장하고, 유심 반영 시간도 날짜+시각(`full`)까지 정확히 기록.
+5. **Edge CDP 샌드박스 검증 완료 (`verify_test2_batch_and_status.ps1`)**:
+   - 명지점(`152411`) 비노출 격리, 테스트매장2(`222222`) 3사 일괄 분석·반영·자동초기화·재오픈 빈 상태·일괄 되돌리기·유심 다중통신사 분석/초기화·헤더 제목줄 우측 `주요/저가/유심` 반영일시 및 JS 에러 `0건` 모두 통과 후 GitHub `main` 푸시 완료.
