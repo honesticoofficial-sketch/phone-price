@@ -851,7 +851,7 @@
               </p>
             </div>
           </div>
-          <!-- 테스트매장2 전용: AI 자동입력 반영 일시 표시 (주요 / 저가 / 유심) -->
+          <!-- 테스트매장2 전용: AI 자동입력 반영 일시 표시 (단가[주요·저가] / 유심) -->
           <div id="dailyTest2AiStatusBox" class="hidden flex-wrap items-center gap-1.5 ml-auto"></div>
           <!-- 통신사 선택 및 행 추가 -->
           <div class="flex flex-wrap items-center gap-2">
@@ -7418,12 +7418,19 @@ service cloud.firestore {
       const carrier = activeInputCarrier || 'SK';
 
       const getVal = (cat, c) => {
-        const direct = (test2AiTimestamps[cat] && test2AiTimestamps[cat][c]) ? test2AiTimestamps[cat][c] : '';
-        if (direct) return direct;
-        if (cat === 'main' && test2PolicyNotes && test2PolicyNotes[c] && test2PolicyNotes[c].updatedAt) {
-          return test2PolicyNotes[c].updatedAt;
+        if (cat === 'main') {
+          const directMain = (test2AiTimestamps.main && test2AiTimestamps.main[c]) ? test2AiTimestamps.main[c] : '';
+          if (directMain) return directMain;
+          const directBudget = (test2AiTimestamps.budget && test2AiTimestamps.budget[c]) ? test2AiTimestamps.budget[c] : '';
+          if (directBudget) return directBudget;
+          if (test2PolicyNotes && test2PolicyNotes[c] && test2PolicyNotes[c].updatedAt) {
+            return test2PolicyNotes[c].updatedAt;
+          }
+          return '';
         }
-        if (cat === 'usim' && test2UsimRates && test2UsimRates[c] && test2UsimRates[c].updatedAt) {
+        const directUsim = (test2AiTimestamps.usim && test2AiTimestamps.usim[c]) ? test2AiTimestamps.usim[c] : '';
+        if (directUsim) return directUsim;
+        if (test2UsimRates && test2UsimRates[c] && test2UsimRates[c].updatedAt) {
           return test2UsimRates[c].updatedAt;
         }
         return '';
@@ -7451,8 +7458,7 @@ service cloud.firestore {
           <svg class="w-3 h-3 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
           <span>AI 자동입력 (${escapeHtml(carrier)})</span>
         </span>
-        ${buildBadge('main', '주요', 'bg-emerald-50 border-emerald-200 text-emerald-800')}
-        ${buildBadge('budget', '저가', 'bg-sky-50 border-sky-200 text-sky-800')}
+        ${buildBadge('main', '단가(주요·저가)', 'bg-emerald-50 border-emerald-200 text-emerald-800')}
         ${buildBadge('usim', '유심', 'bg-violet-50 border-violet-200 text-violet-800')}
       `;
     }
