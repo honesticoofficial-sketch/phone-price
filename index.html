@@ -884,25 +884,25 @@
               <button onclick="setCarrierInput('KT')" id="inputTab-KT" class="px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">KT</button>
               <button onclick="setCarrierInput('LG')" id="inputTab-LG" class="px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">LG</button>
             </div>
-            <!-- 테스트매장2 전용 Step 4: 주요기종 / 저가·유심 2분할 스위치 -->
+            <!-- 테스트매장2 전용 Step 4: 주요기종 / 저가기종 2분할 스위치 -->
             <div id="test2DailyViewSwitch" class="hidden items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-2xs">
               <button type="button" id="test2DailyModeBtn-main" onclick="setTest2DailyViewMode('main')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black bg-indigo-600 text-white shadow-xs transition cursor-pointer">
                 <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
                 <span>주요기종</span>
               </button>
               <button type="button" id="test2DailyModeBtn-budget" onclick="setTest2DailyViewMode('budget')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition cursor-pointer">
-                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6v5H9z"/></svg>
-                <span>저가·유심</span>
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                <span>저가기종</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- 테스트매장2 전용: 저가·유심(중고개통) 모드 보조 바 -->
+        <!-- 테스트매장2 전용: 저가기종 모드 보조 바 -->
         <div id="dailyTest2BudgetBar" class="hidden flex-wrap items-center justify-between gap-2.5 bg-indigo-50/70 border border-indigo-200/80 rounded-xl px-3.5 py-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-black">저가·유심 전용</span>
-            <span id="dailyTest2BudgetStats" class="text-[11px] font-bold text-slate-700">상단 유심개통 표 + 하단 통신사별 단가 보유 저가폰</span>
+            <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-black">저가기종 전용</span>
+            <span id="dailyTest2BudgetStats" class="text-[11px] font-bold text-slate-700">통신사별 단가 보유 저가·보급형 기종</span>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button type="button" onclick="importTest2CatalogBudgetModels(activeInputCarrier)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-extrabold shadow-2xs transition cursor-pointer">
@@ -953,36 +953,6 @@
         <div id="dailySplitScrollWrap" class="overflow-x-auto pb-1">
           <div id="dailyMainSplitContainer" class="grid grid-cols-1 gap-4 items-start">
             <div id="dailyLeftTableCol" class="flex flex-col gap-3 min-w-0 h-full">
-            <!-- 테스트매장2 전용: 저가·유심 상단 유심개통 별도 표 -->
-            <div id="test2UsimTopSection" class="hidden border border-indigo-200 rounded-xl bg-gradient-to-b from-indigo-50/50 to-white overflow-hidden shadow-2xs">
-              <div class="px-3.5 py-2.5 border-b border-indigo-100 bg-indigo-50/70 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-black">유심개통</span>
-                  <span id="test2UsimMetaText" class="text-[11px] font-bold text-indigo-950">번이·신규 전용 (기변 없음)</span>
-                </div>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="promptAddTest2UsimItem()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-black transition cursor-pointer">
-                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                    <span>직접 추가</span>
-                  </button>
-                </div>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs text-left border-collapse">
-                  <thead class="bg-slate-50/90 text-slate-700 font-extrabold border-b border-slate-200">
-                    <tr>
-                      <th class="px-3 py-2 w-[170px]">단가처</th>
-                      <th class="px-3 py-2 w-[95px] text-center">얼마</th>
-                      <th class="px-3 py-2 w-[160px]">요금제</th>
-                      <th class="px-3 py-2">조건</th>
-                      <th class="px-2 py-2 w-[36px] text-center"></th>
-                    </tr>
-                  </thead>
-                  <tbody id="test2UsimTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
-                </table>
-              </div>
-            </div>
-
             <div id="dailyTableOuterBox" class="overflow-x-auto border border-slate-200 rounded-xl min-w-0 flex-1 bg-white">
               <table id="dailyTable" class="w-full text-xs text-left border-collapse" style="table-layout: fixed; min-width: 680px;">
                 <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 select-none">
@@ -4477,7 +4447,6 @@ service cloud.firestore {
       }
       test2DailyViewMode = (mode === 'budget') ? 'budget' : 'main';
       ensureTest2BudgetStateInitialized();
-      ensureTest2UsimRatesInitialized();
       if (test2DailyViewMode === 'budget') {
         syncTest2BudgetRowsForCarrier(activeInputCarrier);
         if (typeof ensureTest2SubsidyCatalogLoaded === 'function') {
@@ -4559,29 +4528,25 @@ service cloud.firestore {
       } else {
         saveLayouts('저가폰 목록 불러오기', `[${carrier}] A시리즈·보급형 ${addedCount}개 기종 추가`);
         renderDailyTable();
-        showGeneralToast(`[${carrier}] 수집된 A시리즈·보급형 ${addedCount}종을 저가·유심 창에 추가했습니다. (전체 ${rows.length}줄)`);
+        showGeneralToast(`[${carrier}] 수집된 A시리즈·보급형 ${addedCount}종을 저가기종 창에 추가했습니다. (전체 ${rows.length}줄)`);
       }
     }
 
     function promptAddTest2BudgetDevice() {
       if (!isTest2FeatureEnabled()) return;
       ensureTest2BudgetStateInitialized();
-      const rawName = prompt('추가할 저가폰 모델명 또는 유심 개통 이름을 입력하세요 (예: 갤럭시 와이드9, 유심 추가회선)');
+      const rawName = prompt('추가할 저가·보급형 모델명을 입력하세요 (예: 갤럭시 와이드9, 갤럭시 A36)');
       if (!rawName || !rawName.trim()) return;
       const cleanName = rawName.trim();
-      const isUsim = /유심|usim|중고개통/i.test(cleanName);
-      let priceNum = 0;
-      if (!isUsim) {
-        const rawPrice = prompt(`'${cleanName}' 출고가(만원 단위 숫자)를 입력하세요 (모르면 0):`, '0');
-        priceNum = Number(rawPrice) || 0;
-      }
+      const rawPrice = prompt(`'${cleanName}' 출고가(만원 단위 숫자)를 입력하세요 (모르면 0):`, '0');
+      const priceNum = Number(rawPrice) || 0;
       const newId = `t2_custom_${Date.now().toString(36)}`;
       const dev = {
         id: newId,
         name: cleanName,
-        group: isUsim ? 'USIM' : 'A',
+        group: 'A',
         isTest2Budget: true,
-        isUsim,
+        isUsim: false,
         prices: { SK: priceNum, KT: priceNum, LG: priceNum },
         sub: { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } },
         rate: { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } },
@@ -4592,15 +4557,15 @@ service cloud.firestore {
         agencySunyak: getDefaultAgencyMap(),
         selectedPlanTier: { SK: 'M_50', KT: '61K 이상', LG: '55군' },
         ad: {
-          SK: { mnp: '', chg: '', note: '', hidden: false, sunyak: isUsim, tag: cleanName },
-          KT: { mnp: '', chg: '', note: '', hidden: false, sunyak: isUsim, tag: cleanName },
-          LG: { mnp: '', chg: '', note: '', hidden: false, sunyak: isUsim, tag: cleanName }
+          SK: { mnp: '', chg: '', note: '', hidden: false, sunyak: false, tag: cleanName },
+          KT: { mnp: '', chg: '', note: '', hidden: false, sunyak: false, tag: cleanName },
+          LG: { mnp: '', chg: '', note: '', hidden: false, sunyak: false, tag: cleanName }
         }
       };
       test2BudgetDevices.push(dev);
       const rows = test2BudgetDailyRows[activeInputCarrier] || (test2BudgetDailyRows[activeInputCarrier] = []);
       rows.push(newId);
-      saveLayouts('저가·유심 기종 추가', `[${activeInputCarrier}] '${cleanName}' 추가`);
+      saveLayouts('저가기종 추가', `[${activeInputCarrier}] '${cleanName}' 추가`);
       renderDailyTable();
     }
 
@@ -5630,7 +5595,7 @@ service cloud.firestore {
         { key: 'S', label: '갤럭시 S 시리즈', color: 'purple', badge: '🟣 S시리즈', items: sourcePool.filter(d => classifyPickerGroup(d) === 'S') },
         { key: 'FOLD', label: '갤럭시 Z 플립·폴드', color: 'blue', badge: '🔵 Z폴더블', items: sourcePool.filter(d => classifyPickerGroup(d) === 'FOLD') },
         { key: 'IPHONE', label: '아이폰 시리즈', color: 'emerald', badge: '🍏 아이폰', items: sourcePool.filter(d => classifyPickerGroup(d) === 'IPHONE') },
-        { key: 'ETC', label: 'A시리즈 · 저가폰 · 유심 및 기타', color: 'amber', badge: '🟡 A시리즈·저가·유심', items: sourcePool.filter(d => classifyPickerGroup(d) === 'ETC') }
+        { key: 'ETC', label: 'A시리즈 · 저가폰 및 기타', color: 'amber', badge: '🟡 A시리즈·저가폰', items: sourcePool.filter(d => classifyPickerGroup(d) === 'ETC') }
       ];
 
       let filteredGroups = groups;
@@ -5723,7 +5688,7 @@ service cloud.firestore {
             <div class="pt-3 pb-1">
               <button type="button" onclick="addCustomBudgetDeviceFromPicker('${escapeHtml(rawSearch).replace(/'/g, "\\'")}')"
                 class="w-full p-3 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/70 hover:bg-amber-100/80 text-amber-900 font-black text-xs transition cursor-pointer flex items-center justify-center gap-1.5">
-                <span>+ '${escapeHtml(rawSearch)}' 미등록 저가·유심 기종으로 바로 추가</span>
+                <span>+ '${escapeHtml(rawSearch)}' 미등록 저가기종으로 바로 추가</span>
               </button>
             </div>`;
         }
@@ -5747,14 +5712,13 @@ service cloud.firestore {
       ensureTest2BudgetStateInitialized();
       const cleanName = String(rawName).trim();
       if (!cleanName) return;
-      const isUsim = /유심|usim|중고개통/i.test(cleanName);
       const newId = `t2_custom_${Date.now().toString(36)}`;
       const dev = {
         id: newId,
         name: cleanName,
-        group: isUsim ? 'USIM' : 'A',
+        group: 'A',
         isTest2Budget: true,
-        isUsim,
+        isUsim: false,
         prices: { SK: 0, KT: 0, LG: 0 },
         sub: { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } },
         rate: { SK: { mnp: 0, chg: 0 }, KT: { mnp: 0, chg: 0 }, LG: { mnp: 0, chg: 0 } },
@@ -5765,9 +5729,9 @@ service cloud.firestore {
         agencySunyak: getDefaultAgencyMap(),
         selectedPlanTier: { SK: 'M_50', KT: '61K 이상', LG: '55군' },
         ad: {
-          SK: { mnp: '', chg: '', note: '', hidden: false, sunyak: isUsim, tag: cleanName },
-          KT: { mnp: '', chg: '', note: '', hidden: false, sunyak: isUsim, tag: cleanName },
-          LG: { mnp: '', chg: '', note: '', hidden: false, sunyak: isUsim, tag: cleanName }
+          SK: { mnp: '', chg: '', note: '', hidden: false, sunyak: false, tag: cleanName },
+          KT: { mnp: '', chg: '', note: '', hidden: false, sunyak: false, tag: cleanName },
+          LG: { mnp: '', chg: '', note: '', hidden: false, sunyak: false, tag: cleanName }
         }
       };
       test2BudgetDevices.push(dev);
@@ -6163,7 +6127,7 @@ service cloud.firestore {
     }
     function resetDailyRows() {
       if (isTest2FeatureEnabled() && test2DailyViewMode === 'budget') {
-        if (confirm(`[${activeInputCarrier}] 저가·유심 창을 기본 유심/저가폰 목록으로 초기화하시겠습니까?`)) {
+        if (confirm(`[${activeInputCarrier}] 저가기종 창을 기본 저가·보급형 목록으로 초기화하시겠습니까?`)) {
           ensureTest2BudgetStateInitialized();
           test2BudgetDailyRows[activeInputCarrier] = test2BudgetDevices.map(d => d.id);
           saveLayouts();
@@ -7123,7 +7087,6 @@ service cloud.firestore {
       const tierCol = document.getElementById('dailyThPlanTierCol');
       const viewSwitch = document.getElementById('test2DailyViewSwitch');
       const budgetBar = document.getElementById('dailyTest2BudgetBar');
-      const usimTopSec = document.getElementById('test2UsimTopSection');
       const policyPanel = document.getElementById('dailyUnlistedPolicyPanel');
       const splitWrap = document.getElementById('dailyMainSplitContainer');
       const dailyTabText = document.getElementById('tabBtnDailyText');
@@ -7248,13 +7211,6 @@ service cloud.firestore {
         budgetBar.classList.toggle('hidden', !showBudgetBar);
         budgetBar.classList.toggle('flex', showBudgetBar);
       }
-      if (usimTopSec) {
-        const showUsimTop = enabled && test2DailyViewMode === 'budget';
-        usimTopSec.classList.toggle('hidden', !showUsimTop);
-        if (showUsimTop && typeof renderTest2UsimTopTable === 'function') {
-          renderTest2UsimTopTable();
-        }
-      }
       if (policyPanel) {
         policyPanel.classList.toggle('hidden', !enabled);
         policyPanel.classList.toggle('flex', enabled);
@@ -7282,6 +7238,9 @@ service cloud.firestore {
       }
       if (typeof renderTest2AiStatusBar === 'function') {
         renderTest2AiStatusBar();
+      }
+      if (typeof syncTest2DailyTableBottomFill === 'function') {
+        syncTest2DailyTableBottomFill();
       }
     }
 
@@ -7474,9 +7433,6 @@ service cloud.firestore {
       const isTest2 = isTest2FeatureEnabled();
       if (isTest2) initTest2DailyRowHoldDrag();
       const isBudgetView = isTest2 && test2DailyViewMode === 'budget';
-      if (isBudgetView && typeof renderTest2UsimTopTable === 'function') {
-        renderTest2UsimTopTable();
-      }
       const dailyRows = getActiveDailyRows(activeInputCarrier);
       dailyRows.forEach((rowId, idx) => {
         const tr = document.createElement('tr');
@@ -7800,6 +7756,69 @@ service cloud.firestore {
       });
       if (typeof renderPresenceHighlights === 'function') renderPresenceHighlights();
       if (isTest2 && typeof renderDailyUnlistedPolicyPanel === 'function') renderDailyUnlistedPolicyPanel();
+      if (typeof syncTest2DailyTableBottomFill === 'function') syncTest2DailyTableBottomFill();
+    }
+
+    let test2BottomFillResizeBound = false;
+    function syncTest2DailyTableBottomFill() {
+      const dailyBody = document.getElementById('dailyTableBody');
+      if (!dailyBody) return;
+      dailyBody.querySelectorAll('tr.test2-filler-row').forEach(r => r.remove());
+
+      if (!isTest2FeatureEnabled()) return;
+      const tabDaily = document.getElementById('tab-daily');
+      if (tabDaily && tabDaily.classList.contains('hidden')) return;
+
+      const outerBox = document.getElementById('dailyTableOuterBox');
+      const dailyTable = document.getElementById('dailyTable');
+      const policyPanel = document.getElementById('dailyUnlistedPolicyPanel');
+      if (!outerBox || !dailyTable || !policyPanel || policyPanel.classList.contains('hidden')) return;
+
+      if (!test2BottomFillResizeBound && typeof window !== 'undefined') {
+        test2BottomFillResizeBound = true;
+        window.addEventListener('resize', () => {
+          if (isTest2FeatureEnabled()) syncTest2DailyTableBottomFill();
+        }, { passive: true });
+      }
+
+      const applyFill = () => {
+        dailyBody.querySelectorAll('tr.test2-filler-row').forEach(r => r.remove());
+        const availableH = outerBox.clientHeight;
+        const tableH = dailyTable.getBoundingClientRect().height;
+        const gap = Math.floor(availableH - tableH);
+        if (gap <= 12) return;
+
+        const rowH = 54;
+        const count = Math.max(1, Math.round(gap / rowH));
+        const baseH = Math.floor(gap / count);
+        const remainder = gap - (baseH * count);
+
+        for (let i = 0; i < count; i++) {
+          const isLast = (i === count - 1);
+          const h = isLast ? (baseH + remainder) : baseH;
+          const tr = document.createElement('tr');
+          tr.className = `test2-filler-row ${isLast ? '' : 'border-b border-slate-100'} select-none pointer-events-none`;
+          tr.style.height = `${h}px`;
+          tr.innerHTML = `
+            <td class="p-2"></td>
+            <td class="p-2"></td>
+            <td class="p-2"></td>
+            <td class="p-2 border-l-2 border-l-sky-200 bg-sky-50/15"></td>
+            <td class="p-2 border-r-2 border-r-sky-200 bg-sky-50/15"></td>
+            <td class="p-2 border-l-2 border-l-violet-200 bg-violet-50/15"></td>
+            <td class="p-2 border-r-2 border-r-violet-200 bg-violet-50/15"></td>
+            <td class="p-1.5"></td>
+          `;
+          dailyBody.appendChild(tr);
+        }
+      };
+
+      applyFill();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          if (isTest2FeatureEnabled()) applyFill();
+        });
+      }
     }
 
     function render() {
@@ -24335,6 +24354,9 @@ JSON 응답 스키마:
           : `${activeInputCarrier} AI 자동단가입력 후 대분류로 정리됩니다.`;
       }
       bodyEl.innerHTML = buildUnlistedPolicyHtml(noteObj, activeInputCarrier);
+      if (typeof syncTest2DailyTableBottomFill === 'function') {
+        syncTest2DailyTableBottomFill();
+      }
     }
 
     function clearTest2PolicyNotesForCarrier() {
@@ -24397,166 +24419,6 @@ JSON 응답 스키마:
       render();
       scheduleStoreSave('AI 단가 자동입력 되돌리기', `${label} 자동 반영 직전 상태로 복구`);
       closeRebateAutoModal();
-    }
-
-    // ==================== 테스트매장2 전용: 유심개통 상단 별도 표 ====================
-    function renderTest2UsimTopTable() {
-      const tbody = document.getElementById('test2UsimTableBody');
-      const metaEl = document.getElementById('test2UsimMetaText');
-      if (!tbody) return;
-      ensureTest2UsimRatesInitialized();
-      const carrier = activeInputCarrier || 'SK';
-      const entry = test2UsimRates[carrier] || { updatedAt: '', items: [] };
-      const items = Array.isArray(entry.items) ? entry.items : [];
-
-      if (metaEl) {
-        metaEl.innerText = entry.updatedAt
-          ? `${carrier} · 번이·신규 전용 (최근 수정: ${entry.updatedAt})`
-          : `${carrier} · 번이·신규 전용 (기변 없음)`;
-      }
-
-      if (items.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="px-3 py-4 text-center text-[11px] text-slate-400">
-              등록된 ${escapeHtml(carrier)} 유심개통 단가가 없습니다. 우측 상단 <strong class="text-slate-600">[+ 직접 추가]</strong>를 눌러 등록하세요.
-            </td>
-          </tr>`;
-        return;
-      }
-
-      tbody.innerHTML = items.map((it, idx) => {
-        const openBadgeCls = it.openType === '신규'
-          ? 'bg-emerald-100 text-emerald-800'
-          : (it.openType === '번이·신규' ? 'bg-indigo-100 text-indigo-800' : 'bg-sky-100 text-sky-800');
-        const condSummary = it.shortCondition || it.detailCondition || '조건 보기';
-        return `
-          <tr class="hover:bg-indigo-50/25 transition">
-            <td class="px-3 py-2 align-middle">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-black">${escapeHtml(it.channel || '도매')}</span>
-                <span class="text-xs font-black text-slate-900">${escapeHtml(it.agency || '기본')}</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-black ${openBadgeCls}">${escapeHtml(it.openType || '번이')}</span>
-              </div>
-            </td>
-            <td class="px-3 py-2 text-center align-middle">
-              <input type="text"
-                     value="${escapeHtml(it.price !== undefined && it.price !== null ? String(it.price) : '')}"
-                     onchange="updateTest2UsimItemField('${carrier}', ${idx}, 'price', this.value)"
-                     class="w-20 px-2 py-1 text-center font-black bg-white border border-indigo-200 rounded-lg text-xs text-indigo-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-            </td>
-            <td class="px-3 py-2 align-middle">
-              <input type="text"
-                     value="${escapeHtml(it.plan || '')}"
-                     onchange="updateTest2UsimItemField('${carrier}', ${idx}, 'plan', this.value)"
-                     placeholder="요금제"
-                     class="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-800 focus:ring-1 focus:ring-indigo-500 focus:outline-none" />
-            </td>
-            <td class="px-3 py-2 align-middle">
-              <button type="button"
-                      onclick="openTest2UsimConditionPopup('${carrier}', ${idx})"
-                      class="w-full text-left inline-flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-[11px] font-bold text-slate-700 transition cursor-pointer">
-                <span class="truncate">${escapeHtml(condSummary)}</span>
-                <span class="text-[10px] font-black text-indigo-600 shrink-0">상세 ›</span>
-              </button>
-            </td>
-            <td class="px-2 py-2 text-center align-middle">
-              <button type="button" onclick="deleteTest2UsimItem('${carrier}', ${idx})" class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold cursor-pointer" title="삭제">✕</button>
-            </td>
-          </tr>`;
-      }).join('');
-    }
-
-    function updateTest2UsimItemField(carrier, idx, field, val) {
-      if (!isTest2FeatureEnabled()) return;
-      ensureTest2UsimRatesInitialized();
-      const list = test2UsimRates[carrier] && test2UsimRates[carrier].items;
-      if (!list || !list[idx]) return;
-      list[idx][field] = (field === 'price' && !isNaN(Number(val)) && String(val).trim() !== '') ? Number(val) : String(val || '').trim();
-      test2UsimRates[carrier].updatedAt = formatAiStartDateTime(new Date()).date;
-      if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
-      scheduleStoreSave('유심 단가 수정', `${carrier} 유심개통 (${list[idx].agency || '기본'}) 수정`);
-    }
-
-    function deleteTest2UsimItem(carrier, idx) {
-      if (!isTest2FeatureEnabled()) return;
-      ensureTest2UsimRatesInitialized();
-      const list = test2UsimRates[carrier] && test2UsimRates[carrier].items;
-      if (!list || !list[idx]) return;
-      const removed = list.splice(idx, 1)[0];
-      renderTest2UsimTopTable();
-      if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
-      scheduleStoreSave('유심 단가 삭제', `${carrier} 유심개통 (${removed?.agency || '기본'}) 삭제`);
-    }
-
-    function promptAddTest2UsimItem() {
-      if (!isTest2FeatureEnabled()) return;
-      ensureTest2UsimRatesInitialized();
-      const carrier = activeInputCarrier || 'SK';
-      const channel = prompt(`[${carrier}] 단가처를 입력하세요 (도매 / 온라인 / K1 / 특판):`, '도매');
-      if (!channel || !channel.trim()) return;
-      const agency = prompt('세부 대리점명을 입력하세요 (예: sk-y, TS, 1D):', 'sk-y');
-      if (agency === null) return;
-      const openType = prompt('개통 유형을 입력하세요 (번이 또는 신규):', '번이') || '번이';
-      const priceStr = prompt('단가(만원 숫자)를 입력하세요:', '15') || '0';
-      const plan = prompt('기준 요금제를 입력하세요 (예: 59요금제 이상):', '59이상') || '';
-      const shortCondition = prompt('표에 표시할 간단한 조건을 입력하세요:', '유지조건 확인') || '';
-      const detailCondition = prompt('클릭 시 팝업에 띄울 상세 조건을 입력하세요 (생략 가능):', shortCondition) || shortCondition;
-
-      test2UsimRates[carrier].items.push({
-        id: 'usim_' + Date.now().toString(36),
-        channel: channel.trim(),
-        agency: (agency || '기본').trim() || '기본',
-        openType: /신규/.test(openType) ? (/번이/.test(openType) ? '번이·신규' : '신규') : '번이',
-        price: !isNaN(Number(priceStr)) ? Number(priceStr) : priceStr.trim(),
-        plan: plan.trim(),
-        shortCondition: shortCondition.trim() || '상세 조건 확인',
-        detailCondition: detailCondition.trim() || shortCondition.trim() || '등록된 상세 조건이 없습니다.'
-      });
-      test2UsimRates[carrier].updatedAt = formatAiStartDateTime(new Date()).date;
-      renderTest2UsimTopTable();
-      if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
-      scheduleStoreSave('유심 단가 추가', `${carrier} 유심개통 (${agency || '기본'}) 추가`);
-    }
-
-    function openTest2UsimConditionPopup(carrier, idx) {
-      ensureTest2UsimRatesInitialized();
-      const item = test2UsimRates[carrier] && test2UsimRates[carrier].items && test2UsimRates[carrier].items[idx];
-      if (!item) return;
-
-      const chBadge = document.getElementById('policyPopupChannelBadge');
-      const catBadge = document.getElementById('policyPopupCategoryBadge');
-      const statusBadge = document.getElementById('policyPopupStatusBadge');
-      const titleEl = document.getElementById('policyPopupTitle');
-      const amtEl = document.getElementById('policyPopupAmount');
-      const detailEl = document.getElementById('policyPopupDetailBox');
-      const impactBox = document.getElementById('policyPopupImpactBox');
-      const impactText = document.getElementById('policyPopupImpactText');
-
-      if (chBadge) chBadge.innerText = `${carrier} · ${item.channel || '도매'} · ${item.agency || '기본'}`;
-      if (catBadge) {
-        catBadge.innerText = '유심개통';
-        catBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-black shrink-0 bg-indigo-100 text-indigo-800';
-      }
-      if (statusBadge) {
-        statusBadge.innerText = item.openType || '번이';
-        statusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 bg-sky-100 text-sky-800';
-      }
-      if (titleEl) titleEl.innerText = `${item.agency || '기본'} · ${item.plan || '요금제 조건'}`;
-      if (amtEl) {
-        amtEl.innerText = `${item.price}만`;
-        amtEl.classList.remove('hidden');
-      }
-      if (detailEl) detailEl.innerText = item.detailCondition || item.shortCondition || '상세 조건이 없습니다.';
-      if (impactBox && impactText) {
-        impactText.innerText = `• 통신사: ${carrier}\n• 단가처: ${item.channel || '도매'} (${item.agency || '기본'})\n• 개통유형: ${item.openType || '번이'} (유심은 기변 없음)\n• 기준 요금제: ${item.plan || '-'}`;
-        impactBox.classList.remove('hidden');
-      }
-      currentPolicyPopupContext = null;
-      const delBtn = document.getElementById('policyPopupDeleteBtn');
-      if (delBtn) delBtn.classList.add('hidden');
-      const modal = document.getElementById('policyDetailPopupModal');
-      if (modal) modal.classList.remove('hidden');
     }
 
   </script>
