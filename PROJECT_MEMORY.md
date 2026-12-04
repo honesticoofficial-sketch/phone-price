@@ -4315,3 +4315,19 @@ service cloud.firestore {
    - **UI 시인성 보강 (`renderDailyTable` · `buildUnlistedPolicyHtml` · `openPolicyDetailModal`)**: 요금제 구간 칸 하단에 `· 리베 -6` / `· 구간단가` 배지 표시, 우측 정책 패널에 `요금제 구간별 리베이트 연동` 체크/상세/삭제 카드 추가.
 3. **검증 및 배포**:
    - Edge CDP 샌드박스(`verify_rebate_fix.ps1`)에서 `normalizeTest2PlanTierId`, `tierRebates`(70→67), `planTierDiffs`(70→64→58), 기준 구간 복원(→70), 저가형(A37) 차감 격리(35 유지), 수동 수정 기억(61↔70), 우측 정책 카드 노출, 명지점 격리 및 JS 에러 `0건` 모두 통과 후 GitHub `main` 푸시 완료.
+
+---
+
+## 111. 🔄 [제111장] 대리점 단가 매장 복사 '단가표 행 배치 순서' 복사 및 실시간 수신 누락 근본 해결 (2026-12-04)
+
+1. **원인 규명**:
+   - **원인 1 (수신 측 인터랙션 락에 의한 행 레이아웃 영구 유실)**: `window` 전역 클릭/키 입력(`lastUserActionTime`) 또는 입력창 포커스(`isTyping`)가 걸려 있는 상태에서 마스터가 `[대리점 단가 매장 복사]`를 실행하면, 받는 매장 브라우저의 `subscribeStoreData()`가 `isUserInteracting` 분기로 빠져 `data.rates`만 반영하고 **`data.dailyCarrierRows`·`locs`·`carrierConditions`는 영구 무시**하는 문제가 있었음.
+   - **원인 2 (미저장 타이머·매장 전환 레이스 & 로컬 캐시 미갱신)**: `executeStoreSave` / `flushPendingStoreSave`의 Promise를 대기하지 않고 원본 문서를 읽거나, `currentStoreId === tgtStore`일 때 기존 `storeSaveTimer`가 복사 직후 구형 행 배열로 덮어쓸 위험이 있었으며, `executeCopyPrices()` 및 `subscribeStoreData()`에서 `localStorage`(`phone_daily_carrier_rows_${storeId}` 등)가 갱신되지 않았음.
+   - **원인 3 (방어적 폴백 및 기본값 오타)**: `srcStore !== currentStoreId` 조회 시 `srcRows[c]` 누락 폴백이 없었고, 신규 기종 초기화에 `change: 0` 오타(`chg: 0`)가 존재했음.
+2. **해결 반영 내역 (`index.html`, 실매장 기존 단가 무손상 기능 안정화)**:
+   - **`executeStoreSave` / `flushPendingStoreSave` Promise 추적**: `lastStoreSavePromiseByStore`를 도입해 복사 실행 전 출발 매장의 대기 저장 완료를 `await`하고, 도착 매장에 대기 중이던 로컬 저장 타이머가 복사 결과를 덮어쓰지 않도록 안전 취소 처리.
+   - **`executeCopyPrices()` 보강**: `copyOrder` 체크 시 유효 기종·구분선(`empty`) 기반 `dailyCarrierRows[c]` 복사, `knownDeviceIds` 병합, `chg` 오타 수정, 받는 매장 `localStorage` 즉시 최신화, `lastCopySyncId` 토큰 부여 및 감사 로그 문구(`단가표 행 배치순서`) 정밀화.
+   - **`subscribeStoreData()` 마스터 복사 우선 수신 (`applyFullStoreSnapshotData` · `schedulePendingRemoteCopyApply`)**: `lastCopySyncId` 변경 감지 시 단순 클릭 쿨다운(3초)을 우회해 즉시 반영하고, 실제 입력 중(`isTyping` / `storeSaveTimer`)이면 버리지 않고 입력 종료 직후 자동 반영되도록 보완 + `dailyCarrierRows`/`calcRows`/`adCarrierOrders`/`locs`/`ads`의 `localStorage` 동기화 추가.
+   - **`SITE_UPDATES_DATA` (`2026. 12. 04`)**: PIN·지점명 등 민감정보 없이 쉬운 한국어 안내 추가.
+3. **검증 및 배포**:
+   - Edge CDP 샌드박스(가상 메모리 DB 격리 환경, 실서버 무오염)에서 마스터(`103105`) 로그인 → 명지점 `s25e` 추가 직후 `copyOrderCheck` 복사 → 광안점 클라우드/로컬스토리지/DOM 반영 → 클릭 쿨다운 우회 및 타이핑 중 지연 반영 → `SITE_UPDATES_DATA` 무노출 · JS 에러 `0건` 통과 후 GitHub `main` 푸시 완료.
