@@ -92,10 +92,10 @@ foreach ($c in $all) {
     if (-not $c.EventUrl -or $c.EventUrl.Trim() -eq "") { continue }
     $suspicious = $false
     if ($c.Company -match "KB" -and $c.EventUrl -notmatch "1it3e|kbcard") { $suspicious = $true }
-    if ($c.Company -match "삼성" -and $c.EventUrl -notmatch "282hO|282ih|samsungcard") { $suspicious = $true }
+    if ($c.Company -match "삼성" -and $c.EventUrl -notmatch "282hO|282ih|282hc|282jK|1ZBqr|samsungcard") { $suspicious = $true }
     if ($c.Company -match "신한" -and $c.EventUrl -notmatch "shcard|shinhancard") { $suspicious = $true }
     if ($c.Company -match "우리" -and $c.EventUrl -notmatch "1gafU|wooricard") { $suspicious = $true }
-    if ($c.Company -match "롯데" -and $c.EventUrl -notmatch "2gcOy|lottecard") { $suspicious = $true }
+    if ($c.Company -match "롯데" -and $c.EventUrl -notmatch "2gcOy|2jwuj|1QaNp|2ju0I|25trB|lottecard") { $suspicious = $true }
     if ($c.Company -match "현대" -and $c.EventUrl -notmatch "hyundaicard") { $suspicious = $true }
     if ($c.Company -match "NH|농협" -and $c.EventUrl -match "282hO|shcard|1it3e") { $suspicious = $true }
     
