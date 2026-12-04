@@ -851,6 +851,8 @@
               </p>
             </div>
           </div>
+          <!-- 테스트매장2 전용: AI 자동입력 반영 일시 표시 (주요 / 저가 / 유심) -->
+          <div id="dailyTest2AiStatusBox" class="hidden flex-wrap items-center gap-1.5 ml-auto"></div>
           <!-- 통신사 선택 및 행 추가 -->
           <div class="flex flex-wrap items-center gap-2">
             <!-- 마스터 전용 대리점 단가 복사 버튼 -->
@@ -3225,15 +3227,18 @@ service cloud.firestore {
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-            <button type="button" onclick="closeRebateAutoModal(); openTest2UsimModal();" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 rounded-xl text-xs font-extrabold transition cursor-pointer" title="유심개통 단가표만 별도로 넣을 때 사용하세요">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6v5H9z"/></svg>
-              <span>유심 단가만 따로 입력</span>
-            </button>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="closeRebateAutoModal(); openTest2UsimModal();" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 rounded-xl text-xs font-extrabold transition cursor-pointer" title="유심개통 단가표만 별도로 넣을 때 사용하세요">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6v5H9z"/></svg>
+                <span>유심 단가만 따로 입력</span>
+              </button>
+              <span id="rebateBatchQueueHint" class="hidden px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-extrabold text-indigo-700"></span>
+            </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="closeRebateAutoModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">취소</button>
               <button type="button" onclick="runRebateAutoAnalysis()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer">
                 <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                <span>AI 단가 분석 및 자동입력</span>
+                <span id="btnRebateRunAnalysisText">AI 단가 분석 및 자동입력</span>
               </button>
             </div>
           </div>
@@ -3361,9 +3366,18 @@ service cloud.firestore {
 
         <div id="test2UsimStepInput" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="selectTest2UsimCarrier('SK')" id="usimCarrierBtn-SK" class="py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer">SK</button>
-            <button type="button" onclick="selectTest2UsimCarrier('KT')" id="usimCarrierBtn-KT" class="py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer">KT</button>
-            <button type="button" onclick="selectTest2UsimCarrier('LG')" id="usimCarrierBtn-LG" class="py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer">LG</button>
+            <button type="button" onclick="selectTest2UsimCarrier('SK')" id="usimCarrierBtn-SK" class="py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5">
+              <span>SK</span>
+              <span id="usimCarrierBadge-SK" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-black bg-rose-600 text-white"></span>
+            </button>
+            <button type="button" onclick="selectTest2UsimCarrier('KT')" id="usimCarrierBtn-KT" class="py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5">
+              <span>KT</span>
+              <span id="usimCarrierBadge-KT" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-black bg-blue-600 text-white"></span>
+            </button>
+            <button type="button" onclick="selectTest2UsimCarrier('LG')" id="usimCarrierBtn-LG" class="py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5">
+              <span>LG</span>
+              <span id="usimCarrierBadge-LG" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-black bg-pink-600 text-white"></span>
+            </button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3419,7 +3433,7 @@ service cloud.firestore {
             <button type="button" onclick="closeTest2UsimModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">닫기</button>
             <button type="button" onclick="runTest2UsimAutoAnalysis()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer">
               <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-              <span>유심 단가 분석 및 저장</span>
+              <span id="btnUsimRunAnalysisText">유심 단가 분석 및 저장</span>
             </button>
           </div>
         </div>
@@ -4257,6 +4271,30 @@ service cloud.firestore {
     let test2BudgetDevices = [];
     let test2BudgetDailyRows = { SK: [], KT: [], LG: [] };
     let test2UsimRates = { SK: { updatedAt: '', items: [] }, KT: { updatedAt: '', items: [] }, LG: { updatedAt: '', items: [] } };
+    let test2AiTimestamps = { main: { SK: '', KT: '', LG: '' }, budget: { SK: '', KT: '', LG: '' }, usim: { SK: '', KT: '', LG: '' } };
+
+    function getDefaultTest2AiTimestamps() {
+      return {
+        main: { SK: '', KT: '', LG: '' },
+        budget: { SK: '', KT: '', LG: '' },
+        usim: { SK: '', KT: '', LG: '' }
+      };
+    }
+
+    function ensureTest2AiTimestampsInitialized() {
+      const def = getDefaultTest2AiTimestamps();
+      if (!test2AiTimestamps || typeof test2AiTimestamps !== 'object') {
+        test2AiTimestamps = def;
+      }
+      ['main', 'budget', 'usim'].forEach(cat => {
+        if (!test2AiTimestamps[cat] || typeof test2AiTimestamps[cat] !== 'object') {
+          test2AiTimestamps[cat] = { SK: '', KT: '', LG: '' };
+        }
+        ['SK', 'KT', 'LG'].forEach(c => {
+          if (typeof test2AiTimestamps[cat][c] !== 'string') test2AiTimestamps[cat][c] = '';
+        });
+      });
+    }
 
     function getDefaultTest2UsimRates() {
       return { SK: { updatedAt: '', items: [] }, KT: { updatedAt: '', items: [] }, LG: { updatedAt: '', items: [] } };
@@ -7351,6 +7389,72 @@ service cloud.firestore {
       if (enabled && typeof ensureTest2SubsidyCatalogLoaded === 'function') {
         ensureTest2SubsidyCatalogLoaded(false);
       }
+      if (typeof renderTest2AiStatusBar === 'function') {
+        renderTest2AiStatusBar();
+      }
+    }
+
+    function formatCompactAiTimestamp(fullStr) {
+      const s = String(fullStr || '').trim();
+      if (!s) return '';
+      const m = s.match(/^\d{4}\.\s*(\d{2})\.\s*(\d{2})(?:\s+(.+))?$/);
+      if (m) {
+        return m[3] ? `${m[1]}.${m[2]} ${m[3]}` : `${m[1]}.${m[2]}`;
+      }
+      return s;
+    }
+
+    function renderTest2AiStatusBar() {
+      const box = document.getElementById('dailyTest2AiStatusBox');
+      if (!box) return;
+      const enabled = isTest2FeatureEnabled();
+      if (!enabled) {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+        box.innerHTML = '';
+        return;
+      }
+      ensureTest2AiTimestampsInitialized();
+      const carrier = activeInputCarrier || 'SK';
+
+      const getVal = (cat, c) => {
+        const direct = (test2AiTimestamps[cat] && test2AiTimestamps[cat][c]) ? test2AiTimestamps[cat][c] : '';
+        if (direct) return direct;
+        if (cat === 'main' && test2PolicyNotes && test2PolicyNotes[c] && test2PolicyNotes[c].updatedAt) {
+          return test2PolicyNotes[c].updatedAt;
+        }
+        if (cat === 'usim' && test2UsimRates && test2UsimRates[c] && test2UsimRates[c].updatedAt) {
+          return test2UsimRates[c].updatedAt;
+        }
+        return '';
+      };
+
+      const buildBadge = (cat, label, activeTint) => {
+        const curVal = getVal(cat, carrier);
+        const compact = formatCompactAiTimestamp(curVal);
+        const tipLines = ['SK', 'KT', 'LG'].map(c => `${c}: ${getVal(cat, c) || '미반영'}`).join(' / ');
+        const cls = compact
+          ? activeTint
+          : 'bg-slate-50 border-slate-200 text-slate-400';
+        const timeText = compact ? `${compact} 반영` : '미반영';
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${cls}" title="${escapeHtml(label + ' AI 반영 기록 — ' + tipLines)}">
+          <span class="font-black">${escapeHtml(label)}</span>
+          <span class="opacity-60">·</span>
+          <span>${escapeHtml(timeText)}</span>
+        </span>`;
+      };
+
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      box.innerHTML = `
+        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 border border-indigo-200/80 text-[11px] font-black text-indigo-800">
+          <svg class="w-3 h-3 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>AI 자동입력 (${escapeHtml(carrier)})</span>
+        </span>
+        ${buildBadge('main', '주요', 'bg-emerald-50 border-emerald-200 text-emerald-800')}
+        ${buildBadge('budget', '저가', 'bg-sky-50 border-sky-200 text-sky-800')}
+        ${buildBadge('usim', '유심', 'bg-violet-50 border-violet-200 text-violet-800')}
+      `;
     }
 
     let test2HoldDragBound = false;
@@ -9621,6 +9725,7 @@ service cloud.firestore {
       test2BudgetDevices = [];
       test2BudgetDailyRows = { SK: [], KT: [], LG: [] };
       test2UsimRates = getDefaultTest2UsimRates();
+      test2AiTimestamps = getDefaultTest2AiTimestamps();
       let agBackup = null, sagBackup = null, tierBackup = null;
       if (restoreLocalBackup) {
         try {
@@ -9651,6 +9756,8 @@ service cloud.firestore {
             if (bRowsSaved) test2BudgetDailyRows = JSON.parse(bRowsSaved);
             const usimSaved = localStorage.getItem('phone_test2_usim_rates_' + sId);
             if (usimSaved) test2UsimRates = { ...getDefaultTest2UsimRates(), ...JSON.parse(usimSaved) };
+            const aiTsSaved = localStorage.getItem('phone_test2_ai_timestamps_' + sId);
+            if (aiTsSaved) test2AiTimestamps = { ...getDefaultTest2AiTimestamps(), ...JSON.parse(aiTsSaved) };
           }
         } catch (e) {}
       } else if (sId === 'test2') {
@@ -9661,11 +9768,14 @@ service cloud.firestore {
           if (bRowsSaved) test2BudgetDailyRows = JSON.parse(bRowsSaved);
           const usimSaved = localStorage.getItem('phone_test2_usim_rates_' + sId);
           if (usimSaved) test2UsimRates = { ...getDefaultTest2UsimRates(), ...JSON.parse(usimSaved) };
+          const aiTsSaved = localStorage.getItem('phone_test2_ai_timestamps_' + sId);
+          if (aiTsSaved) test2AiTimestamps = { ...getDefaultTest2AiTimestamps(), ...JSON.parse(aiTsSaved) };
         } catch (e) {}
       }
       if (sId === 'test2') {
         ensureTest2BudgetStateInitialized();
         ensureTest2UsimRatesInitialized();
+        ensureTest2AiTimestampsInitialized();
       }
       devices.forEach(d => {
         if (!d || d.id === 'empty') return;
@@ -10325,9 +10435,14 @@ service cloud.firestore {
         test2UsimRates = { ...getDefaultTest2UsimRates(), ...JSON.parse(JSON.stringify(data.test2UsimRates)) };
         try { localStorage.setItem('phone_test2_usim_rates_' + currentStoreId, JSON.stringify(test2UsimRates)); } catch(e) {}
       }
+      if (data.test2AiTimestamps && typeof data.test2AiTimestamps === 'object') {
+        test2AiTimestamps = { ...getDefaultTest2AiTimestamps(), ...JSON.parse(JSON.stringify(data.test2AiTimestamps)) };
+        try { localStorage.setItem('phone_test2_ai_timestamps_' + currentStoreId, JSON.stringify(test2AiTimestamps)); } catch(e) {}
+      }
       if (currentStoreId === 'test2') {
         ensureTest2BudgetStateInitialized();
         ensureTest2UsimRatesInitialized();
+        ensureTest2AiTimestampsInitialized();
       }
       if (data.test2ChannelBonuses && typeof data.test2ChannelBonuses === 'object') {
         test2ChannelBonuses = { '도매': 10, '온라인': 13, 'K1': 0, '특판': 0, ...data.test2ChannelBonuses };
@@ -10605,6 +10720,7 @@ service cloud.firestore {
           localStorage.setItem('phone_test2_budget_devices_' + sId, JSON.stringify(test2BudgetDevices));
           localStorage.setItem('phone_test2_budget_rows_' + sId, JSON.stringify(test2BudgetDailyRows));
           localStorage.setItem('phone_test2_usim_rates_' + sId, JSON.stringify(test2UsimRates));
+          localStorage.setItem('phone_test2_ai_timestamps_' + sId, JSON.stringify(test2AiTimestamps));
           localStorage.setItem('phone_test2_bonuses_' + sId, JSON.stringify(test2ChannelBonuses));
           localStorage.setItem('phone_test2_policy_notes_' + sId, JSON.stringify(test2PolicyNotes));
           localStorage.setItem('phone_test2_subsidy_catalog_' + sId, JSON.stringify(test2SubsidyCatalog));
@@ -10662,6 +10778,7 @@ service cloud.firestore {
         payload.test2BudgetDevices = JSON.parse(JSON.stringify(test2BudgetDevices || []));
         payload.test2BudgetDailyRows = JSON.parse(JSON.stringify(test2BudgetDailyRows || { SK: [], KT: [], LG: [] }));
         payload.test2UsimRates = JSON.parse(JSON.stringify(test2UsimRates || getDefaultTest2UsimRates()));
+        payload.test2AiTimestamps = JSON.parse(JSON.stringify(test2AiTimestamps || getDefaultTest2AiTimestamps()));
         payload.test2ChannelBonuses = JSON.parse(JSON.stringify(test2ChannelBonuses));
         payload.test2PolicyNotes = JSON.parse(JSON.stringify(test2PolicyNotes));
       }
@@ -21577,12 +21694,16 @@ JSON 규격:
     }
 
     function updateRebateCarrierBadges() {
+      const queuedCarriers = [];
       ['SK', 'KT', 'LG'].forEach(c => {
         const badge = document.getElementById(`rebateCarrierBadge-${c}`);
-        if (!badge) return;
         const slots = getActiveRebateSlots(c);
         const imgCount = ['wholesale', 'online', 'etc'].reduce((acc, k) => acc + (slots[k]?.images?.length || 0), 0);
         const polCount = ['wholesale', 'online', 'etc'].filter(k => (slots[k]?.policyText || '').trim().length > 0).length;
+        if (imgCount > 0 || polCount > 0) {
+          queuedCarriers.push(imgCount > 0 ? `${c}(${imgCount}장)` : `${c}(정책)`);
+        }
+        if (!badge) return;
         if (imgCount > 0) {
           badge.innerText = `${imgCount}장`;
           badge.classList.remove('hidden');
@@ -21593,6 +21714,27 @@ JSON 규격:
           badge.classList.add('hidden');
         }
       });
+
+      const activeCarriersWithAny = ['SK', 'KT', 'LG'].filter(c => {
+        const slots = getActiveRebateSlots(c);
+        return ['wholesale', 'online', 'etc'].some(k => (slots[k]?.images?.length || 0) > 0 || (slots[k]?.policyText || '').trim().length > 0);
+      });
+      const runBtnText = document.getElementById('btnRebateRunAnalysisText');
+      const batchHint = document.getElementById('rebateBatchQueueHint');
+      if (runBtnText) {
+        runBtnText.innerText = activeCarriersWithAny.length >= 2
+          ? `${activeCarriersWithAny.join(' · ')} 일괄 AI 단가 분석 및 자동입력`
+          : 'AI 단가 분석 및 자동입력';
+      }
+      if (batchHint) {
+        if (activeCarriersWithAny.length >= 2) {
+          batchHint.innerText = `${queuedCarriers.join(' + ')} 한 번에 순서대로 분석`;
+          batchHint.classList.remove('hidden');
+        } else {
+          batchHint.innerText = '';
+          batchHint.classList.add('hidden');
+        }
+      }
     }
 
     function selectRebateAutoCarrier(carrier) {
@@ -21839,17 +21981,21 @@ JSON 규격:
       renderAllRebateSlotTabMeta();
     }
 
+    function clearRebateAutoSlotsForCarrier(carrier, refreshUi = true) {
+      const targetCarrier = carrier || getActiveRebateCarrier();
+      rebateAutoState.slotsByCarrier[targetCarrier] = createEmptyRebateSlots();
+      if (refreshUi && targetCarrier === getActiveRebateCarrier()) {
+        const polTextarea = document.getElementById('rebatePolicyTextInput');
+        if (polTextarea) polTextarea.value = '';
+        renderRebateImagePreviews();
+        renderAllRebateSlotTabMeta();
+      } else if (refreshUi) {
+        updateRebateCarrierBadges();
+      }
+    }
+
     function clearAllRebateAutoSlots() {
-      const carrier = getActiveRebateCarrier();
-      const slots = getActiveRebateSlots(carrier);
-      ['wholesale', 'online', 'etc'].forEach(k => {
-        slots[k].images = [];
-        slots[k].policyText = '';
-      });
-      const polTextarea = document.getElementById('rebatePolicyTextInput');
-      if (polTextarea) polTextarea.value = '';
-      renderRebateImagePreviews();
-      renderAllRebateSlotTabMeta();
+      clearRebateAutoSlotsForCarrier(getActiveRebateCarrier(), true);
     }
 
     function renderRebateImagePreviews() {
@@ -23068,19 +23214,22 @@ JSON 응답 스키마:
         return;
       }
 
-      const carrier = getActiveRebateCarrier();
-      const slots = getActiveRebateSlots(carrier);
-      const activeSlots = ['wholesale', 'online', 'etc']
-        .map(k => ({
-          key: k,
-          channel: getRebateSlotChannelName(k, carrier),
-          images: slots[k].images || [],
-          policyText: (slots[k].policyText || '').trim()
-        }))
-        .filter(s => s.images.length > 0 || s.policyText.length > 0);
+      const carrierTasks = ['SK', 'KT', 'LG'].map(c => {
+        const slots = getActiveRebateSlots(c);
+        const activeSlots = ['wholesale', 'online', 'etc']
+          .map(k => ({
+            key: k,
+            channel: getRebateSlotChannelName(k, c),
+            images: slots[k].images || [],
+            policyText: (slots[k].policyText || '').trim()
+          }))
+          .filter(s => s.images.length > 0 || s.policyText.length > 0);
+        return { carrier: c, activeSlots };
+      }).filter(t => t.activeSlots.length > 0);
 
-      if (activeSlots.every(s => s.images.length === 0)) {
-        alert(`[${carrier}] 도매 · 온라인 · 기타 슬롯 중 최소 한 곳에 단가표 이미지를 넣어주세요!`);
+      const hasAnyImage = carrierTasks.some(t => t.activeSlots.some(s => s.images.length > 0));
+      if (carrierTasks.length === 0 || !hasAnyImage) {
+        alert('SK · KT · LG 중 최소 한 곳의 단가처 슬롯에 단가표 이미지를 넣어주세요!');
         return;
       }
 
@@ -23091,63 +23240,155 @@ JSON 응답 스키마:
       rebateAutoAbortController = new AbortController();
       const abortSignal = rebateAutoAbortController.signal;
       showRebateAutoStep('loading');
+      const loadingTitle = document.getElementById('rebateAutoLoadingTitle');
       const loadingMsg = document.getElementById('rebateAutoLoadingMsg');
 
+      const appliedSummaries = [];
+      const allChangedItems = [];
+      const batchSnapshots = {};
+      const batchCarriers = [];
+      let initialBudgetDevicesSnapshot = null;
+
       try {
-        const channelResults = [];
-        let usedLiteFallback = false;
-        for (let i = 0; i < activeSlots.length; i++) {
-          const slot = activeSlots[i];
-          const chBonus = Number(test2ChannelBonuses[slot.channel] || 0);
-          if (slot.images.length === 0) {
-            const baseLabel = `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 구두정책 분석 중...`;
-            if (loadingMsg) loadingMsg.innerText = baseLabel;
-            const data = await executeGeminiGenerateContent(
-              apiKey,
-              [{ text: buildRebatePromptForSlot(carrier, slot.channel, chBonus, slot.policyText, 0, 1, 1) }],
-              {
-                signal: abortSignal,
-                timeoutMs: 90000,
-                onModelAttempt: (modelName) => {
-                  if (loadingMsg) loadingMsg.innerText = `${baseLabel} (${modelName})`;
-                }
-              }
-            );
-            if (data && data._isLiteFallback) usedLiteFallback = true;
-            const parsed = extractJsonFromGeminiResponse(data);
-            channelResults.push({ channel: slot.channel, channelBonus: chBonus, parsed });
-          } else {
-            const perImgParsed = [];
-            for (let imgIdx = 0; imgIdx < slot.images.length; imgIdx++) {
-              const img = slot.images[imgIdx];
-              const imgLabel = slot.images.length > 1
-                ? `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 단가표 ${imgIdx + 1}/${slot.images.length}장 정밀 분석 중...`
-                : `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 단가표와 구두정책 분석 중...`;
-              if (loadingMsg) loadingMsg.innerText = imgLabel;
-              const parts = [
-                { inlineData: { mimeType: img.mimeType || 'image/jpeg', data: img.base64 } },
-                { text: buildRebatePromptForSlot(carrier, slot.channel, chBonus, imgIdx === 0 ? slot.policyText : '', 1, imgIdx + 1, slot.images.length) }
-              ];
-              const data = await executeGeminiGenerateContent(apiKey, parts, {
-                signal: abortSignal,
-                timeoutMs: 90000,
-                onModelAttempt: (modelName) => {
-                  if (loadingMsg) loadingMsg.innerText = `${imgLabel} (${modelName})`;
-                }
-              });
-              if (data && data._isLiteFallback) usedLiteFallback = true;
-              perImgParsed.push(extractJsonFromGeminiResponse(data));
-            }
-            const mergedParsed = mergeParsedSlotResults(perImgParsed, carrier);
-            channelResults.push({ channel: slot.channel, channelBonus: chBonus, parsed: mergedParsed });
+        for (let cIdx = 0; cIdx < carrierTasks.length; cIdx++) {
+          const task = carrierTasks[cIdx];
+          const carrier = task.carrier;
+          const activeSlots = task.activeSlots;
+          if (loadingTitle) {
+            loadingTitle.innerText = carrierTasks.length > 1
+              ? `[${cIdx + 1}/${carrierTasks.length}] ${carrier} 단가표와 구두정책 분석 중...`
+              : `${carrier} 단가표와 구두정책을 분석하고 있습니다...`;
           }
+
+          const channelResults = [];
+          let usedLiteFallback = false;
+          for (let i = 0; i < activeSlots.length; i++) {
+            const slot = activeSlots[i];
+            const chBonus = Number(test2ChannelBonuses[slot.channel] || 0);
+            const prefixLabel = carrierTasks.length > 1
+              ? `[${carrier} (${cIdx + 1}/${carrierTasks.length}) · ${i + 1}/${activeSlots.length}]`
+              : `[${i + 1}/${activeSlots.length}]`;
+            if (slot.images.length === 0) {
+              const baseLabel = `${prefixLabel} ${carrier} ${slot.channel} 구두정책 분석 중...`;
+              if (loadingMsg) loadingMsg.innerText = baseLabel;
+              const data = await executeGeminiGenerateContent(
+                apiKey,
+                [{ text: buildRebatePromptForSlot(carrier, slot.channel, chBonus, slot.policyText, 0, 1, 1) }],
+                {
+                  signal: abortSignal,
+                  timeoutMs: 90000,
+                  onModelAttempt: (modelName) => {
+                    if (loadingMsg) loadingMsg.innerText = `${baseLabel} (${modelName})`;
+                  }
+                }
+              );
+              if (data && data._isLiteFallback) usedLiteFallback = true;
+              const parsed = extractJsonFromGeminiResponse(data);
+              channelResults.push({ channel: slot.channel, channelBonus: chBonus, parsed });
+            } else {
+              const perImgParsed = [];
+              for (let imgIdx = 0; imgIdx < slot.images.length; imgIdx++) {
+                const img = slot.images[imgIdx];
+                const imgLabel = slot.images.length > 1
+                  ? `${prefixLabel} ${carrier} ${slot.channel} 단가표 ${imgIdx + 1}/${slot.images.length}장 정밀 분석 중...`
+                  : `${prefixLabel} ${carrier} ${slot.channel} 단가표와 구두정책 분석 중...`;
+                if (loadingMsg) loadingMsg.innerText = imgLabel;
+                const parts = [
+                  { inlineData: { mimeType: img.mimeType || 'image/jpeg', data: img.base64 } },
+                  { text: buildRebatePromptForSlot(carrier, slot.channel, chBonus, imgIdx === 0 ? slot.policyText : '', 1, imgIdx + 1, slot.images.length) }
+                ];
+                const data = await executeGeminiGenerateContent(apiKey, parts, {
+                  signal: abortSignal,
+                  timeoutMs: 90000,
+                  onModelAttempt: (modelName) => {
+                    if (loadingMsg) loadingMsg.innerText = `${imgLabel} (${modelName})`;
+                  }
+                });
+                if (data && data._isLiteFallback) usedLiteFallback = true;
+                perImgParsed.push(extractJsonFromGeminiResponse(data));
+              }
+              const mergedParsed = mergeParsedSlotResults(perImgParsed, carrier);
+              channelResults.push({ channel: slot.channel, channelBonus: chBonus, parsed: mergedParsed });
+            }
+          }
+
+          if (loadingMsg) loadingMsg.innerText = `${carrier} 단가처별 최고 리베이트 비교 산정 및 반영 중...`;
+          if (!initialBudgetDevicesSnapshot) {
+            initialBudgetDevicesSnapshot = JSON.parse(JSON.stringify(test2BudgetDevices || []));
+          }
+          const summary = applyMultiChannelRebatesToTest2Store(channelResults, {
+            carrier,
+            startedAt: startedInfo,
+            usedLiteFallback,
+            skipUiFinish: true
+          });
+          if (summary) {
+            appliedSummaries.push(summary);
+            batchCarriers.push(carrier);
+            batchSnapshots[carrier] = summary.backupSnapshot;
+            if (Array.isArray(summary.changedItems)) {
+              allChangedItems.push(...summary.changedItems);
+            }
+          }
+          // 분석 반영 완료된 통신사의 이미지 및 구두정책은 즉시 초기화
+          clearRebateAutoSlotsForCarrier(carrier, true);
         }
 
-        if (loadingMsg) loadingMsg.innerText = '단가처별 최고 리베이트를 비교 산정하고 입력표에 반영하는 중...';
         rebateAutoAbortController = null;
-        applyMultiChannelRebatesToTest2Store(channelResults, { carrier, startedAt: startedInfo, usedLiteFallback });
+        rebateAutoState.lastBackup = {
+          carriers: batchCarriers,
+          snapshots: batchSnapshots,
+          initialBudgetDevices: initialBudgetDevicesSnapshot
+        };
+
+        const totalTouched = appliedSummaries.reduce((acc, s) => acc + (s.touchedDeviceCount || 0), 0);
+        const allMismatches = [...new Set(appliedSummaries.flatMap(s => s.mismatches || []))];
+        const stayCarrier = batchCarriers.includes(activeInputCarrier) ? activeInputCarrier : (batchCarriers[0] || activeInputCarrier);
+
+        showRebateAutoStep('done');
+        if (loadingTitle) {
+          loadingTitle.innerText = batchCarriers.length > 1
+            ? `${batchCarriers.join(' · ')} 일괄 자동입력 완료!`
+            : `${batchCarriers[0]} 자동입력 완료!`;
+        }
+        if (loadingMsg) {
+          loadingMsg.innerText = appliedSummaries
+            .map(s => `${s.carrier}(${s.newlyAnalyzedChannels.join('+')} · ${s.touchedDeviceCount}기종)`)
+            .join(' / ');
+        }
+
+        activeInputCarrier = stayCarrier;
+        setCarrierInput(stayCarrier);
+        render();
+
+        const bannerTitle = batchCarriers.length > 1
+          ? `${batchCarriers.join(' · ')} AI 일괄 자동단가입력 완료 (총 ${totalTouched}건 반영 · 이미지/정책 자동 초기화됨)`
+          : `${batchCarriers[0]} AI 자동단가입력 완료 (${totalTouched}개 기종 · 보유 단가처: ${appliedSummaries[0]?.usedChannels.join(' + ') || ''})`;
+        showDailyAutoAppliedBanner(bannerTitle, allMismatches.length > 0 ? allMismatches.join(' / ') : '');
+
+        const auditDesc = appliedSummaries
+          .map(s => `${s.carrier}(${s.newlyAnalyzedChannels.join('·')} ${s.touchedDeviceCount}기종)`)
+          .join(', ');
+        scheduleStoreSave('AI 단가 자동입력', auditDesc);
+
+        setTimeout(() => {
+          closeRebateAutoModal();
+          triggerRebateCellGlow(allChangedItems);
+        }, 650);
       } catch (err) {
         rebateAutoAbortController = null;
+        if (appliedSummaries.length > 0) {
+          rebateAutoState.lastBackup = {
+            carriers: batchCarriers,
+            snapshots: batchSnapshots,
+            initialBudgetDevices: initialBudgetDevicesSnapshot
+          };
+          render();
+          const partialDesc = appliedSummaries
+            .map(s => `${s.carrier}(${s.newlyAnalyzedChannels.join('·')} ${s.touchedDeviceCount}기종)`)
+            .join(', ');
+          scheduleStoreSave('AI 단가 자동입력', partialDesc);
+        }
         if (err && err.isUserAborted) {
           showRebateAutoStep('input');
           return;
@@ -23208,16 +23449,17 @@ JSON 응답 스키마:
     }
 
     function applyMultiChannelRebatesToTest2Store(channelResults, opts) {
-      const { carrier, startedAt, usedLiteFallback } = opts;
+      const { carrier, startedAt, usedLiteFallback, skipUiFinish } = opts;
       const startStamp = startedAt && startedAt.full ? startedAt : formatAiStartDateTime(new Date());
       const resultsArr = Array.isArray(channelResults) ? channelResults : [];
+      ensureTest2AiTimestampsInitialized();
 
       const prevNote = (test2PolicyNotes && test2PolicyNotes[carrier])
         ? JSON.parse(JSON.stringify(test2PolicyNotes[carrier]))
         : null;
 
       // 되돌리기 스냅샷 저장
-      rebateAutoState.lastBackup = {
+      const backupSnapshot = {
         carrier,
         rates: JSON.parse(JSON.stringify(devices.map(d => ({
           id: d.id,
@@ -23230,8 +23472,10 @@ JSON 응답 스키마:
         })))),
         budgetDevices: JSON.parse(JSON.stringify(test2BudgetDevices || [])),
         budgetRows: JSON.parse(JSON.stringify((test2BudgetDailyRows && test2BudgetDailyRows[carrier]) || [])),
-        policyNote: prevNote
+        policyNote: prevNote,
+        aiTimestamps: JSON.parse(JSON.stringify(test2AiTimestamps))
       };
+      rebateAutoState.lastBackup = backupSnapshot;
 
       const mismatches = [];
       if (usedLiteFallback) {
@@ -23511,6 +23755,8 @@ JSON 응답 스키마:
       // 전기종 우선 기본 단가처('도매') 유지, 단 저가형은 도매에 없고 온라인 등에만 있으면 보유 채널로 자동 폴백 표시
       const changedItems = [];
       let touchedDeviceCount = 0;
+      let mainTouchedCount = 0;
+      let budgetTouchedCount = 0;
       const channelsWithDataByBucket = { gongsiMnp: new Set(), gongsiChg: new Set(), sunyakMnp: new Set(), sunyakChg: new Set() };
       Object.values(mergedRawByDevice).forEach(entry => {
         if (!entry) return;
@@ -23614,11 +23860,39 @@ JSON 응답 스키마:
             });
           }
         });
-        if (devTouched) touchedDeviceCount++;
+        if (devTouched) {
+          touchedDeviceCount++;
+          if (isBudgetDev) budgetTouchedCount++;
+          else mainTouchedCount++;
+        }
       });
 
       syncTest2BudgetRowsForCarrier(carrier);
+      ensureTest2AiTimestampsInitialized();
+      if (mainTouchedCount > 0 || budgetTouchedCount === 0) {
+        test2AiTimestamps.main[carrier] = startStamp.full;
+      }
+      if (budgetTouchedCount > 0 || ((test2BudgetDailyRows[carrier] || []).some(id => id && id !== 'empty' && mergedRawByDevice[id]))) {
+        test2AiTimestamps.budget[carrier] = startStamp.full;
+      }
       if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
+
+      const summary = {
+        carrier,
+        touchedDeviceCount,
+        mainTouchedCount,
+        budgetTouchedCount,
+        newlyAnalyzedChannels,
+        usedChannels,
+        mismatches,
+        changedItems,
+        backupSnapshot
+      };
+      if (skipUiFinish) {
+        return summary;
+      }
+
+      clearRebateAutoSlotsForCarrier(carrier, true);
 
       // 모달 내 완료 상태 표시 후 바로 리베이트 테이블 화면으로 복귀
       showRebateAutoStep('done');
@@ -23640,6 +23914,7 @@ JSON 응답 스키마:
         closeRebateAutoModal();
         triggerRebateCellGlow(changedItems);
       }, 650);
+      return summary;
     }
 
     function showPolicyChangeNoticeBanner(htmlContent, isWarning = false) {
@@ -24207,28 +24482,52 @@ JSON 응답 스키마:
     function undoLastRebateAutoApply() {
       const snap = rebateAutoState.lastBackup;
       if (!snap) return;
-      const c = snap.carrier;
-      snap.rates.forEach(r => {
-        const d = findDailyDeviceById(r.id);
-        if (!d) return;
-        if (r.rate && d.rate) d.rate[c] = JSON.parse(JSON.stringify(r.rate));
-        if (r.loc && d.loc) d.loc[c] = JSON.parse(JSON.stringify(r.loc));
-        if (r.agency && d.agency) d.agency[c] = JSON.parse(JSON.stringify(r.agency));
-        if (r.rateSunyak && d.rateSunyak) d.rateSunyak[c] = JSON.parse(JSON.stringify(r.rateSunyak));
-        if (r.locSunyak && d.locSunyak) d.locSunyak[c] = JSON.parse(JSON.stringify(r.locSunyak));
-        if (r.agencySunyak && d.agencySunyak) d.agencySunyak[c] = JSON.parse(JSON.stringify(r.agencySunyak));
-      });
-      if (Array.isArray(snap.budgetDevices)) {
-        test2BudgetDevices = JSON.parse(JSON.stringify(snap.budgetDevices));
+
+      const restoreSingle = (s) => {
+        if (!s || !s.carrier) return;
+        const c = s.carrier;
+        (s.rates || []).forEach(r => {
+          const d = findDailyDeviceById(r.id);
+          if (!d) return;
+          if (r.rate && d.rate) d.rate[c] = JSON.parse(JSON.stringify(r.rate));
+          if (r.loc && d.loc) d.loc[c] = JSON.parse(JSON.stringify(r.loc));
+          if (r.agency && d.agency) d.agency[c] = JSON.parse(JSON.stringify(r.agency));
+          if (r.rateSunyak && d.rateSunyak) d.rateSunyak[c] = JSON.parse(JSON.stringify(r.rateSunyak));
+          if (r.locSunyak && d.locSunyak) d.locSunyak[c] = JSON.parse(JSON.stringify(r.locSunyak));
+          if (r.agencySunyak && d.agencySunyak) d.agencySunyak[c] = JSON.parse(JSON.stringify(r.agencySunyak));
+        });
+        if (Array.isArray(s.budgetRows)) {
+          test2BudgetDailyRows[c] = JSON.parse(JSON.stringify(s.budgetRows));
+        }
+        test2PolicyNotes[c] = s.policyNote ? JSON.parse(JSON.stringify(s.policyNote)) : null;
+      };
+
+      let label = '';
+      if (Array.isArray(snap.carriers) && snap.snapshots) {
+        if (Array.isArray(snap.initialBudgetDevices)) {
+          test2BudgetDevices = JSON.parse(JSON.stringify(snap.initialBudgetDevices));
+        }
+        snap.carriers.forEach(c => restoreSingle(snap.snapshots[c]));
+        const firstSnap = snap.snapshots[snap.carriers[0]];
+        if (firstSnap && firstSnap.aiTimestamps) {
+          test2AiTimestamps = JSON.parse(JSON.stringify(firstSnap.aiTimestamps));
+        }
+        label = snap.carriers.join(' · ');
+      } else {
+        if (Array.isArray(snap.budgetDevices)) {
+          test2BudgetDevices = JSON.parse(JSON.stringify(snap.budgetDevices));
+        }
+        restoreSingle(snap);
+        if (snap.aiTimestamps) {
+          test2AiTimestamps = JSON.parse(JSON.stringify(snap.aiTimestamps));
+        }
+        label = snap.carrier || '';
       }
-      if (Array.isArray(snap.budgetRows)) {
-        test2BudgetDailyRows[c] = JSON.parse(JSON.stringify(snap.budgetRows));
-      }
-      test2PolicyNotes[c] = snap.policyNote ? JSON.parse(JSON.stringify(snap.policyNote)) : null;
+
       rebateAutoState.lastBackup = null;
       dismissDailyAutoAppliedBanner();
       render();
-      scheduleStoreSave('AI 단가 자동입력 되돌리기', `${c} 자동 반영 직전 상태로 복구`);
+      scheduleStoreSave('AI 단가 자동입력 되돌리기', `${label} 자동 반영 직전 상태로 복구`);
       closeRebateAutoModal();
     }
 
@@ -24432,6 +24731,29 @@ JSON 응답 스키마:
       return test2UsimModalState.etcChannelByCarrier[carrier] || 'K1';
     }
 
+    function updateTest2UsimCarrierBadges() {
+      const activeCarriers = [];
+      ['SK', 'KT', 'LG'].forEach(c => {
+        const badge = document.getElementById(`usimCarrierBadge-${c}`);
+        const slots = test2UsimModalState.slotsByCarrier[c] || createEmptyRebateSlots();
+        const imgCount = ['wholesale', 'online', 'etc'].reduce((acc, k) => acc + (slots[k]?.images?.length || 0), 0);
+        if (imgCount > 0) activeCarriers.push(c);
+        if (!badge) return;
+        if (imgCount > 0) {
+          badge.innerText = `${imgCount}장`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      });
+      const runBtnText = document.getElementById('btnUsimRunAnalysisText');
+      if (runBtnText) {
+        runBtnText.innerText = activeCarriers.length >= 2
+          ? `${activeCarriers.join(' · ')} 유심 단가 일괄 분석 및 저장`
+          : '유심 단가 분석 및 저장';
+      }
+    }
+
     function selectTest2UsimCarrier(carrier) {
       test2UsimModalState.carrier = carrier;
       const styles = {
@@ -24443,12 +24765,13 @@ JSON 응답 스키마:
         const btn = document.getElementById(`usimCarrierBtn-${c}`);
         if (!btn) return;
         btn.className = (c === carrier)
-          ? `py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer ${styles[c]}`
-          : 'py-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-500 transition cursor-pointer';
+          ? `py-2 rounded-xl border-2 text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${styles[c]}`
+          : 'py-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-500 transition cursor-pointer flex items-center justify-center gap-1.5';
       });
       const etcSel = document.getElementById('usimEtcChannelSelect');
       if (etcSel) etcSel.value = test2UsimModalState.etcChannelByCarrier[carrier] || 'K1';
       selectTest2UsimSlot(test2UsimModalState.activeSlotByCarrier[carrier] || 'wholesale');
+      updateTest2UsimCarrierBadges();
     }
 
     function selectTest2UsimSlot(slotKey) {
@@ -24480,6 +24803,7 @@ JSON 응답 스키마:
       if (lbl) lbl.innerText = `[${carrier} · ${chName}] 유심 단가표 이미지`;
       if (txt) txt.value = slot.policyText || '';
       renderTest2UsimPreviews();
+      updateTest2UsimCarrierBadges();
     }
 
     function changeTest2UsimEtcChannel(val) {
@@ -24586,19 +24910,22 @@ JSON 스키마:
         alert('AI 분석 키가 없습니다. 관리자에게 문의해 주세요.');
         return;
       }
-      const carrier = test2UsimModalState.carrier || 'SK';
-      const slots = test2UsimModalState.slotsByCarrier[carrier] || createEmptyRebateSlots();
-      const activeSlots = ['wholesale', 'online', 'etc']
-        .map(k => ({
-          key: k,
-          channel: getActiveTest2UsimSlotChannel(k, carrier),
-          images: (slots[k] && slots[k].images) || [],
-          policyText: ((slots[k] && slots[k].policyText) || '').trim()
-        }))
-        .filter(s => s.images.length > 0 || s.policyText.length > 0);
 
-      if (activeSlots.every(s => s.images.length === 0)) {
-        alert(`[${carrier}] 도매 · 온라인 · 기타 슬롯 중 최소 한 곳에 유심 단가표 이미지를 넣어주세요!`);
+      const carrierTasks = ['SK', 'KT', 'LG'].map(c => {
+        const slots = test2UsimModalState.slotsByCarrier[c] || createEmptyRebateSlots();
+        const activeSlots = ['wholesale', 'online', 'etc']
+          .map(k => ({
+            key: k,
+            channel: getActiveTest2UsimSlotChannel(k, c),
+            images: (slots[k] && slots[k].images) || [],
+            policyText: ((slots[k] && slots[k].policyText) || '').trim()
+          }))
+          .filter(s => s.images.length > 0 || s.policyText.length > 0);
+        return { carrier: c, activeSlots };
+      }).filter(t => t.activeSlots.some(s => s.images.length > 0));
+
+      if (carrierTasks.length === 0) {
+        alert('SK · KT · LG 중 최소 한 곳에 유심 단가표 이미지를 넣어주세요!');
         return;
       }
 
@@ -24608,52 +24935,85 @@ JSON 스키마:
       if (stepIn) stepIn.classList.add('hidden');
       if (stepLoad) { stepLoad.classList.remove('hidden'); stepLoad.classList.add('flex'); }
 
+      const appliedCarriers = [];
+      let totalItems = 0;
+
       try {
         ensureTest2UsimRatesInitialized();
-        const analyzedChannels = [];
-        const newItemsByChannel = [];
+        ensureTest2AiTimestampsInitialized();
+        const stampFull = formatAiStartDateTime(new Date()).full;
 
-        for (let i = 0; i < activeSlots.length; i++) {
-          const slot = activeSlots[i];
-          if (loadMsg) loadMsg.innerText = `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 유심 단가표 분석 중...`;
-          const parts = slot.images.map(img => ({ inlineData: { mimeType: img.mimeType || 'image/jpeg', data: img.base64 } }));
-          parts.push({ text: buildTest2UsimPromptForSlot(carrier, slot.channel, slot.policyText) });
-          const data = await executeGeminiGenerateContent(apiKey, parts);
-          const parsed = extractJsonFromGeminiResponse(data);
-          const list = Array.isArray(parsed.usimItems) ? parsed.usimItems : [];
-          analyzedChannels.push(slot.channel);
-          list.forEach((it, idx) => {
-            if (!it) return;
-            newItemsByChannel.push({
-              id: `usim_${Date.now().toString(36)}_${i}_${idx}`,
-              channel: slot.channel,
-              agency: String(it.agency || '기본').trim() || '기본',
-              openType: /신규/.test(it.openType || '') ? (/번이/.test(it.openType || '') ? '번이·신규' : '신규') : '번이',
-              price: (it.price !== undefined && it.price !== null && !isNaN(Number(it.price))) ? Number(it.price) : String(it.price || ''),
-              plan: String(it.plan || '').trim(),
-              shortCondition: String(it.shortCondition || '상세 조건 확인').trim(),
-              detailCondition: String(it.detailCondition || it.shortCondition || '').trim()
+        for (let cIdx = 0; cIdx < carrierTasks.length; cIdx++) {
+          const task = carrierTasks[cIdx];
+          const carrier = task.carrier;
+          const activeSlots = task.activeSlots.filter(s => s.images.length > 0);
+          const analyzedChannels = [];
+          const newItemsByChannel = [];
+
+          for (let i = 0; i < activeSlots.length; i++) {
+            const slot = activeSlots[i];
+            if (loadMsg) {
+              loadMsg.innerText = carrierTasks.length > 1
+                ? `[${carrier} (${cIdx + 1}/${carrierTasks.length}) · ${i + 1}/${activeSlots.length}] ${slot.channel} 유심 단가표 분석 중...`
+                : `[${i + 1}/${activeSlots.length}] ${carrier} ${slot.channel} 유심 단가표 분석 중...`;
+            }
+            const parts = slot.images.map(img => ({ inlineData: { mimeType: img.mimeType || 'image/jpeg', data: img.base64 } }));
+            parts.push({ text: buildTest2UsimPromptForSlot(carrier, slot.channel, slot.policyText) });
+            const data = await executeGeminiGenerateContent(apiKey, parts);
+            const parsed = extractJsonFromGeminiResponse(data);
+            const list = Array.isArray(parsed.usimItems) ? parsed.usimItems : [];
+            analyzedChannels.push(slot.channel);
+            list.forEach((it, idx) => {
+              if (!it) return;
+              newItemsByChannel.push({
+                id: `usim_${Date.now().toString(36)}_${cIdx}_${i}_${idx}`,
+                channel: slot.channel,
+                agency: String(it.agency || '기본').trim() || '기본',
+                openType: /신규/.test(it.openType || '') ? (/번이/.test(it.openType || '') ? '번이·신규' : '신규') : '번이',
+                price: (it.price !== undefined && it.price !== null && !isNaN(Number(it.price))) ? Number(it.price) : String(it.price || ''),
+                plan: String(it.plan || '').trim(),
+                shortCondition: String(it.shortCondition || '상세 조건 확인').trim(),
+                detailCondition: String(it.detailCondition || it.shortCondition || '').trim()
+              });
             });
-          });
+          }
+
+          const existingKept = (test2UsimRates[carrier].items || []).filter(it => it && !analyzedChannels.includes(it.channel));
+          test2UsimRates[carrier] = {
+            updatedAt: stampFull,
+            items: [...existingKept, ...newItemsByChannel]
+          };
+          test2AiTimestamps.usim[carrier] = stampFull;
+          appliedCarriers.push(carrier);
+          totalItems += newItemsByChannel.length;
+
+          // 완료된 통신사 유심 입력 이미지·메모 초기화
+          test2UsimModalState.slotsByCarrier[carrier] = createEmptyRebateSlots();
         }
 
-        const existingKept = (test2UsimRates[carrier].items || []).filter(it => it && !analyzedChannels.includes(it.channel));
-        test2UsimRates[carrier] = {
-          updatedAt: formatAiStartDateTime(new Date()).date,
-          items: [...existingKept, ...newItemsByChannel]
-        };
+        const txt = document.getElementById('usimPolicyTextInput');
+        if (txt) txt.value = '';
+        renderTest2UsimPreviews();
+        updateTest2UsimCarrierBadges();
 
         closeTest2UsimModal();
-        activeInputCarrier = carrier;
-        setCarrierInput(carrier);
+        const stayCarrier = appliedCarriers.includes(activeInputCarrier) ? activeInputCarrier : (appliedCarriers[0] || activeInputCarrier);
+        activeInputCarrier = stayCarrier;
+        setCarrierInput(stayCarrier);
         setTest2DailyViewMode('budget');
         if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
-        scheduleStoreSave('유심 단가 AI 입력', `${carrier} (${analyzedChannels.join('·')}) 유심 ${newItemsByChannel.length}건 반영`);
-        showGeneralToast(`[${carrier}] 유심개통 단가 ${newItemsByChannel.length}건이 상단 표에 반영되었습니다.`);
+        scheduleStoreSave('유심 단가 AI 입력', `${appliedCarriers.join('·')} 유심 ${totalItems}건 반영`);
+        showGeneralToast(`[${appliedCarriers.join(' · ')}] 유심개통 단가 ${totalItems}건이 상단 표에 반영되었습니다.`);
       } catch (err) {
+        if (appliedCarriers.length > 0) {
+          if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups();
+          renderTest2AiStatusBar();
+          scheduleStoreSave('유심 단가 AI 입력', `${appliedCarriers.join('·')} 유심 ${totalItems}건 반영`);
+        }
         console.error('USIM analysis error:', err);
         if (stepIn) stepIn.classList.remove('hidden');
         if (stepLoad) { stepLoad.classList.add('hidden'); stepLoad.classList.remove('flex'); }
+        updateTest2UsimCarrierBadges();
         alert('유심 단가표 분석 중 오류가 발생했습니다:\n' + (err.message || err));
       }
     }
