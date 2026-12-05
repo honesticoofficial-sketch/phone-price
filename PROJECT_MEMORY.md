@@ -4393,3 +4393,19 @@ service cloud.firestore {
    - **`T-economy KB국민카드` (`skt_kb_teconomy`)**: 이벤트 페이지(`MBBV0004?evntId=1001426`)로 연결되던 URL을 타 국민카드 4종과 동일한 직접 신청 페이지 **`https://m.kbcard.com/CRD/DVIEW/MCAMCXHIACRC0002?mainCC=b&allianceCode=04288`**(`KB Pay에서 카드신청` / `웹에서 카드신청` 확인)로 통일.
 3. **무결성 · CDP · 시크릿 스캔 검증 후 GitHub `main` 반영**:
    - `audit_all_41_cards_deep.ps1` (`0` 오류), `verify_cross_check_urls.ps1` (41/41 PASS), `verify_36m_and_qr_cdp.ps1` (실시간 A4 미리보기·드롭다운·QR·스크린샷 및 JS 에러 `0건` 검증) 통과 후 GitHub `main` 푸시 완료.
+
+---
+
+## 115. 🎨 [제115장] 시세상세내역 하단 `DAN KOK SYSTEM` 문구 삭제 & 제휴카드안내서 A4 미리보기 비율/반응형 스케일 최적화 (2026-12-05)
+
+1. **`시세상세내역` 하단 영문 표기(`DAN KOK SYSTEM`) 제거**:
+   - `#detailSheetCard` 하단 안내 문구 우측의 `<span class="font-extrabold text-slate-400">DAN KOK SYSTEM</span>` 요소를 삭제해 화면 및 클립보드 복사 이미지가 깔끔하게 출력되도록 정리.
+2. **`제휴카드안내서` 결과물 미리보기 A4 비율 및 반응형 스케일 보정**:
+   - **원인**: `#cardA4Sheet`가 `min-w-[760px]`로 고정된 상태에서 `1280px` 미만 창 크기·배율(1150px, 모바일 등)에서는 `#cardPreviewWrapper`보다 넓어 좌우가 잘리고, `<640px` 뷰포트에서는 `sm:` 반응형 클래스(`grid-cols-1 sm:grid-cols-2` 등)가 작동해 세로로 길어지며, Tailwind v3 미지원 클래스(`h-22`, `w-22`, `w-26`, `h-18`) 및 최소 높이 미지정으로 A4(`210 × 297 mm`) 비율이 틀어졌음. 또한 좌측 카드 요약 박스 ID 불일치(`selectedCardSummaryBox` vs `affCardSummaryBox`)로 빈 박스가 노출되고 있었음.
+   - **조치**:
+     - `#cardPreviewStage` 래퍼와 `fitCardPreviewScale()`(`ResizeObserver` + `resize` 연동)을 신설해 어느 화면 크기에서도 `760px` A4 원형 레이아웃이 잘림 없이 비율 그대로 축소·정렬되도록 개선.
+     - `#cardA4Sheet`에 `min-h-[1075px]` (`760 × 297/210`, exact `1:1.414`) 및 `flex flex-col` + 하단 푸터 `mt-auto`를 적용하고, 내부 `sm:` 분기와 Tailwind v3 비호환 크기 클래스를 고정 규격(`grid-cols-2`, `w-44 h-28`, `w-[108px] h-[170px]`, `w-[104px]`, `w-20 h-20`)으로 통일.
+     - `printCardA4()`(`min-height: 0`, `transform: none`) 및 `copyCardToClipboard()`(`transformOrigin`)가 미리보기 스케일의 영향을 받지 않도록 격리 유지, `renderCardSummaryBox()`가 `#selectedCardSummaryBox`에도 정상 렌더링되도록 수정.
+3. **`SITE_UPDATES_DATA` 기록 및 Edge CDP 멀티 뷰포트 검증 완료**:
+   - `2026. 12. 05` 업데이트 내역 추가(PIN/개인정보/토큰 비노출).
+   - Edge CDP(`1440px`, `1150px`, `390px`) 검증: `hasDankokSystem: false`, 모든 뷰포트에서 `ratio: 1.414` (`fitsHorizontally: true`, 가로 스크롤/잘림 `0건`), `summaryPopulated: true`, JS 예외 `0건` 확인 후 GitHub `main` 푸시 완료.
