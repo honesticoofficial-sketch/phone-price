@@ -4409,3 +4409,9 @@ service cloud.firestore {
 3. **`SITE_UPDATES_DATA` 기록 및 Edge CDP 멀티 뷰포트 검증 완료**:
    - `2026. 12. 05` 업데이트 내역 추가(PIN/개인정보/토큰 비노출).
    - Edge CDP(`1440px`, `1150px`, `390px`) 검증: `hasDankokSystem: false`, 모든 뷰포트에서 `ratio: 1.414` (`fitsHorizontally: true`, 가로 스크롤/잘림 `0건`), `summaryPopulated: true`, JS 예외 `0건` 확인 후 GitHub `main` 푸시 완료.
+4. **제휴카드 좌측 패널 `할부 기간` 줄바꿈 해결 & 카드별 최신화 일자·전월(11월) 대비 변동 요약 박스 신설 (`2026-12-05` 추가 반영)**:
+   - **`할부 기간` 글자 밀림 해결**: `#affMonthsWrapper` 내 `<label>할부 기간</label>`에 `shrink-0 whitespace-nowrap`을 적용하고, 길이가 긴 이자·프로모션 회차 안내 문구(`#affMonthsNotice`)를 셀렉트 박스 하단으로 이동해 라벨이 두 줄로 꺾이던 현상 제거.
+   - **카드별 최신화 일자 및 전월 대비 변동 요약 (`AFFILIATE_CARD_CHANGELOG` + `renderCardSummaryBox`)**:
+     - 기존 중복 스펙 요약(연회비·최소결제 등)을 걷어내고, 41종 제휴카드 각각의 **최신화 일자(`2026. 12. 04 최신화`) · 출처 · 상태 배지(`할인·혜택 상향` / `할인 하향` / `혜택 종료·삭제` / `조건·링크 변경` / `전월 동일`) · 전월(11월) 대비 할인 금액 및 추가/삭제 혜택 요약**을 표시하도록 전면 개편.
+     - 하단에 **`이벤트 응모`/`이벤트 확인`** 및 **`공식 발급신청`** 바로가기 링크 버튼 유지.
+   - Edge CDP 검증: 41종 전수 누락 `0건`, `할부 기간` 1줄(`16px`), JS 예외 `0건` 확인 후 GitHub `main` 재푸시.
