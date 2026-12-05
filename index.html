@@ -1659,7 +1659,6 @@
               <span id="detailFooterNote" contenteditable="true" onblur="saveDetailSettings(false)" class="focus:outline-none">
                 공통지원금 2026년 11월 25일 16시 25분 기준 · 현금완납 기준 · 선택약정: 공통지원금 대신 매월 요금 25% 할인 · 단위: 원
               </span>
-              <span class="font-extrabold text-slate-400">DAN KOK SYSTEM</span>
             </div>
           </div>
         </div>
@@ -1864,8 +1863,8 @@
         </div>
 
 
-                <!-- 우측: A4 실시간 미리보기 & 원클릭 인쇄용 서식지 (8/12) -->
-        <div id="cardPreviewWrapper" class="lg:col-span-8 bg-slate-200/70 p-3 sm:p-5 rounded-3xl border border-slate-300 shadow-inner flex flex-col items-center overflow-x-auto">
+        <!-- 우측: A4 실시간 미리보기 & 원클릭 인쇄용 서식지 (8/12) -->
+        <div id="cardPreviewWrapper" class="lg:col-span-8 bg-slate-200/70 p-3 sm:p-5 rounded-3xl border border-slate-300 shadow-inner flex flex-col items-center overflow-hidden">
           <div class="w-full flex items-center justify-between text-xs text-slate-600 font-extrabold mb-2.5 px-2">
             <span class="flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -1874,9 +1873,11 @@
 
           </div>
 
-          <!-- 실제 A4 서식지 컨테이너 (고화질 인쇄 및 PNG 변환 기준) -->
-          <div id="cardA4Sheet" class="w-full max-w-[760px] min-w-[760px] bg-white rounded-2xl shadow-xl border border-slate-200 p-4 sm:p-5 space-y-2.5 text-slate-800 transition-all font-sans relative overflow-hidden theme-gold" style="box-sizing: border-box;" spellcheck="false">
-            <!-- 렌더링 함수(renderCardPreview)에 의해 시인성 극대화 레이아웃으로 동적 생성됩니다 -->
+          <!-- 실제 A4 서식지 스케일 스테이지 & 컨테이너 (어느 화면에서도 A4 비율 유지 및 잘림 방지) -->
+          <div id="cardPreviewStage" class="relative mx-auto shrink-0" style="width: 760px;">
+            <div id="cardA4Sheet" class="w-[760px] min-w-[760px] max-w-[760px] min-h-[1075px] flex flex-col gap-2.5 bg-white rounded-2xl shadow-xl border border-slate-200 p-5 text-slate-800 transition-colors font-sans relative overflow-hidden theme-gold" style="box-sizing: border-box; transform-origin: top left;" spellcheck="false">
+              <!-- 렌더링 함수(renderCardPreview)에 의해 시인성 극대화 레이아웃으로 동적 생성됩니다 -->
+            </div>
           </div>
         </div>
 
@@ -11678,8 +11679,17 @@ service cloud.firestore {
     // ==================== 5.6. 사이트 업데이트 내역 모달 ====================
     const SITE_UPDATES_DATA = [
       {
+        date: '2026. 12. 05',
+        tag: '화면 개선',
+        title: '시세상세내역 하단 영문 제거 및 제휴카드안내서 미리보기 A4 비율 개선',
+        items: [
+          '시세상세내역 화면과 복사 이미지 오른쪽 아래에 표시되던 영문(DAN KOK SYSTEM) 표기를 삭제해 더욱 깔끔하게 정돈했습니다.',
+          '제휴카드안내서 우측 결과물 미리보기가 화면 크기와 무관하게 좌우로 잘리거나 비율이 틀어지지 않고 A4 용지 비율(210 × 297 mm)에 맞춰 온전하게 보이도록 개선했습니다.'
+        ]
+      },
+      {
         date: '2026. 12. 04',
-        tag: '최신',
+        tag: '기능 개선',
         title: '12월 통신 3사 제휴카드 41종 정책·월할인·QR 전수 최신화',
         items: [
           'SKT(14종): 롯데 T라이트 상향(50만 3.5만 / 100만 3.6만), 현대 M3 T라이트2·통신할인형2.0(50만 2.9만 / 100만 3.1만) 및 우리 T라이트(2.1만/2.6만/2.8만) 12월 조건 반영, 삼성카드 T PREMIUM 36개월 할부 선택 시 프로모션 전액(126만/180만/252만) 반영, T-economy KB국민 직통 발급 QR 및 최신화.',
@@ -15325,7 +15335,7 @@ function renderAffiliateCardSelector() {
 }
 
 function renderCardSummaryBox(card) {
-  const box = document.getElementById('affCardSummaryBox');
+  const box = document.getElementById('affCardSummaryBox') || document.getElementById('selectedCardSummaryBox');
   if (!box || !card) return;
   const isBill = (card.type === 'bill') || (card.type === 'both' && currentAffiliateType === 'bill');
   box.innerHTML = `
@@ -16039,13 +16049,16 @@ function handleSelectAffiliateCard(cardId) {
       const isImgVertical = (nh > nw * 1.05);
 
       if (isImgVertical) {
-        parentBox.classList.remove('w-36', 'sm:w-44', 'h-22', 'sm:h-28');
-        parentBox.classList.add('w-[94px]', 'sm:w-[108px]', 'h-[148px]', 'sm:h-[170px]');
+        parentBox.classList.remove('w-44', 'h-28', 'w-36', 'sm:w-44', 'h-22', 'sm:h-28');
+        parentBox.classList.add('w-[108px]', 'h-[170px]');
         cardData.cardPlateOrientation = 'vertical';
       } else {
-        parentBox.classList.remove('w-[94px]', 'sm:w-[108px]', 'h-[148px]', 'sm:h-[170px]');
-        parentBox.classList.add('w-36', 'sm:w-44', 'h-22', 'sm:h-28');
+        parentBox.classList.remove('w-[108px]', 'h-[170px]', 'w-[94px]', 'sm:w-[108px]', 'h-[148px]', 'sm:h-[170px]');
+        parentBox.classList.add('w-44', 'h-28');
         cardData.cardPlateOrientation = 'horizontal';
+      }
+      if (typeof fitCardPreviewScale === 'function') {
+        requestAnimationFrame(fitCardPreviewScale);
       }
     }
 
@@ -16128,14 +16141,14 @@ function handleSelectAffiliateCard(cardId) {
           totalSavings = t.total24 || t.total;
         }
         return `
-          <div onclick="setAffiliateTargetTier(${idx})" title="클릭 시 '${t.label}' 실적 기준으로 즉시 변경됩니다" class="${isSelected ? 'bg-rose-50/90 rounded-xl p-3 sm:p-3.5 border-2 border-rose-500 shadow-md ring-2 ring-rose-200/80' : 'bg-white rounded-xl p-3 sm:p-3.5 border border-slate-200/90 shadow-2xs hover:border-rose-300 hover:shadow-xs'} cursor-pointer pointer-events-auto select-none flex flex-col justify-between text-center relative overflow-hidden transition-all duration-150 transform hover:scale-[1.01] active:scale-95 group">
+          <div onclick="setAffiliateTargetTier(${idx})" title="클릭 시 '${t.label}' 실적 기준으로 즉시 변경됩니다" class="${isSelected ? 'bg-rose-50/90 rounded-xl p-3.5 border-2 border-rose-500 shadow-md ring-2 ring-rose-200/80' : 'bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-2xs hover:border-rose-300 hover:shadow-xs'} cursor-pointer pointer-events-auto select-none flex flex-col justify-between text-center relative overflow-hidden transition-all duration-150 transform hover:scale-[1.01] active:scale-95 group">
             <div class="absolute top-0 left-0 right-0 h-1.5 ${isSelected ? 'bg-rose-500' : theme.headerBg} pointer-events-none"></div>
             <div class="pt-0.5 pointer-events-none">
               <div class="flex items-center justify-center gap-1.5 mb-1">
                 <span class="inline-block text-[11.5px] font-black ${isSelected ? 'text-rose-700 bg-rose-100/90 border border-rose-200' : 'text-slate-600 bg-slate-100'} px-2.5 py-0.5 rounded-md">${t.label}</span>
                 ${isSelected ? '<span class="text-[9.5px] font-black text-rose-600 bg-rose-100/80 px-1.5 py-0.5 rounded">✓ 선택됨</span>' : '<span class="text-[9px] font-bold text-slate-400 group-hover:text-rose-500 transition-colors">선택</span>'}
               </div>
-              <div class="text-base sm:text-lg font-black ${isSelected ? 'text-rose-600' : 'text-slate-900'} tracking-tight my-1">${t.amount}</div>
+              <div class="text-lg font-black ${isSelected ? 'text-rose-600' : 'text-slate-900'} tracking-tight my-1">${t.amount}</div>
               <p class="text-[10.5px] text-slate-500 font-bold leading-tight">${t.sub || '실적 충족 시 청구할인'}</p>
             </div>
             <div class="mt-2 pt-2 border-t ${isSelected ? 'border-rose-200' : 'border-slate-100'} pointer-events-none">
@@ -16153,11 +16166,11 @@ function handleSelectAffiliateCard(cardId) {
       if (bonusPromos.length > 0) {
         const gridCols = bonusPromos.length === 1 ? 'grid-cols-1' : (bonusPromos.length === 2 ? 'grid-cols-2' : 'grid-cols-3');
         bonusPromosHtml = `
-          <div class="grid ${gridCols} gap-2.5 sm:gap-3">
+          <div class="grid ${gridCols} gap-3">
             ${bonusPromos.map((bp, bpIdx) => {
               const badgeText = bonusPromos.length > 1 ? `추가 프로모션 ${bpIdx + 1}` : '추가 프로모션';
               return `
-                <div class="p-3 sm:p-3.5 rounded-2xl border ${theme.cardBorder} bg-white shadow-2xs space-y-2 flex flex-col justify-between relative">
+                <div class="p-3.5 rounded-2xl border ${theme.cardBorder} bg-white shadow-2xs space-y-2 flex flex-col justify-between relative">
                   <div>
                     <div class="flex items-center justify-between mb-1">
                       <div class="flex items-center gap-1.5 flex-wrap">
@@ -16165,7 +16178,7 @@ function handleSelectAffiliateCard(cardId) {
                         <span class="text-[10px] font-black text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">특별 프로모션</span>
                       </div>
                     </div>
-                    <h4 class="font-black text-xs sm:text-sm text-slate-900 leading-tight">
+                    <h4 class="font-black text-sm text-slate-900 leading-tight">
                       ${bp.title || '추가 프로모션'}
                     </h4>
                     <p class="text-[11px] text-slate-600 leading-snug mt-0.5">
@@ -16175,7 +16188,7 @@ function handleSelectAffiliateCard(cardId) {
                   ${bp.benefit ? `
                     <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs font-black">
                       <span class="text-slate-600 text-[11px]">지급 혜택:</span>
-                      <span class="text-rose-600 text-xs sm:text-sm">${bp.benefit}</span>
+                      <span class="text-rose-600 text-sm">${bp.benefit}</span>
                     </div>
                   ` : ''}
                 </div>
@@ -16289,18 +16302,18 @@ function handleSelectAffiliateCard(cardId) {
 
       container.innerHTML = `
         <!-- 1. 최상단 통합 헤더: 실물 카드 및 정보, 공식 발급 QR -->
-        <div class="rounded-2xl p-3.5 sm:p-4 shadow-sm border ${theme.cardBorder} ${theme.headerBg} relative overflow-hidden">
-          <div class="flex items-center justify-between gap-3 sm:gap-4 flex-nowrap">
+        <div class="rounded-2xl p-4 shadow-sm border ${theme.cardBorder} ${theme.headerBg} relative overflow-hidden">
+          <div class="flex items-center justify-between gap-4 flex-nowrap">
             
             <!-- 좌측 그룹: [실물 카드 사진] + [통신사/카드사 뱃지 & 카드 명칭 & 매장 안내] -->
-            <div class="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
+            <div class="flex items-center gap-4 min-w-0 flex-1">
               
               <!-- 실물 카드 사진 박스 (가로형/세로형 원본 카드 비율에 맞춘 유동적 크기 최적화) -->
               ${(() => {
                 const isVertical = (cardData.cardPlateOrientation === 'vertical');
                 const boxClasses = isVertical
-                  ? `w-[94px] sm:w-[108px] h-[148px] sm:h-[170px] rounded-xl shadow-md border ${theme.isDark ? 'border-white/30' : 'border-slate-300/80'} overflow-hidden relative flex items-center justify-center shrink-0 bg-white/10 transition-all p-0.5`
-                  : `w-36 sm:w-44 h-22 sm:h-28 rounded-xl shadow-md border ${theme.isDark ? 'border-white/30' : 'border-slate-300/80'} overflow-hidden relative flex items-center justify-center shrink-0 bg-white/10 transition-all p-0.5`;
+                  ? `w-[108px] h-[170px] rounded-xl shadow-md border ${theme.isDark ? 'border-white/30' : 'border-slate-300/80'} overflow-hidden relative flex items-center justify-center shrink-0 bg-white/10 transition-all p-0.5`
+                  : `w-44 h-28 rounded-xl shadow-md border ${theme.isDark ? 'border-white/30' : 'border-slate-300/80'} overflow-hidden relative flex items-center justify-center shrink-0 bg-white/10 transition-all p-0.5`;
                 return `
                 <div id="cardPlateBox" class="${boxClasses}">
                   ${cardData.cardPlateImageUrl 
@@ -16324,13 +16337,13 @@ function handleSelectAffiliateCard(cardId) {
                   <span class="whitespace-nowrap px-2 py-0.5 rounded-md ${theme.isDark ? 'bg-white/20 text-white' : 'bg-black/10 text-slate-900'} text-[11px] font-black backdrop-blur-xs shadow-2xs">
                     ${cardData.cardCompany || '카드사'}
                   </span>
-                  <span class="whitespace-nowrap text-[10.5px] font-extrabold ${theme.subText} hidden sm:inline">
+                  <span class="whitespace-nowrap text-[10.5px] font-extrabold ${theme.subText} inline">
                     ${isBill ? '통신요금 자동이체 청구할인 특별 제휴' : ('통신비 ' + currentAffiliateMonths + '개월 라이트할부 특별 제휴')}
                   </span>
                 </div>
 
                 <!-- 2행: 카드 공식 풀네임 -->
-                <h1 class="text-base sm:text-xl font-black ${theme.titleText} tracking-tight leading-tight break-keep whitespace-normal flex-1">
+                <h1 class="text-xl font-black ${theme.titleText} tracking-tight leading-tight break-keep whitespace-normal flex-1">
                   ${cardData.cardName || '제휴카드'}
                 </h1>
 
@@ -16349,8 +16362,8 @@ function handleSelectAffiliateCard(cardId) {
             <!-- 우측 그룹: QR코드 영역 (이벤트 응모 QR이 있을 경우 듀얼 QR 제공) -->
             <div class="flex items-center gap-2 shrink-0">
               <!-- 메인 카드 발급 신청 QR -->
-              <div class="bg-white p-2 sm:p-2.5 rounded-2xl shadow-md border-2 ${theme.cardBorder} text-center shrink-0 w-22 sm:w-26 flex flex-col items-center justify-center space-y-1">
-                <div class="w-18 h-18 sm:w-20 sm:h-20 bg-white rounded-xl border border-slate-200 flex items-center justify-center overflow-hidden p-0.5">
+              <div class="bg-white p-2.5 rounded-2xl shadow-md border-2 ${theme.cardBorder} text-center shrink-0 w-[104px] flex flex-col items-center justify-center space-y-1">
+                <div class="w-20 h-20 bg-white rounded-xl border border-slate-200 flex items-center justify-center overflow-hidden p-0.5">
                   ${cardData.qrImageUrl 
                     ? `<img src="${cardData.qrImageUrl}" class="w-full h-full object-contain" alt="카드발급 공식 QR" />` 
                     : `<div class="text-[9px] font-bold text-slate-400">QR 생성중...</div>`}
@@ -16367,8 +16380,8 @@ function handleSelectAffiliateCard(cardId) {
 
               <!-- 이벤트 응모 필수 QR (해당 카드만 렌더링) -->
               ${cardData.eventQrImageUrl ? `
-                <div class="bg-amber-50 p-2 sm:p-2.5 rounded-2xl shadow-md border-2 border-amber-400 text-center shrink-0 w-22 sm:w-26 flex flex-col items-center justify-center space-y-1">
-                  <div class="w-18 h-18 sm:w-20 sm:h-20 bg-white rounded-xl border border-amber-300 flex items-center justify-center overflow-hidden p-0.5">
+                <div class="bg-amber-50 p-2.5 rounded-2xl shadow-md border-2 border-amber-400 text-center shrink-0 w-[104px] flex flex-col items-center justify-center space-y-1">
+                  <div class="w-20 h-20 bg-white rounded-xl border border-amber-300 flex items-center justify-center overflow-hidden p-0.5">
                     <img src="${cardData.eventQrImageUrl}" class="w-full h-full object-contain" alt="이벤트 응모 QR" />
                   </div>
                   <div class="leading-tight">
@@ -16393,11 +16406,11 @@ function handleSelectAffiliateCard(cardId) {
         <div class="grid grid-cols-5 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200 flex flex-col items-center justify-center text-center min-h-[70px]">
             <span class="text-[11px] font-bold text-slate-500 leading-none mb-1.5 block">전용 단말기</span>
-            <span class="font-black text-xs sm:text-[13px] text-slate-900 leading-snug break-keep text-center">${targetDeviceDisplay}</span>
+            <span class="font-black text-[13px] text-slate-900 leading-snug break-keep text-center">${targetDeviceDisplay}</span>
           </div>
           <div class="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200 flex flex-col items-center justify-center text-center min-h-[70px]">
             <span class="text-[11px] font-bold text-slate-500 leading-none mb-1.5 block">${isBill ? '할부 조건' : '최소 결제금액'}</span>
-            <span class="font-black text-xs sm:text-[13px] text-slate-900 leading-snug break-keep text-center">${minPaymentDisplay}</span>
+            <span class="font-black text-[13px] text-slate-900 leading-snug break-keep text-center">${minPaymentDisplay}</span>
           </div>
           <div class="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200 flex flex-col items-center justify-center text-center min-h-[70px]">
             <span class="text-[11px] font-bold text-slate-500 leading-none mb-1.5 block">자동이체</span>
@@ -16407,30 +16420,30 @@ function handleSelectAffiliateCard(cardId) {
           </div>
           <div class="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200 flex flex-col items-center justify-center text-center min-h-[70px]">
             <span class="text-[11px] font-bold text-slate-500 leading-none mb-1.5 block">연회비</span>
-            <span class="font-black text-xs sm:text-[13px] text-slate-900 leading-snug break-keep text-center">${specs.annualFee || '국내 2만 / Master 2만'}</span>
+            <span class="font-black text-[13px] text-slate-900 leading-snug break-keep text-center">${specs.annualFee || '국내 2만 / Master 2만'}</span>
           </div>
           <div class="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200 flex flex-col items-center justify-center text-center min-h-[70px]">
             <span class="text-[11px] font-bold text-slate-500 leading-none mb-1.5 block">할부이자</span>
-            <span class="font-black text-xs sm:text-[13px] text-slate-900 leading-snug break-keep text-center">
+            <span class="font-black text-[13px] text-slate-900 leading-snug break-keep text-center">
               ${installmentInterestDisplay}
             </span>
           </div>
         </div>
 
         <!-- 4. [약정 결제 / 청구할인 안내 배너] -->
-        <div class="rounded-2xl p-3 sm:p-3.5 shadow-2xs ${theme.highlightBg} text-center space-y-1">
+        <div class="rounded-2xl p-3.5 shadow-2xs ${theme.highlightBg} text-center space-y-1">
           <span class="text-[10.5px] font-black uppercase tracking-wider inline-block ${theme.isDark ? 'bg-white/20 text-white' : 'bg-black/15 text-slate-950'} px-2.5 py-0.5 rounded-full">
             ${isBill ? '통신요금 자동이체 매월 청구할인 안내' : ('단말기 대금 카드사 ' + currentAffiliateMonths + '개월 라이트할부 승인 안내')}
           </span>
           ${isBill ? `
-            <h2 class="text-base sm:text-lg font-black tracking-tight leading-tight px-2 ${theme.titleText}">
+            <h2 class="text-lg font-black tracking-tight leading-tight px-2 ${theme.titleText}">
               단말기 할부 의무 없이 통신요금 자동이체만으로 매월 청구할인 제공
             </h2>
             <p class="text-xs font-bold opacity-90 ${theme.subText}">
               매월 이용실적에 따라 통신요금에서 차감 청구되며, 단말기 약정과 별개로 자유롭게 적용됩니다.
             </p>
           ` : `
-            <h2 class="text-base sm:text-lg font-black tracking-tight leading-tight px-2 ${theme.titleText}">
+            <h2 class="text-lg font-black tracking-tight leading-tight px-2 ${theme.titleText}">
               매월 약 <span id="installmentMonthlyAmt" contenteditable="true" onblur="handleCustomInstallmentAmount('monthly', this.innerText)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="inline-block border-b-2 border-current pb-[1px] font-bold cursor-pointer hover:bg-black/10 rounded px-1 transition-colors" title="클릭하여 월 결제액 직접 수정">${monthlyFormatted}원</span> 상당 청구할인으로 
               총 <span id="installmentTotalAmt" contenteditable="true" onblur="handleCustomInstallmentAmount('total', this.innerText)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="inline-block border-b-2 border-current pb-[1px] font-black cursor-pointer hover:bg-black/10 rounded px-1 transition-colors" title="클릭하여 총 결제액 직접 수정">${totalFormatted}원</span> 할인 혜택
             </h2>
@@ -16447,7 +16460,7 @@ function handleSelectAffiliateCard(cardId) {
               <span class="px-2.5 py-0.5 rounded-lg text-xs font-black ${theme.stepBadge} whitespace-nowrap">
                 ${primaryPromo.badge || '프로모션할인'}
               </span>
-              <h3 class="font-black text-sm sm:text-base text-slate-900 leading-tight whitespace-nowrap break-keep">
+              <h3 class="font-black text-base text-slate-900 leading-tight whitespace-nowrap break-keep">
                 ${primaryPromo.title || '매월 통신요금 프로모션할인'}
               </h3>
               <span class="text-xs text-slate-500 font-semibold break-keep">
@@ -16457,7 +16470,7 @@ function handleSelectAffiliateCard(cardId) {
           </div>
 
           <!-- 3열 실적 카드 그리드 -->
-          <div class="grid ${tiers.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-2.5 sm:gap-3">
+          <div class="grid ${tiers.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-3">
             ${tiersHtml}
           </div>
         </div>
@@ -16466,7 +16479,7 @@ function handleSelectAffiliateCard(cardId) {
         ${bonusPromosHtml}
 
         <!-- 7. [하단 2열 구성]: 좌측(카드 기본 혜택) + 우측(전월실적 포함/미포함 단일 통합 칸) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-3">
           
           <!-- 좌측: 카드 기본 혜택 및 생활 할인 (포인트 적립/할인 핵심만 간략·정확 기재) -->
           <div class="p-3.5 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-2.5 flex flex-col justify-between">
@@ -16547,7 +16560,7 @@ function handleSelectAffiliateCard(cardId) {
         </div>
 
         <!-- 8. 하단 푸터: 매장 약속 & 매장 직통 안내 -->
-        <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 text-xs text-slate-600">
+        <div class="mt-auto pt-3 border-t border-slate-200 flex items-center justify-between gap-2 text-xs text-slate-600">
           <div class="space-y-1 w-full">
             <p class="font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
               <span class="font-black text-indigo-900 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded text-[11px]">매장 약속</span>
@@ -16562,7 +16575,64 @@ function handleSelectAffiliateCard(cardId) {
           </div>
         </div>
       `;
+      if (typeof fitCardPreviewScale === 'function') {
+        requestAnimationFrame(fitCardPreviewScale);
+      }
     }
+
+    function fitCardPreviewScale() {
+      const wrapper = document.getElementById('cardPreviewWrapper');
+      const stage = document.getElementById('cardPreviewStage');
+      const sheet = document.getElementById('cardA4Sheet');
+      if (!wrapper || !stage || !sheet) return;
+      if (wrapper.offsetParent === null) return;
+
+      const cs = getComputedStyle(wrapper);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const availW = Math.max(240, wrapper.clientWidth - padX);
+      const baseW = 760;
+
+      sheet.style.transform = 'none';
+      sheet.style.transformOrigin = 'top left';
+      const naturalH = sheet.offsetHeight || 1075;
+
+      const scale = availW < baseW ? Math.max(0.32, availW / baseW) : 1;
+      if (scale < 0.999) {
+        sheet.style.transform = `scale(${scale})`;
+        stage.style.width = `${Math.round(baseW * scale)}px`;
+        stage.style.height = `${Math.round(naturalH * scale)}px`;
+      } else {
+        sheet.style.transform = 'none';
+        stage.style.width = `${baseW}px`;
+        stage.style.height = `${naturalH}px`;
+      }
+    }
+
+    (function bindCardPreviewResize() {
+      if (window.__cardPreviewResizeBound) return;
+      window.__cardPreviewResizeBound = true;
+      window.addEventListener('resize', () => {
+        if (typeof currentTab !== 'undefined' && currentTab === 'card') {
+          requestAnimationFrame(fitCardPreviewScale);
+        }
+      });
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          if (typeof currentTab !== 'undefined' && currentTab === 'card') {
+            fitCardPreviewScale();
+          }
+        });
+        const attachObserver = () => {
+          const w = document.getElementById('cardPreviewWrapper');
+          if (w) ro.observe(w);
+        };
+        if (document.readyState === 'loading') {
+          window.addEventListener('DOMContentLoaded', attachObserver);
+        } else {
+          attachObserver();
+        }
+      }
+    })();
 
 
     function printCardA4() {
@@ -16621,8 +16691,11 @@ function handleSelectAffiliateCard(cardId) {
     #printContainer {
       width: 210mm !important;
       max-width: 210mm !important;
+      min-width: 0 !important;
       height: 297mm !important;
+      min-height: 0 !important;
       max-height: 297mm !important;
+      transform: none !important;
       margin: 0 auto !important;
       box-shadow: none !important;
       border: none !important;
@@ -16716,6 +16789,7 @@ function handleSelectAffiliateCard(cardId) {
       clone.style.margin = '0 auto';
       clone.style.zoom = '1';
       clone.style.transform = 'none';
+      clone.style.transformOrigin = 'top left';
       offscreen.style.zoom = '1';
       offscreen.style.transform = 'none';
       offscreen.appendChild(clone);
@@ -20094,6 +20168,7 @@ JSON 규격:
       clone.style.margin = '0 auto';
       clone.style.zoom = '1';
       clone.style.transform = 'none';
+      clone.style.transformOrigin = 'top left';
       clone.style.backgroundColor = '#ffffff';
       clone.style.borderColor = currentPosterThemeColor || '#e60012';
       offscreen.style.zoom = '1';
@@ -21002,6 +21077,7 @@ JSON 규격:
       clone.style.margin = '0 auto';
       clone.style.zoom = '1';
       clone.style.transform = 'none';
+      clone.style.transformOrigin = 'top left';
 
       offscreen.appendChild(clone);
       document.body.appendChild(offscreen);
