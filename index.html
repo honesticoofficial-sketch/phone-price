@@ -1824,21 +1824,22 @@
 
             <!-- 4. 할부 기간 선택 (24개월 vs 36개월) -->
             <div class="space-y-1.5" id="affMonthsWrapper">
-              <div class="flex items-center justify-between">
-                <label class="block text-xs font-bold text-slate-700">할부 기간</label>
-                <span id="affMonthsNotice" class="text-[10px] text-slate-400 font-semibold">이자: 24개월 5.9% / 36개월 7.0%</span>
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-xs font-bold text-slate-700 shrink-0 whitespace-nowrap">할부 기간</label>
+                <span class="text-[10px] text-slate-400 font-semibold shrink-0 whitespace-nowrap">할부이자 기준</span>
               </div>
               <select id="affInstallmentMonths" onchange="setAffiliateMonths(this.value)" class="w-full px-3 py-2 bg-slate-50 hover:bg-white border-2 border-slate-200 focus:border-rose-500 rounded-xl font-bold text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-200 transition cursor-pointer">
                 <option value="24" selected>24개월 (가장 대중적)</option>
                 <option value="36">36개월</option>
               </select>
+              <p id="affMonthsNotice" class="text-[10.5px] text-slate-500 font-medium leading-snug px-0.5 break-keep">이자: 24개월 5.9% / 36개월 7.0%</p>
             </div>
 
             <!-- 5. 전월 실적 기준 선택 -->
             <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <label class="block text-xs font-bold text-slate-700">희망 전월실적 기준</label>
-                <span id="affTierBadge" class="text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.2 rounded-full border border-rose-200">구간 선택</span>
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-xs font-bold text-slate-700 shrink-0 whitespace-nowrap">희망 전월실적 기준</label>
+                <span id="affTierBadge" class="text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 shrink-0 whitespace-nowrap">구간 선택</span>
               </div>
               <select id="affTargetTier" onchange="setAffiliateTargetTier(this.value)" class="w-full px-3 py-2 bg-slate-50 hover:bg-white border-2 border-slate-200 focus:border-rose-500 rounded-xl font-bold text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-200 transition cursor-pointer">
                 <!-- 동적 렌더링 -->
@@ -11681,10 +11682,11 @@ service cloud.firestore {
       {
         date: '2026. 12. 05',
         tag: '화면 개선',
-        title: '시세상세내역 하단 영문 제거 및 제휴카드안내서 미리보기 A4 비율 개선',
+        title: '시세상세내역 하단 문구 정리 · 제휴카드 미리보기 비율 개선 · 카드별 최신화/전월대비 변동 요약 추가',
         items: [
           '시세상세내역 화면과 복사 이미지 오른쪽 아래에 표시되던 영문(DAN KOK SYSTEM) 표기를 삭제해 더욱 깔끔하게 정돈했습니다.',
-          '제휴카드안내서 우측 결과물 미리보기가 화면 크기와 무관하게 좌우로 잘리거나 비율이 틀어지지 않고 A4 용지 비율(210 × 297 mm)에 맞춰 온전하게 보이도록 개선했습니다.'
+          '제휴카드안내서 우측 결과물 미리보기가 화면 크기와 무관하게 좌우로 잘리거나 비율이 틀어지지 않고 A4 용지 비율(210 × 297 mm)에 맞춰 온전하게 보이도록 개선했습니다.',
+          '제휴카드 선택 영역의 [할부 기간] 글자 줄바꿈 밀림을 수정하고, 카드별 최신화 일자·전월(11월) 대비 할인/혜택 변동 요약 및 이벤트 응모·발급신청 바로가기 버튼을 추가했습니다.'
         ]
       },
       {
@@ -15062,6 +15064,378 @@ const AFFILIATE_CARDS_BY_CARRIER = {
   'LGU+': LGU_AFFILIATE_CARDS
 };
 
+// 카드별 최신화 일자 및 전월(11월) 대비 변동 요약 (2026년 12월 기준)
+const AFFILIATE_CARD_CHANGELOG = {
+  // === SKT 14종 ===
+  skt_samsung_premium: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (80만 3.5만 / 160만 5만 / 250만 7만)',
+      '추가: 36개월 할부 선택 시 프로모션(월 1만원) 36개월 전액 적용 (총 126만·180만·252만)',
+      '정정: 이벤트 확인 전용 QR 링크 최신화'
+    ]
+  },
+  skt_hyundai_m3: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'down',
+    items: [
+      '50만원 이상: 월 33,000원 → 29,000원 (-4,000원 / 프로모션 18,000→14,000)',
+      '100만원 이상: 월 35,000원 → 31,000원 (-4,000원 / 프로모션 10,000→6,000)',
+      '24개월 전용 상품으로 운영'
+    ]
+  },
+  skt_nh_tlight: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'same',
+    items: ['11월 대비 할인 금액 및 혜택 변동 없음 (전월 동일)']
+  },
+  skt_samsung_tlight: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'same',
+    items: ['11월 대비 할인 금액 및 혜택 변동 없음 (전월 동일)']
+  },
+  skt_woori_tlight: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'down',
+    items: [
+      '40만원 이상: 월 24,000원 → 21,000원 (-3,000원 / 프로모션 14,000→11,000)',
+      '80만원 이상: 월 29,000원 → 26,000원 (-3,000원 / 프로모션 14,000→11,000)',
+      '120만원 이상: 월 31,000원 → 28,000원 (-3,000원 / 프로모션 11,000→8,000)'
+    ]
+  },
+  skt_kb_tlight: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'removed',
+    items: [
+      '월 청구할인 전월 동일 (30만 2.5만 / 70만 2.6만 / 100만 2.7만)',
+      '삭제: 아이폰18·DUO 구매 캐시백(최대 8만) 프로모션 종료',
+      '삭제: KB Pay 결제 추가 캐시백(2만) 프로모션 종료'
+    ]
+  },
+  skt_lotte_tlight: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'up',
+    items: [
+      '50만원 이상: 월 34,000원 → 35,000원 (+1,000원 / 24개월 총 84만원)',
+      '100만원 이상: 월 35,000원 → 36,000원 (+1,000원 / 24개월 총 86.4만원)'
+    ]
+  },
+  skt_shinhan_tlight: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (30만 2.2만 / 70만 2.4만)',
+      '정리: 24개월 전용 상품 기준에 맞춰 36개월 총액 표기 제거'
+    ]
+  },
+  skt_shinhan_pineapple: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'same',
+    items: ['11월 대비 할인 금액 및 혜택 변동 없음 (전월 동일)']
+  },
+  skt_shinhan_tlife: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'same',
+    items: ['11월 대비 할인 금액 및 혜택 변동 없음 (전월 동일)']
+  },
+  skt_kb_teconomy: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (30만 2.2만 / 70만 2.4만)',
+      '개선: 이벤트 안내 페이지 대신 KB카드 직통 발급신청 링크·QR로 교정'
+    ]
+  },
+  skt_hyundai_m3_bill: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'down',
+    items: [
+      '50만원 이상: 월 33,000원 → 29,000원 (-4,000원 / 프로모션 18,000→14,000)',
+      '100만원 이상: 월 35,000원 → 31,000원 (-4,000원 / 프로모션 10,000→6,000)'
+    ]
+  },
+  skt_lotte_tello: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'benefit',
+    items: [
+      '월 총 할인금액 전월 동일 (40만 2.8만 / 80만 2.9만)',
+      '정정: 기본+프로모션 구성 재반영 (40만 5천+2.3만 / 80만 8천+2.1만)',
+      '수정: 12월 전용 발급신청·이벤트확인 QR 링크 반영'
+    ]
+  },
+  skt_samsung_tnana: {
+    updatedAt: '2026. 12. 04',
+    source: 'SKT 12월 공문',
+    status: 'same',
+    items: ['11월 대비 할인 금액 및 혜택 변동 없음 (전월 동일)']
+  },
+
+  // === KT 15종 ===
+  kt_kb_light_plus: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'same',
+    items: ['11월 대비 할인 금액 및 혜택 변동 없음 (전월 동일)']
+  },
+  kt_lotte_light: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'up',
+    items: [
+      '50만원 이상: 월 34,000원 → 35,000원 (+1,000원 / 24개월 총 84만원)',
+      '100만원 이상: 월 35,000원 → 36,000원 (+1,000원 / 24개월 총 86.4만원)',
+      '수정: KT 전용 이벤트 확인 링크 최신화'
+    ]
+  },
+  kt_hyundai_m3_2: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'down',
+    items: [
+      '50만원 이상: 월 34,000원 → 29,000원 (-5,000원 / 프로모션 19,000→14,000)',
+      '100만원 이상: 월 35,000원 → 31,000원 (-4,000원 / 프로모션 10,000→6,000)',
+      '수정: KT 전용 발급신청·이벤트응모 링크 최신화'
+    ]
+  },
+  kt_samsung_light_s: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (40만 1.8만 / 80만 2.1만 / 120만 2.5만)',
+      '수정: 세이브드림 기준 KT 전용 이벤트 확인 링크 최신화'
+    ]
+  },
+  kt_shinhan_family_light: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'benefit',
+    items: [
+      '월 최대 할인금액 전월 동일 (30만 2.5만 / 70만 2.7만)',
+      '명시: 가족카드 추가할인(+3,000원) 포함 구조 표기 보완',
+      '수정: KT 전용 이벤트 확인 링크 최신화'
+    ]
+  },
+  kt_woori_36_plus: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'down',
+    items: [
+      '40만원 이상: 월 24,000원 → 21,000원 (-3,000원 / 36개월 75.6만)',
+      '80만원 이상: 월 29,000원 → 26,000원 (-3,000원 / 36개월 93.6만)',
+      '120만원 이상: 월 31,000원 → 28,000원 (-3,000원 / 36개월 100.8만)',
+      '명시: 37개월 이후 기본할인 5,000원 조건 안내 추가'
+    ]
+  },
+  kt_nh_light_plus: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'up',
+    items: [
+      '월 할인금액 전월 동일 (40만 2.2만 / 80만 2.4만 / 120만 2.7만)',
+      '추가: 36개월 라이트할부 선택 지원 반영 (총 64.8만 / 72만 / 82.8만)'
+    ]
+  },
+  kt_bc_super_dc: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'same',
+    items: ['11월 대비 할인 금액 및 혜택 변동 없음 (전월 동일)']
+  },
+  kt_lotte_dc: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'benefit',
+    items: [
+      '월 총 할인금액 전월 동일 (40만 2.8만 / 80만 2.9만)',
+      '정정: 기본+프로모션 구성 재반영 (40만 5천+2.3만 / 80만 8천+2.1만)',
+      '수정: KT 전용 이벤트 확인 링크 최신화'
+    ]
+  },
+  kt_shinhan_family_dc: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'up',
+    items: [
+      '월 최대 할인금액 동일 (30만 2.2만 / 70만 2.7만, 가족 +3천 포함 명시)',
+      '추가: 36개월 요금할인 프로모션 적용 반영 (총 79.2만 / 97.2만)',
+      '수정: KT 전용 이벤트 확인 링크 최신화'
+    ]
+  },
+  kt_samsung_bill: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (30만 1.8만 / 70만 2.1만 / 100만 2.5만)',
+      '수정: 세이브드림 기준 KT 전용 이벤트 확인 링크 최신화'
+    ]
+  },
+  kt_bc_dc_plus: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'up',
+    items: [
+      '월 할인금액 전월 동일 (30만 1.3만 / 70만 1.5만 / 120만 2.0만)',
+      '추가: 36개월 요금할인 프로모션 적용 반영 (총 46.8만 / 54만 / 72만)'
+    ]
+  },
+  kt_kb_dc_plus: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'same',
+    items: ['11월 대비 할인 금액 및 혜택 변동 없음 (전월 동일)']
+  },
+  kt_hana_simple: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'up',
+    items: [
+      '30만원 이상: 월 10,000원 → 23,000원 (+13,000원 상향 / 기본 1만+프로모션 1.3만)',
+      '80만원 이상: 월 15,000원 → 25,000원 (+10,000원 상향 / 기본 1.5만+프로모션 1만)',
+      '추가: 12월 프로모션 대폭 상향 혜택 반영'
+    ]
+  },
+  kt_shinhan_uratchacha: {
+    updatedAt: '2026. 12. 04',
+    source: '세이브드림 KT 12월',
+    status: 'up',
+    items: [
+      '월 할인금액 전월 동일 (30만 2.2만 / 70만 2.4만 / 120만 2.7만)',
+      '추가: 36개월 요금할인 프로모션 적용 반영 (총 79.2만 / 86.4만 / 97.2만)',
+      '수정: KT 전용 이벤트 확인 링크 최신화'
+    ]
+  },
+
+  // === LGU+ 12종 ===
+  lgu_shinhan_bora: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (40만 2.2만 / 80만 2.4만)',
+      '수정: 12월 LGU+ 전용 이벤트 확인 링크·QR 반영'
+    ]
+  },
+  lgu_shinhan_smartplan: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (30만 1.9만 / 70만 2.4만 / 120만 2.9만)',
+      '수정: 12월 LGU+ 전용 이벤트 확인 링크·QR 반영'
+    ]
+  },
+  lgu_kb_light2: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'removed',
+    items: [
+      '월 청구할인 전월 동일 (30만 2.5만 / 70만 2.6만 / 120만 2.7만)',
+      '삭제: 아이폰18·DUO 구매 캐시백(최대 8만) 프로모션 종료',
+      '삭제: KB Pay 결제 추가 캐시백(2만) 프로모션 종료'
+    ]
+  },
+  lgu_hyundai_m3: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'down',
+    items: [
+      '50만원 이상: 월 34,000원 → 29,000원 (-5,000원 / 기본 1.5만+프로모션 1.4만)',
+      '100만원 이상: 월 35,000원 → 31,000원 (-4,000원 / 기본 2.5만+프로모션 6천)'
+    ]
+  },
+  lgu_woori_36: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'down',
+    items: [
+      '40만원 이상: 월 24,000원 → 21,000원 (-3,000원 / 36개월 75.6만)',
+      '80만원 이상: 월 29,000원 → 26,000원 (-3,000원 / 36개월 93.6만)',
+      '120만원 이상: 월 31,000원 → 28,000원 (-3,000원 / 36개월 100.8만)',
+      '개선: 직통 발급신청 QR·링크로 교정'
+    ]
+  },
+  lgu_samsung_bill: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (30만 1.8만 / 70만 2.1만 / 100만 2.5만)',
+      '수정: 12월 LGU+ 전용 이벤트 확인 링크·QR 반영'
+    ]
+  },
+  lgu_samsung_light: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'removed',
+    items: [
+      '월 할인금액 전월 동일 (30만 1.8만 / 70만 2.1만 / 100만 2.5만)',
+      '삭제: JCB 브랜드 발급 시 2.5만원 추가 캐시백 프로모션 종료',
+      '수정: 12월 전용 이벤트 확인 QR 및 36개월 할부이자(7.0%) 정정'
+    ]
+  },
+  lgu_lotte_light: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (30만 2.4만 / 70만 2.5만 / 120만 2.6만)',
+      '개선: 프로모션 코드 포함 직통 발급 URL 및 이벤트 확인 QR 반영'
+    ]
+  },
+  lgu_lotte_dc: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'up',
+    items: [
+      '40만원 이상: 월 28,000원 → 29,000원 (+1,000원 / 24개월 총 69.6만)',
+      '80만원 이상: 월 29,000원 → 30,000원 (+1,000원 / 24개월 총 72만)',
+      '수정: 12월 LGU+ 전용 발급·이벤트 QR 링크 반영'
+    ]
+  },
+  lgu_lotte_loca: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'up',
+    items: [
+      '30만원 이상: 월 20,000원 → 21,000원 (+1,000원 / 36개월 총 75.6만)',
+      '70만원 이상: 월 21,000원 → 22,000원 (+1,000원 / 36개월 총 79.2만)',
+      '120만원 이상: 월 22,000원 → 23,000원 (+1,000원 / 36개월 총 82.8만)',
+      '수정: 12월 LGU+ 전용 발급·이벤트 QR 링크 반영'
+    ]
+  },
+  lgu_hana_family: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'same',
+    items: ['11월 대비 할인 금액 및 혜택 변동 없음 (전월 동일)']
+  },
+  lgu_nh_allone: {
+    updatedAt: '2026. 12. 04',
+    source: 'LGU+ 12월 공문(26.12.01)',
+    status: 'benefit',
+    items: [
+      '월 할인금액 전월 동일 (40만 2.0만 / 80만 2.2만 / 120만 2.5만)',
+      '개선: 12월 LGU+ 전용 NH농협 발급신청 QR 링크 반영'
+    ]
+  }
+};
+
 function generateQrFromUrl(url, callback) {
   if (!url) {
     if (callback) callback('');
@@ -15337,24 +15711,67 @@ function renderAffiliateCardSelector() {
 function renderCardSummaryBox(card) {
   const box = document.getElementById('affCardSummaryBox') || document.getElementById('selectedCardSummaryBox');
   if (!box || !card) return;
-  const isBill = (card.type === 'bill') || (card.type === 'both' && currentAffiliateType === 'bill');
+
+  const log = card.changeSummary || AFFILIATE_CARD_CHANGELOG[card.id] || {};
+  const updatedAt = card.updatedAt || log.updatedAt || '2026. 12. 04';
+  const sourceLabel = log.source || '';
+  const status = log.status || 'same';
+  const items = Array.isArray(log.items) && log.items.length > 0
+    ? log.items
+    : ['전월 대비 변경 요약 정보가 아직 등록되지 않았습니다.'];
+
+  const statusMetaMap = {
+    up: { label: '▲ 할인·혜택 상향', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    down: { label: '▼ 할인 하향', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+    removed: { label: '혜택 종료·삭제', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+    benefit: { label: '조건·링크 변경', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+    same: { label: '전월 동일', cls: 'bg-slate-100 text-slate-600 border-slate-200' }
+  };
+  const sm = statusMetaMap[status] || statusMetaMap.same;
+
+  const applyUrl = (card.applyUrl || '').trim();
+  const eventUrl = (card.eventUrl || '').trim();
+  const isDistinctEvent = eventUrl && eventUrl !== applyUrl;
+  const eventLabel = card.isEventApplyRequired ? '이벤트 응모' : '이벤트 확인';
+  const isTelApply = applyUrl.startsWith('tel:');
+
   box.innerHTML = `
-    <div class="flex items-center justify-between pb-1 mb-1 border-b border-slate-200">
-      <span class="font-black text-rose-600 text-xs">${card.cardCompany}</span>
-      <span class="text-[10px] font-bold text-slate-500">${card.typeLabel}</span>
-    </div>
-    <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-slate-700">
-      <div><span class="text-slate-400">연회비:</span> <b class="text-slate-800">${(card.specs?.annualFee || '').split('/')[0]}</b></div>
-      <div><span class="text-slate-400">${isBill ? '할부 조건:' : '최소 결제:'}</span> <b class="text-slate-800">${isBill ? '자동이체형' : (card.specs?.minPayment || '5만원 이상')}</b></div>
-      <div><span class="text-slate-400">자동이체:</span> <b class="${card.specs?.autoTransfer && card.specs.autoTransfer.includes('필수') && !card.specs.autoTransfer.includes('미필수') ? 'text-rose-600 font-black' : 'text-slate-800'}">${card.specs?.autoTransfer || '미필수'}</b></div>
-      <div><span class="text-slate-400">할부이자:</span> <b class="text-slate-800">${isBill ? '해당 없음 (0원)' : (card.specs?.installmentInterest || '24개월 연 5.9%')}</b></div>
-    </div>
-    <div class="mt-1 flex items-center justify-between pt-1 border-t border-slate-200 text-[10.5px] text-slate-500">
-      <span>${isBill ? '통신요금 자동이체 청구할인' : '단말기 대금 카드사 라이트할부 승인'}</span>
-      <div class="flex items-center gap-2">
-        ${card.eventUrl ? `<a href="${card.eventUrl}" target="_blank" class="text-amber-600 underline font-bold">이벤트응모</a>` : ''}
-        ${card.applyUrl ? `<a href="${card.applyUrl}" target="_blank" class="text-rose-600 underline font-bold">공식 발급신청</a>` : `<span class="text-slate-400">ARS 전화 신청</span>`}
+    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+      <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+        <span class="px-2 py-0.5 rounded-md border text-[10.5px] font-black shrink-0 ${sm.cls}">${sm.label}</span>
+        ${sourceLabel ? `<span class="text-[10px] font-semibold text-slate-400 truncate">${sourceLabel}</span>` : ''}
       </div>
+      <span class="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap" title="이 카드 정보 최신화 일자">
+        ${updatedAt} 최신화
+      </span>
+    </div>
+
+    <div class="space-y-1">
+      <div class="text-[11px] font-black text-slate-700">전월(11월) 대비 변동 요약</div>
+      <ul class="space-y-1 text-[11px] text-slate-700 leading-snug">
+        ${items.map(line => {
+          const isDel = line.startsWith('삭제:');
+          const isAdd = line.startsWith('추가:') || line.includes('(+');
+          const isDown = line.includes('(-');
+          const dotColor = isDel ? 'text-amber-600' : (isDown ? 'text-rose-500' : (isAdd ? 'text-emerald-600' : 'text-slate-400'));
+          return `<li class="flex items-start gap-1.5"><span class="${dotColor} font-black shrink-0">•</span><span class="break-keep">${line}</span></li>`;
+        }).join('')}
+      </ul>
+    </div>
+
+    <div class="pt-2 border-t border-slate-200 flex items-center justify-end gap-1.5 flex-wrap">
+      ${isDistinctEvent ? `
+        <a href="${eventUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-black text-[11px] transition">
+          <span>${eventLabel}</span>
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+        </a>
+      ` : ''}
+      ${applyUrl ? `
+        <a href="${applyUrl}" ${isTelApply ? '' : 'target="_blank" rel="noopener noreferrer"'} class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-black text-[11px] shadow-2xs transition">
+          <span>${isTelApply ? 'ARS 전화 신청' : '공식 발급신청'}</span>
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+        </a>
+      ` : `<span class="text-[11px] font-bold text-slate-500">ARS 전화 신청 (${card.phone || '고객센터'})</span>`}
     </div>
   `;
 }
