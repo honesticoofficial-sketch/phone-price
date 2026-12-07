@@ -241,6 +241,11 @@
       display: none !important;
       visibility: collapse !important;
     }
+    #adPosterSheet.poster-locked .poster-edge-right,
+    #adPosterSheet.poster-locked #posterPlanTableBody td:nth-child(4) {
+      border-right-width: 0 !important;
+      border-right-style: none !important;
+    }
     #adPosterSheet.poster-locked .poster-row-add-bar {
       display: none !important;
     }
@@ -1258,7 +1263,7 @@
           <!-- 2. 시각 컬러피커 & 직접 입력 HEX 코드 + 저장/불러오기 -->
           <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 flex-wrap">
             <label for="posterColorPicker" class="text-xs font-bold text-slate-600 cursor-pointer">직접 지정:</label>
-            <input type="color" id="posterColorPicker" value="#e60012" oninput="applyPosterThemeColor(this.value)" class="w-7 h-7 rounded cursor-pointer border-0 p-0 bg-transparent">
+            <input type="color" id="posterColorPicker" value="#e60012" oninput="applyPosterThemeColor(this.value)" onchange="applyPosterThemeColor(this.value); saveAdPosterSettings(false);" class="w-7 h-7 rounded cursor-pointer border-0 p-0 bg-transparent">
             <div class="flex items-center gap-1">
               <span class="text-xs text-slate-400 font-mono font-bold">#</span>
               <input type="text" id="posterHexInput" value="E60012" maxlength="6" oninput="onHexColorInput(this.value)" class="w-20 px-1.5 py-0.5 text-xs font-mono font-extrabold uppercase border border-slate-300 rounded focus:ring-1 focus:ring-blue-500 bg-white" placeholder="E60012">
@@ -1361,7 +1366,7 @@
                   <th colspan="2" class="p-2 sm:p-2.5 bg-white border-r-4 border-slate-950 text-center align-middle">
                     <span class="text-2xl sm:text-3xl font-black tracking-tight" style="color: #e60012;">KT</span>
                   </th>
-                  <th colspan="2" class="p-2 sm:p-2.5 bg-white border-r-4 border-slate-950 text-center align-middle">
+                  <th colspan="2" class="poster-edge-right p-2 sm:p-2.5 bg-white border-r-4 border-slate-950 text-center align-middle">
                     <span class="text-2xl sm:text-3xl font-black tracking-tight" style="color: #d90077;">LG</span>
                   </th>
                   <th class="poster-ui-action poster-delete-col p-1 bg-rose-50/50 text-rose-500 font-bold text-xs text-center align-middle">삭제</th>
@@ -1374,7 +1379,7 @@
                   <th class="p-1.5 sm:p-2 border-r border-slate-300 text-center align-middle">이동</th>
                   <th class="p-1.5 sm:p-2 border-r-2 border-slate-400 text-center align-middle">기변</th>
                   <th class="p-1.5 sm:p-2 border-r border-slate-300 text-center align-middle">이동</th>
-                  <th class="p-1.5 sm:p-2 border-r-2 border-slate-400 text-center align-middle">기변</th>
+                  <th class="poster-edge-right p-1.5 sm:p-2 border-r-2 border-slate-400 text-center align-middle">기변</th>
                   <th class="poster-ui-action poster-delete-col p-1 text-center text-xs font-bold text-rose-500 bg-rose-50/50 align-middle">삭제</th>
                 </tr>
               </thead>
@@ -1437,7 +1442,7 @@
                   <th class="py-1.5 border-r border-slate-300 text-center align-middle">통신사</th>
                   <th class="py-1.5 border-r border-slate-300 text-center align-middle">상품</th>
                   <th class="py-1.5 border-r border-slate-300 text-center align-middle">월정료</th>
-                  <th class="py-1.5 border-r border-slate-300 text-center align-middle">유지기간</th>
+                  <th class="poster-edge-right py-1.5 border-r border-slate-300 text-center align-middle">유지기간</th>
                   <th class="poster-ui-action poster-delete-col py-1.5 text-center text-xs font-bold text-rose-500 bg-rose-50/50 align-middle">삭제</th>
                 </tr>
               </thead>
@@ -1446,7 +1451,7 @@
                   <td class="py-2 font-black text-orange-600 bg-orange-50/40 border-r border-slate-300 text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">SK</td>
                   <td class="py-2 border-r border-slate-300 text-slate-900 font-black text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">베스트 109</td>
                   <td class="py-2 border-r border-slate-300 text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">109,000원 / 81,750원</td>
-                  <td class="py-2 border-r border-slate-300 bg-slate-50 text-[11px] sm:text-xs font-bold leading-tight text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">공통지원금 186일 / 선택약정 186일</td>
+                  <td class="poster-edge-right py-2 border-r border-slate-300 bg-slate-50 text-[11px] sm:text-xs font-bold leading-tight text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">공통지원금 186일 / 선택약정 186일</td>
                   <td class="poster-ui-action poster-delete-col py-1 px-1 border-b border-slate-200 text-center align-middle">
                     <button type="button" onclick="deletePosterRow(this)" class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-xs transition inline-flex items-center justify-center cursor-pointer shadow-2xs" title="이 행 삭제">✕</button>
                   </td>
@@ -1455,7 +1460,7 @@
                   <td class="py-2 font-black text-red-600 bg-red-50/40 border-r border-slate-300 text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">KT</td>
                   <td class="py-2 border-r border-slate-300 text-slate-900 font-black text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">초이스 더블</td>
                   <td class="py-2 border-r border-slate-300 text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">120,000원 / 90,000원</td>
-                  <td class="py-2 border-r border-slate-300 bg-slate-50 text-[11px] sm:text-xs font-bold leading-tight text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">공통지원금 186일 / 선택약정 186일</td>
+                  <td class="poster-edge-right py-2 border-r border-slate-300 bg-slate-50 text-[11px] sm:text-xs font-bold leading-tight text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">공통지원금 186일 / 선택약정 186일</td>
                   <td class="poster-ui-action poster-delete-col py-1 px-1 border-b border-slate-200 text-center align-middle">
                     <button type="button" onclick="deletePosterRow(this)" class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-xs transition inline-flex items-center justify-center cursor-pointer shadow-2xs" title="이 행 삭제">✕</button>
                   </td>
@@ -1464,7 +1469,7 @@
                   <td class="py-2 font-black text-pink-600 bg-pink-50/40 border-r border-slate-300 text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">LG</td>
                   <td class="py-2 border-r border-slate-300 text-slate-900 font-black text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">프리미어 슈퍼</td>
                   <td class="py-2 border-r border-slate-300 text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">115,000원 / 86,250원</td>
-                  <td class="py-2 border-r border-slate-300 bg-slate-50 text-[11px] sm:text-xs font-bold leading-tight text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">공통지원금 186일 / 선택약정 186일</td>
+                  <td class="poster-edge-right py-2 border-r border-slate-300 bg-slate-50 text-[11px] sm:text-xs font-bold leading-tight text-center align-middle" contenteditable="false" onblur="saveAdPosterSettings(false)">공통지원금 186일 / 선택약정 186일</td>
                   <td class="poster-ui-action poster-delete-col py-1 px-1 border-b border-slate-200 text-center align-middle">
                     <button type="button" onclick="deletePosterRow(this)" class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-xs transition inline-flex items-center justify-center cursor-pointer shadow-2xs" title="이 행 삭제">✕</button>
                   </td>
@@ -1497,7 +1502,7 @@
                   <th class="py-1.5 border-r border-slate-300 text-center align-middle">부가서비스명</th>
                   <th class="py-1.5 border-r border-slate-300 text-center align-middle">월 청구금</th>
                   <th class="py-1.5 border-r border-slate-300 text-center align-middle">유지기간</th>
-                  <th class="py-1.5 border-r border-slate-300 text-center align-middle">미가입추가금</th>
+                  <th class="poster-edge-right py-1.5 border-r border-slate-300 text-center align-middle">미가입추가금</th>
                   <th class="poster-ui-action poster-delete-col py-1.5 text-center text-xs font-bold text-rose-500 bg-rose-50/50 align-middle">삭제</th>
                 </tr>
               </thead>
@@ -1584,7 +1589,7 @@
           <!-- 2. 스포이드 / RGB / HEX 직접 색상 지정 & 저장/불러오기 -->
           <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 flex-wrap">
             <label for="detailColorPicker" class="font-bold text-slate-600 cursor-pointer">직접 지정(스포이드/RGB):</label>
-            <input type="color" id="detailColorPicker" value="#4f46e5" oninput="applyDetailThemeColor(this.value, false)" class="w-7 h-7 rounded cursor-pointer border-0 p-0 bg-transparent" title="클릭하여 색상/RGB/스포이드 선택" />
+            <input type="color" id="detailColorPicker" value="#4f46e5" oninput="applyDetailThemeColor(this.value, false)" onchange="applyDetailThemeColor(this.value, true)" class="w-7 h-7 rounded cursor-pointer border-0 p-0 bg-transparent" title="클릭하여 색상/RGB/스포이드 선택" />
             <div class="flex items-center gap-1">
               <span class="text-slate-400 font-mono font-bold">#</span>
               <input type="text" id="detailHexInput" value="4F46E5" maxlength="6" oninput="onDetailHexColorInput(this.value)" class="w-20 px-1.5 py-0.5 font-mono font-extrabold uppercase border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500 bg-white" placeholder="4F46E5" />
@@ -10368,6 +10373,8 @@ service cloud.firestore {
       // 시세표 포스터, 시세 상세내역 및 제휴카드 클라우드 데이터 동기화 복원
       if (data.posterSettings && typeof applyStorePosterSettings === 'function') {
         applyStorePosterSettings(data.posterSettings);
+      } else if (typeof loadAdPosterSettings === 'function') {
+        loadAdPosterSettings(currentStoreId);
       }
       if (data.detailSettings && typeof applyStoreDetailSettings === 'function') {
         applyStoreDetailSettings(data.detailSettings);
@@ -10649,10 +10656,6 @@ service cloud.firestore {
 
       if (!db || !isStoreDataLoaded) return Promise.resolve();
 
-      const posterSettings = (typeof getAdPosterDataForSave === 'function') ? getAdPosterDataForSave() : null;
-      const cardSettings = (typeof getCardSettingsForSave === 'function') ? getCardSettingsForSave() : null;
-      const detailSettingsToSave = (typeof getDetailSettingsForSave === 'function') ? getDetailSettingsForSave() : null;
-
       const mergedKnownIds = [...new Set([...(Array.isArray(knownDeviceIds) ? knownDeviceIds : []), ...devices.map(d => d.id)])];
       knownDeviceIds = mergedKnownIds;
 
@@ -10685,9 +10688,6 @@ service cloud.firestore {
         payload.test2ChannelBonuses = JSON.parse(JSON.stringify(test2ChannelBonuses));
         payload.test2PolicyNotes = JSON.parse(JSON.stringify(test2PolicyNotes));
       }
-      if (posterSettings) payload.posterSettings = posterSettings;
-      if (cardSettings) payload.cardSettings = cardSettings;
-      if (detailSettingsToSave) payload.detailSettings = detailSettingsToSave;
 
       const savePromise = db.collection('stores').doc(sId).set(payload, { merge: true })
         .then(() => {
@@ -11679,6 +11679,15 @@ service cloud.firestore {
 
     // ==================== 5.6. 사이트 업데이트 내역 모달 ====================
     const SITE_UPDATES_DATA = [
+      {
+        date: '2026. 12. 07',
+        tag: '오류 수정',
+        title: '시세표 복사 시 우측 2줄 테두리 제거 · 지점별 시세상세내역 색상 독립 저장 보완',
+        items: [
+          '시세표 화면 잠금 상태 및 [시세표 클립보드 복사] 시 숨겨진 삭제 버튼 칸의 잔여 선 때문에 오른쪽 테두리가 두 줄로 보이던 현상을 깔끔하게 한 줄로 수정했습니다.',
+          '시세상세내역과 시세표에서 컬러피커(스포이드)로 색상을 고를 때도 클라우드에 즉시 저장되도록 개선하고, 지점 전환·단가 수정 시 다른 지점의 상세내역 색상이 섞이거나 덮어써지지 않도록 저장 격리를 강화했습니다.'
+        ]
+      },
       {
         date: '2026. 12. 05',
         tag: '화면 개선',
@@ -19502,7 +19511,7 @@ JSON 규격:
             <td class="py-1.5 border-r border-slate-300 text-slate-900 font-black text-left px-2 sm:px-3 align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="onPosterVasItemChange('${item.id}', 'name', this.innerText)">${item.name}</td>
             <td class="py-1.5 border-r border-slate-300 text-center align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="onPosterVasItemChange('${item.id}', 'fee', this.innerText)">${item.fee}</td>
             <td class="py-1.5 border-r border-slate-300 text-[11px] sm:text-xs text-center align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="onPosterVasItemChange('${item.id}', 'period', this.innerText)">${item.period}</td>
-            <td class="py-1.5 font-black text-rose-600 border-r border-slate-300 text-center align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="onPosterVasItemChange('${item.id}', 'penalty', this.innerText)">${item.penalty}</td>
+            <td class="poster-edge-right py-1.5 font-black text-rose-600 border-r border-slate-300 text-center align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="onPosterVasItemChange('${item.id}', 'penalty', this.innerText)">${item.penalty}</td>
             <td class="poster-ui-action poster-delete-col py-1 px-1 border-b border-slate-200 text-center align-middle">
               <button type="button" onclick="deletePosterVasItem('${item.id}')" class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-xs transition inline-flex items-center justify-center cursor-pointer shadow-2xs" title="이 부가서비스 삭제">✕</button>
             </td>
@@ -19654,15 +19663,16 @@ JSON 규격:
         const adData = getAdData(d, carrier, posterMarginMode);
         const isSoldOut = (!isDeviceActiveInDaily(carrier, d.id) || adData[type] === '품절');
         const borderClass = isBorder2 ? 'border-r-2 border-slate-900' : 'border-r border-slate-200';
+        const edgeRightClass = (carrier === 'LG' && type === 'chg') ? ' poster-edge-right' : '';
         const cellClass = `cell-${carrier.toLowerCase()}-${type}`;
 
         if (isSoldOut) {
-          return `<td class="${cellClass} p-2 sm:p-2.5 text-center align-middle ${borderClass} text-slate-400 font-bold text-sm sm:text-base cursor-pointer hover:bg-slate-100/50" contenteditable="true" onblur="handlePosterCellPriceChange('${d.id}', '${carrier}', '${type}', this.innerText, this)" title="품절 기종 (클릭하여 수정 가능)">품절</td>`;
+          return `<td class="${cellClass}${edgeRightClass} p-2 sm:p-2.5 text-center align-middle ${borderClass} text-slate-400 font-bold text-sm sm:text-base cursor-pointer hover:bg-slate-100/50" contenteditable="true" onblur="handlePosterCellPriceChange('${d.id}', '${carrier}', '${type}', this.innerText, this)" title="품절 기종 (클릭하여 수정 가능)">품절</td>`;
         }
 
         const rawVal = adData[type];
         if (rawVal === '' || rawVal === null || rawVal === undefined || rawVal === '-') {
-          return `<td class="${cellClass} p-2 sm:p-2.5 text-center align-middle ${borderClass} text-slate-400 font-bold text-sm sm:text-base ${isPosterManualEditEnabled ? 'cursor-pointer hover:bg-slate-100/50' : 'cursor-default'}" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="handlePosterCellPriceChange('${d.id}', '${carrier}', '${type}', this.innerText, this)" title="${isPosterManualEditEnabled ? '클릭하여 가격 직접 수정' : ''}">-</td>`;
+          return `<td class="${cellClass}${edgeRightClass} p-2 sm:p-2.5 text-center align-middle ${borderClass} text-slate-400 font-bold text-sm sm:text-base ${isPosterManualEditEnabled ? 'cursor-pointer hover:bg-slate-100/50' : 'cursor-default'}" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="handlePosterCellPriceChange('${d.id}', '${carrier}', '${type}', this.innerText, this)" title="${isPosterManualEditEnabled ? '클릭하여 가격 직접 수정' : ''}">-</td>`;
         }
 
         const numVal = parseFloat(String(rawVal).replace(/[^0-9.-]/g, ''));
@@ -19685,7 +19695,7 @@ JSON 규격:
           warningHtml = `<span class="poster-ui-warning relative inline-flex items-center ml-1 group cursor-help select-none" contenteditable="false" title="⚠️ 넷가 이하 판매 주의! 현재 넷가: ${currentNet}만원"><span class="text-amber-500 font-black text-xs sm:text-sm">⚠️</span><span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50 whitespace-nowrap bg-slate-950 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-2xl border border-amber-400/60 leading-snug"><span class="text-amber-300 font-black">⚠️ 넷가 이하 주의!</span><span>현재 넷가: <strong class="text-white">${currentNet}만원</strong></span><span class="text-rose-300 text-[10px]">(역마진: -${loss}만원)</span><span class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-950"></span></span></span>`;
         }
 
-        return `<td class="${cellClass} p-2 sm:p-2.5 text-center align-middle ${borderClass} ${isPosterManualEditEnabled ? 'cursor-pointer hover:bg-amber-50/40 focus:bg-amber-100' : 'cursor-default'} ${colorClass}" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="handlePosterCellPriceChange('${d.id}', '${carrier}', '${type}', this.innerText, this)" title="${isPosterManualEditEnabled ? '클릭하여 가격 직접 수정' : ''}">${rawVal}${warningHtml}</td>`;
+        return `<td class="${cellClass}${edgeRightClass} p-2 sm:p-2.5 text-center align-middle ${borderClass} ${isPosterManualEditEnabled ? 'cursor-pointer hover:bg-amber-50/40 focus:bg-amber-100' : 'cursor-default'} ${colorClass}" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="handlePosterCellPriceChange('${d.id}', '${carrier}', '${type}', this.innerText, this)" title="${isPosterManualEditEnabled ? '클릭하여 가격 직접 수정' : ''}">${rawVal}${warningHtml}</td>`;
       }
 
       posterDeviceRows.forEach((devId, rowIndex) => {
@@ -20136,7 +20146,7 @@ JSON 규격:
         <td class="py-2 font-black text-slate-800 border-r border-slate-300 text-center align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="saveAdPosterSettings(false)">통신사</td>
         <td class="py-2 border-r border-slate-300 text-slate-900 font-black text-center align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="saveAdPosterSettings(false)">신규 요금제</td>
         <td class="py-2 border-r border-slate-300 text-center align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="saveAdPosterSettings(false)">100,000원 / 75,000원</td>
-        <td class="py-2 border-r border-slate-300 bg-slate-50 text-[11px] sm:text-xs font-bold leading-tight text-center align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="saveAdPosterSettings(false)">공통지원금 186일 / 선택약정 186일</td>
+        <td class="poster-edge-right py-2 border-r border-slate-300 bg-slate-50 text-[11px] sm:text-xs font-bold leading-tight text-center align-middle" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="saveAdPosterSettings(false)">공통지원금 186일 / 선택약정 186일</td>
         <td class="poster-ui-action poster-delete-col py-1 px-1 border-b border-slate-200 text-center align-middle">
           <button type="button" onclick="deletePosterRow(this)" class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-xs transition inline-flex items-center justify-center cursor-pointer shadow-2xs" title="이 행 삭제">✕</button>
         </td>
@@ -20257,7 +20267,7 @@ JSON 규격:
         localStorage.setItem(`adPosterThemeColor_${storeKey}`, currentPosterThemeColor);
 
         // Firestore stores/${currentStoreId}에 독립 격리 동기화 (리베이트/단가 데이터 간섭 100% 원천 차단)
-        if (db) {
+        if (db && isStoreDataLoaded) {
           setSyncStatus('syncing', '시세표 설정 클라우드 저장 중...');
           const actor = currentRole === 'master' ? '본사 (마스터)' : currentStoreName;
           db.collection('stores').doc(storeKey).set({
@@ -20415,8 +20425,8 @@ JSON 규격:
         currentPosterThemeColor = ps.themeColor;
         localStorage.setItem(`adPosterThemeColor_${storeKey}`, ps.themeColor);
       }
+      loadAdPosterSettings(storeKey);
       if (currentTab === 'adtable') {
-        loadAdPosterSettings(currentStoreId);
         renderAdPosterTable();
         renderPosterVasTable();
       }
@@ -20500,11 +20510,25 @@ JSON 규격:
       });
 
       // UI 전용 요소(관리/삭제 컬럼, 행 추가/삭제 버튼 등) 및 내부 마진 주의 경고(고객 미노출) 완벽 제거
+      clone.classList.add('poster-locked');
       clone.querySelectorAll('.poster-ui-action').forEach(el => el.remove());
       clone.querySelectorAll('.poster-ui-warning').forEach(el => el.remove());
       clone.querySelectorAll('button').forEach(el => el.remove());
       const discountBanner = clone.querySelector('#posterDiscountNoticeBanner');
       if (discountBanner) discountBanner.remove();
+
+      // 삭제 열 제거 후 마지막 visible 열의 우측 테두리 제거 (외곽 border-4와 겹쳐 2줄로 보이는 현상 차단)
+      clone.querySelectorAll('table').forEach(tbl => {
+        tbl.querySelectorAll('tr').forEach(tr => {
+          const cells = tr.querySelectorAll('th, td');
+          if (cells.length > 0) {
+            cells[cells.length - 1].style.borderRight = 'none';
+          }
+        });
+      });
+      clone.querySelectorAll('.poster-edge-right').forEach(el => {
+        el.style.borderRight = 'none';
+      });
 
       // colgroup 보정 (UI 액션 열이 빠진 후 남은 컬럼 비율 100% 완전 밀착)
       const mainColgroup = clone.querySelector('#posterMainColGroup');
@@ -20730,11 +20754,23 @@ JSON 규격:
         }
       });
 
+      printClone.classList.add('poster-locked');
       printClone.querySelectorAll('.poster-ui-action').forEach(el => el.remove());
       printClone.querySelectorAll('.poster-ui-warning').forEach(el => el.remove());
       printClone.querySelectorAll('button').forEach(el => el.remove());
       const printDiscountBanner = printClone.querySelector('#posterDiscountNoticeBanner');
       if (printDiscountBanner) printDiscountBanner.remove();
+      printClone.querySelectorAll('table').forEach(tbl => {
+        tbl.querySelectorAll('tr').forEach(tr => {
+          const cells = tr.querySelectorAll('th, td');
+          if (cells.length > 0) {
+            cells[cells.length - 1].style.borderRight = 'none';
+          }
+        });
+      });
+      printClone.querySelectorAll('.poster-edge-right').forEach(el => {
+        el.style.borderRight = 'none';
+      });
       printClone.classList.remove('shadow-2xl');
       printClone.style.width = '740px';
       printClone.style.maxWidth = '740px';
@@ -21094,15 +21130,19 @@ JSON 규격:
     function applyStoreDetailSettings(ds) {
       if (!ds || typeof ds !== 'object') return;
       const activeEl = document.activeElement;
-      if (activeEl && (activeEl.isContentEditable || activeEl.closest('#tab-detail'))) {
+      const isEditingDetailText = activeEl && (
+        (activeEl.isContentEditable && activeEl.closest('#tab-detail')) ||
+        activeEl.id === 'detailHexInput'
+      );
+      if (isEditingDetailText) {
         return;
       }
       const sId = currentStoreId || 'myeongji';
       try {
         localStorage.setItem(`phone_detail_settings_${sId}`, JSON.stringify(ds));
       } catch(e) {}
+      loadDetailSettings(sId);
       if (currentTab === 'detail') {
-        loadDetailSettings(sId);
         renderDetailSheet();
       }
     }
