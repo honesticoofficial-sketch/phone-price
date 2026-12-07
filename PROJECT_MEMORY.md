@@ -4415,3 +4415,26 @@ service cloud.firestore {
      - 기존 중복 스펙 요약(연회비·최소결제 등)을 걷어내고, 41종 제휴카드 각각의 **최신화 일자(`2026. 12. 04 최신화`) · 출처 · 상태 배지(`할인·혜택 상향` / `할인 하향` / `혜택 종료·삭제` / `조건·링크 변경` / `전월 동일`) · 전월(11월) 대비 할인 금액 및 추가/삭제 혜택 요약**을 표시하도록 전면 개편.
      - 하단에 **`이벤트 응모`/`이벤트 확인`** 및 **`공식 발급신청`** 바로가기 링크 버튼 유지.
    - Edge CDP 검증: 41종 전수 누락 `0건`, `할부 기간` 1줄(`16px`), JS 예외 `0건` 확인 후 GitHub `main` 재푸시.
+
+
+---
+
+## 116. 🔧 [제116장] 시세표 복사 시 우측 2줄 테두리 제거 & 지점별 시세상세내역 색상 독립 저장/동기화 오류 해결 (2026-12-07)
+
+1. **시세표 화면 잠금 및 이미지 복사(`captureAdPosterImage` / `printAdPoster`) 시 우측 2줄 테두리 제거**:
+   - **원인**: 시세표 메인 표(`LG`, `기변`, `LG 기변` 본문 셀)·요금제 표(`유지기간`)·부가서비스 표(`미가입추가금`)의 우측 경계선(`border-r-4`, `border-r-2`, `border-r`)이 우측 `삭제(✕)` 열을 숨기거나(`poster-locked`) 캡처 복제 시 제거(`.poster-ui-action`)한 뒤에도 그대로 남아, 외곽 박스 테두리(`border-4 border-slate-950`) 안쪽에 세로선 1줄이 추가로 겹쳐 두 줄로 보였음.
+   - **조치**:
+     - 해당 우측 경계 셀들에 `.poster-edge-right` 클래스를 부여하고 `#adPosterSheet.poster-locked` 상태에서 `border-right: none` 처리.
+     - `captureAdPosterImage()` 및 `printAdPoster()` 클론 생성 시 `poster-locked` 부여와 함께 모든 표 각 행의 마지막 셀 및 `.poster-edge-right`의 우측 테두리를 명시적으로 제거해 한 줄 외곽 테두리만 깔끔히 표시되도록 수정.
+2. **광안점 · 명지점 시세상세내역(`#tab-detail`) 및 시세표 색상 동기화/덮어쓰기 오류 해결**:
+   - **원인**:
+     1) `#detailColorPicker`(`oninput(..., false)`) 및 `#posterColorPicker`에 `onchange` 저장 이벤트가 누락되어 컬러피커/스포이드로 고른 색상이 클라우드에 저장되지 않음.
+     2) `applyStoreDetailSettings()` · `applyStorePosterSettings()`가 각각 `detail`/`adtable` 탭이 아닌 상태에서 수신될 경우 `localStorage`만 갱신하고 메모리·숨겨진 DOM을 갱신하지 않으며, `#tab-detail` 내 일반 버튼에 포커스가 있을 때도 스냅샷 반영을 건너뜀.
+     3) `executeStoreSave()`가 단가·광고가 저장 시 `detailSettings`·`posterSettings`·`cardSettings`까지 함께 덮어써 타 지점/미갱신 상태가 클라우드에 덮어씌워질 위험이 존재함.
+   - **조치**:
+     - `#detailColorPicker`와 `#posterColorPicker`에 `onchange` 즉시 클라우드 저장 핸들러 추가 (`saveAdPosterSettings`에도 `isStoreDataLoaded` 가드 추가).
+     - `applyStoreDetailSettings()`가 텍스트 입력 중(`contenteditable` 또는 `#detailHexInput`)일 때만 유예하고, 탭 위치와 무관하게 항상 `loadDetailSettings(sId)`로 메모리 및 UI 상태를 최신화하도록 개선 (`applyStorePosterSettings()` 동일 적용).
+     - `executeStoreSave()`에서 `posterSettings`, `cardSettings`, `detailSettings` 일괄 덮어쓰기를 제거해 각 기능별 독립 저장(`merge: true`) 격리를 완결.
+3. **`SITE_UPDATES_DATA` 기록 및 Edge CDP 검증 완료**:
+   - `2026. 12. 07` 업데이트 내역 추가(PIN/개인정보/토큰 비노출).
+   - Edge CDP(Firestore 네트워크 차단 + mock `db` 격리)에서 PIN 잠금 해제, 시세표 잠금/복사 우측 테두리 0px 및 외곽선 밀착 정렬, 컬러피커 `onchange` 저장, 비활성 탭 스냅샷 반영, `executeStoreSave` 격리, JS 오류 `0건` 통과 확인 후 GitHub `main` 푸시.
