@@ -267,6 +267,20 @@
     #adPosterSheet.poster-locked .poster-move-btn {
       display: none !important;
     }
+    /* 명지·광안·테스트1 시세표 단순화 모드: 삭제 열 & 기종 행 추가 바 영구 숨김, 외곽선 1줄 밀착 (순서 변경 핸들은 잠금 시에도 유지, 복사 클론에서만 제거) */
+    #adPosterSheet.poster-simplified-main #posterMainTable .poster-delete-col,
+    #adPosterSheet.poster-simplified-main #posterMainRowAddBar {
+      display: none !important;
+    }
+    #adPosterSheet.poster-simplified-main #posterMainColGroup col.poster-delete-col {
+      width: 0 !important;
+      display: none !important;
+      visibility: collapse !important;
+    }
+    #adPosterSheet.poster-simplified-main #posterMainTable .poster-edge-right {
+      border-right-width: 0 !important;
+      border-right-style: none !important;
+    }
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -1472,9 +1486,9 @@
             <span>출고가 대비 130만원 이상 할인 또는 마이너스(-) 표기 금액은 <b class="underline decoration-rose-400 font-black text-rose-800">빨간색 강조 특가</b>입니다. (마이너스 금액은 개통 시 차비/현금 지급)</span>
           </div>
 
-          <!-- 2. 메인 시세표 테이블 (드롭다운 기종 선택 & 실시간 광고가 연동 & 드래그 순서변경) -->
+          <!-- 2. 메인 시세표 테이블 (광고가격 실시간 연동 & 드래그 순서변경) -->
           <div class="bg-white rounded-2xl border-4 border-slate-950 overflow-hidden shadow-xs">
-            <table class="w-full text-center border-collapse" style="table-layout: fixed; width: 100%;">
+            <table id="posterMainTable" class="w-full text-center border-collapse" style="table-layout: fixed; width: 100%;">
               <colgroup id="posterMainColGroup">
                 <col style="width: 33%;">
                 <col style="width: 10.5%;">
@@ -1506,7 +1520,7 @@
                 </tr>
                 <!-- 헤더 2열: 이동 / 기변 구분 -->
                 <tr class="bg-slate-50 text-xs sm:text-sm font-extrabold text-slate-900 border-b-2 border-slate-400">
-                  <th class="p-1.5 sm:p-2 border-r-2 border-slate-400 font-black text-slate-800 text-center align-middle">기종 선택</th>
+                  <th id="posterMainModelTh" class="p-1.5 sm:p-2 border-r-2 border-slate-400 font-black text-slate-800 text-center align-middle">기종 선택</th>
                   <th class="p-1.5 sm:p-2 border-r border-slate-300 text-center align-middle">이동</th>
                   <th class="p-1.5 sm:p-2 border-r-2 border-slate-400 text-center align-middle">기변</th>
                   <th class="p-1.5 sm:p-2 border-r border-slate-300 text-center align-middle">이동</th>
@@ -1523,7 +1537,7 @@
           </div>
 
           <!-- 기종 행 추가 버튼 바 (UI 전용) -->
-          <div class="poster-ui-action poster-row-add-bar flex justify-between items-center px-1">
+          <div id="posterMainRowAddBar" class="poster-ui-action poster-row-add-bar flex justify-between items-center px-1">
             <span class="text-[11px] text-slate-500 font-bold flex items-center gap-1">
               <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
               <span>기종을 드롭다운으로 선택하면 광고가격이 자동 반영되며, 좌측 핸들(⠿)이나 버튼(▲▼)으로 순서를 바꿀 수 있습니다.</span>
@@ -4063,6 +4077,8 @@ service cloud.firestore {
     let isPosterManualEditEnabled = false;
     let isPosterDiscountHighlightEnabled = true;
     let isPosterKidsEnabled = true;
+    let posterKidsOrder = [];
+    let draggedPosterKidsRowIndex = null;
     let posterKidsPlans = {
       SK: { name: 'ZEM플랜 베스트', fee: '26,000원' },
       KT: { name: '키즈 28', fee: '28,000원' },
@@ -6075,6 +6091,8 @@ service cloud.firestore {
 
       saveAdCarrierOrders();
       renderAdSection();
+      if (typeof renderAdPosterTable === 'function') renderAdPosterTable();
+      if (typeof renderDetailSheet === 'function' && currentTab === 'detail') renderDetailSheet();
     }
 
     // 시세표 포스터 기종 변경 (피커 연동)
@@ -6524,6 +6542,8 @@ service cloud.firestore {
         adCarrierOrders[carrier].splice(idx, 1);
         saveLayouts('광고 행 삭제', `${carrier} 광고표에서 '${name}' 행 삭제`);
         renderAdSection();
+        if (typeof renderAdPosterTable === 'function') renderAdPosterTable();
+        if (typeof renderDetailSheet === 'function' && currentTab === 'detail') renderDetailSheet();
       }
     }
 
@@ -7138,6 +7158,8 @@ service cloud.firestore {
       order[targetIndex] = temp;
       saveAdCarrierOrders();
       renderAdSection();
+      if (typeof renderAdPosterTable === 'function') renderAdPosterTable();
+      if (typeof renderDetailSheet === 'function' && currentTab === 'detail') renderDetailSheet();
     }
 
     function swapDeviceOrder(currentIndex, targetId) {
@@ -8543,6 +8565,8 @@ service cloud.firestore {
       const modeKo = adMarginBase === 'all' ? '올부가' : '기본부가';
       scheduleStoreSave('성지특가 광고', `${d.name} (${activeAdCarrier} ${modeKo}) 광고문구 게시상태: ${willBeHidden ? '게시 → 숨김' : '숨김 → 게시'}`);
       renderAdSection();
+      if (typeof renderAdPosterTable === 'function') renderAdPosterTable();
+      if (typeof renderDetailSheet === 'function' && currentTab === 'detail') renderDetailSheet();
     }
 
     // 광고표 기종명 직접 수정 (실시간 미리보기 & 완료 시 저장/감사로그)
@@ -9150,15 +9174,7 @@ service cloud.firestore {
       }
 
       budgetDevs.forEach(d => {
-        const alreadyKnown = budgetKnownDeviceIds.includes(d.id);
-        if (!alreadyKnown) {
-          if (!budgetCalcRows.includes(d.id)) budgetCalcRows.push(d.id);
-          ['SK', 'KT', 'LG'].forEach(c => {
-            if (isCarrierSupportedForBudgetDevice(d, c)) {
-              if (!budgetDailyCarrierRows[c].includes(d.id)) budgetDailyCarrierRows[c].push(d.id);
-              if (!budgetAdCarrierOrders[c].includes(d.id)) budgetAdCarrierOrders[c].push(d.id);
-            }
-          });
+        if (!budgetKnownDeviceIds.includes(d.id)) {
           budgetKnownDeviceIds.push(d.id);
         }
       });
@@ -9965,6 +9981,8 @@ service cloud.firestore {
       const nextDev = pool.find(d => !budgetAdCarrierOrders[carrier].includes(d.id)) || pool[0];
       budgetAdCarrierOrders[carrier].push(nextDev.id);
       renderBudgetAdSection();
+      if (typeof renderPosterKidsSection === 'function') renderPosterKidsSection();
+      if (typeof renderDetailSheet === 'function' && currentTab === 'detail') renderDetailSheet();
       scheduleBudgetStoreSave('저가·키즈 광고', `${carrier} '${nextDev.name}' 행 추가`);
     }
 
@@ -9973,6 +9991,8 @@ service cloud.firestore {
       if (!budgetAdCarrierOrders[carrier]) return;
       budgetAdCarrierOrders[carrier][idx] = newId;
       renderBudgetAdSection();
+      if (typeof renderPosterKidsSection === 'function') renderPosterKidsSection();
+      if (typeof renderDetailSheet === 'function' && currentTab === 'detail') renderDetailSheet();
       scheduleBudgetStoreSave('저가·키즈 광고', `${carrier} 행 기종 변경`);
     }
 
@@ -9981,6 +10001,8 @@ service cloud.firestore {
       if (!budgetAdCarrierOrders[carrier]) return;
       budgetAdCarrierOrders[carrier].splice(idx, 1);
       renderBudgetAdSection();
+      if (typeof renderPosterKidsSection === 'function') renderPosterKidsSection();
+      if (typeof renderDetailSheet === 'function' && currentTab === 'detail') renderDetailSheet();
       scheduleBudgetStoreSave('저가·키즈 광고', `${carrier} 행 삭제`);
     }
 
@@ -10747,39 +10769,16 @@ service cloud.firestore {
       if (Array.isArray(knownDeviceIds) && !knownDeviceIds.includes(newId)) {
         knownDeviceIds.push(newId);
       }
-      if (isBudgetKids) {
-        // 저가 A기종·키즈폰은 플래그십 표에 섞지 않고 하단 저가·키즈 전용 행에만 추가
-        if (typeof budgetCalcRows !== 'undefined' && !budgetCalcRows.includes(newId)) budgetCalcRows.push(newId);
-        ['SK', 'KT', 'LG'].forEach(c => {
-          if (isCarrierSupportedForBudgetDevice(newDevice, c)) {
-            if (typeof budgetDailyCarrierRows !== 'undefined') {
-              if (!budgetDailyCarrierRows[c]) budgetDailyCarrierRows[c] = [];
-              if (!budgetDailyCarrierRows[c].includes(newId)) budgetDailyCarrierRows[c].push(newId);
-            }
-            if (typeof budgetAdCarrierOrders !== 'undefined') {
-              if (!budgetAdCarrierOrders[c]) budgetAdCarrierOrders[c] = [];
-              if (!budgetAdCarrierOrders[c].includes(newId)) budgetAdCarrierOrders[c].push(newId);
-            }
-          }
-        });
-        if (typeof scheduleBudgetStoreSave === 'function') scheduleBudgetStoreSave('저가/키즈 기종 추가', `신규 '${name}' 등록`);
-      } else {
-        calcRows.push(newId);
-        ['SK', 'KT', 'LG'].forEach(c => {
-          if (!dailyCarrierRows[c]) dailyCarrierRows[c] = devices.filter(d => !isBudgetOrKidsDevice(d)).map(d => d.id);
-          else dailyCarrierRows[c].push(newId);
-
-          if (!adCarrierOrders[c]) adCarrierOrders[c] = devices.filter(d => !isBudgetOrKidsDevice(d)).map(d => d.id);
-          else adCarrierOrders[c].push(newId);
-        });
-        saveLayouts('기종 추가', `신규 기종 '${name}' 레이아웃 등록`);
+      if (isBudgetKids && Array.isArray(budgetKnownDeviceIds) && !budgetKnownDeviceIds.includes(newId)) {
+        budgetKnownDeviceIds.push(newId);
       }
+      // 마스터 설정에서 신규 기종을 등록해도 매장의 넷가표·리베이트입력·광고가격에는 자동 추가하지 않음 (각 매장에서 '+ 기종 행 추가'로 필요한 기종만 직접 선택)
 
       scheduleMasterSave('기종 추가', `신규 기종 '${name}' 등록 완료`);
       renderSettingsTable();
       render();
       closeAddDeviceModal();
-      alert(`✅ [신규 기종 등록 완료]\n'${name}' 기종이 성공적으로 등록되었습니다!\n${isBudgetKids ? '공시 설정 하단 [저가 A기종 & 키즈폰 전용] 표 및 각 탭 하단 전용 구역에서 바로 확인하실 수 있습니다.' : '공시 & 출고가 설정창 및 단가 입력표에서 바로 확인하실 수 있습니다.'}`);
+      alert(`✅ [신규 기종 등록 완료]\n'${name}' 기종이 공시 마스터 목록에 등록되었습니다.\n필요한 매장의 각 탭에서 [+ 기종 행 추가] 버튼으로 직접 선택해 추가해 주세요.`);
     }
 
     function deleteDevice(deviceId) {
@@ -11952,16 +11951,7 @@ service cloud.firestore {
                   ad: { SK: { new: '', mnp: '0', chg: '0', new_basic: '', mnp_basic: '', note: '', hidden: false }, KT: { new: '', mnp: '0', chg: '0', new_basic: '', mnp_basic: '', note: '', hidden: false }, LG: { new: '', mnp: '0', chg: '0', new_basic: '', mnp_basic: '', note: '', hidden: false } }
                 });
                 devices.push(newDevObj);
-                const isTrulyNewForStore = wasMasterLoaded || (Array.isArray(knownDeviceIds) && !knownDeviceIds.includes(masterD.id));
-                if (isBudgetOrKidsDevice(newDevObj)) {
-                  if (typeof syncBudgetRowsWithDevices === 'function') syncBudgetRowsWithDevices(false);
-                } else if (isTrulyNewForStore) {
-                  if (!calcRows.includes(masterD.id)) calcRows.push(masterD.id);
-                  ['SK', 'KT', 'LG'].forEach(c => {
-                    if (dailyCarrierRows[c] && !dailyCarrierRows[c].includes(masterD.id)) dailyCarrierRows[c].push(masterD.id);
-                    if (adCarrierOrders[c] && !adCarrierOrders[c].includes(masterD.id)) adCarrierOrders[c].push(masterD.id);
-                  });
-                }
+                // 마스터에 신규 기종이 등록되어도 매장 표(calcRows/dailyCarrierRows/adCarrierOrders/budget*)에 자동 삽입하지 않음
                 if (Array.isArray(knownDeviceIds) && !knownDeviceIds.includes(masterD.id)) {
                   knownDeviceIds.push(masterD.id);
                 }
@@ -13719,6 +13709,17 @@ service cloud.firestore {
 
     // ==================== 5.6. 사이트 업데이트 내역 모달 ====================
     const SITE_UPDATES_DATA = [
+      {
+        date: '2026. 12. 12',
+        tag: '기능 개선',
+        title: '신규 기종 마스터 등록 시 자동 삽입 방지 · 광고가격↔시세표/상세내역 실시간 연동 · 시세표 단순화 및 선택약정 배지 자동 표기',
+        items: [
+          '공시 & 출고가 설정에서 신규 기종을 등록해도 매장의 넷가표·리베이트입력·광고가격에 강제로 자동 추가되지 않도록 개선했습니다. 이제 각 매장에서 필요한 기종만 [+ 기종 행 추가]로 직접 골라 넣을 수 있습니다.',
+          '기종의 표시/숨김/삭제를 [광고가격] 탭으로 일원화해, 일반 기종과 키즈폰 모두 광고가격에서 [숨김]하거나 [✕] 삭제하면 시세표와 시세상세내역에서 즉시 사라지고 [게시]하면 즉시 나타나도록 실시간 연동했습니다.',
+          '시세표 메인 표에서 불필요한 우측 [삭제] 열과 하단 [+ 기종 행 추가] 버튼·드롭다운을 제거해 순수 모델명으로 깔끔히 정돈하고, 수기수정 잠금(OFF) 상태에서도 메인·키즈폰 표 모두 좌측 핸들(⠿, ▲/▼)로 모델 순서를 바꿀 수 있게 확장했습니다. (복사 이미지에서는 핸들 자동 숨김)',
+          '광고가격에서 [선약]으로 설정한 기종(일반 및 키즈폰)은 시세표 모델명 아래에 [선택약정] 또는 [SK 선택약정] 배지가 자동으로 표시되며 클립보드 복사 이미지에도 선명하게 포함됩니다.'
+        ]
+      },
       {
         date: '2026. 12. 12',
         tag: '기능 개선',
@@ -21705,11 +21706,109 @@ JSON 규격:
       saveAdPosterSettings(false);
     }
 
+    // ==================== 광고가격(Tab 3) ↔ 시세표(Tab 4) · 상세내역(Tab 5) 실시간 연동 헬퍼 ====================
+    function isFlagshipPublishedInCarrier(d, carrier, mode = posterMarginMode) {
+      if (!d || d.id === 'empty' || isBudgetOrKidsDevice(d)) return false;
+      const order = adCarrierOrders && adCarrierOrders[carrier];
+      if (!Array.isArray(order) || !order.includes(d.id)) return false;
+      const adData = getAdData(d, carrier, mode);
+      return !(adData && adData.hidden);
+    }
+
+    function getSyncedPosterFlagshipDeviceIds(mode = posterMarginMode) {
+      const publishedSet = new Set();
+      const discoveryOrder = [];
+      ['SK', 'KT', 'LG'].forEach(c => {
+        const order = (adCarrierOrders && Array.isArray(adCarrierOrders[c])) ? adCarrierOrders[c] : [];
+        order.forEach(id => {
+          if (!id || id === 'empty') return;
+          const d = devices.find(x => x.id === id);
+          if (!d || isBudgetOrKidsDevice(d)) return;
+          if (isFlagshipPublishedInCarrier(d, c, mode)) {
+            if (!publishedSet.has(id)) {
+              publishedSet.add(id);
+              discoveryOrder.push(id);
+            }
+          }
+        });
+      });
+
+      const currentOrder = Array.isArray(posterDeviceRows) ? posterDeviceRows : [];
+      const result = [];
+      currentOrder.forEach(id => {
+        if (publishedSet.has(id) && !result.includes(id)) result.push(id);
+      });
+      discoveryOrder.forEach(id => {
+        if (!result.includes(id)) result.push(id);
+      });
+      posterDeviceRows = result;
+      return result;
+    }
+
+    function isKidsPublishedInCarrier(d, carrier, mode = posterMarginMode) {
+      if (!d || d.id === 'empty' || !isKidsDevice(d)) return false;
+      if (!isCarrierSupportedForBudgetDevice(d, carrier)) return false;
+      const order = budgetAdCarrierOrders && budgetAdCarrierOrders[carrier];
+      if (!Array.isArray(order) || !order.includes(d.id)) return false;
+      const adData = getBudgetAdData(d, carrier, mode);
+      return !(adData && adData.hidden);
+    }
+
+    function getSyncedPosterKidsDevices(mode = posterMarginMode) {
+      const publishedSet = new Set();
+      const discoveryOrder = [];
+      ['SK', 'KT', 'LG'].forEach(c => {
+        const order = (budgetAdCarrierOrders && Array.isArray(budgetAdCarrierOrders[c])) ? budgetAdCarrierOrders[c] : [];
+        order.forEach(id => {
+          if (!id || id === 'empty') return;
+          const d = devices.find(x => x.id === id);
+          if (!d || !isKidsDevice(d)) return;
+          hydrateBudgetDeviceDefaults(d);
+          if (isKidsPublishedInCarrier(d, c, mode)) {
+            if (!publishedSet.has(id)) {
+              publishedSet.add(id);
+              discoveryOrder.push(id);
+            }
+          }
+        });
+      });
+
+      const currentOrder = Array.isArray(posterKidsOrder) ? posterKidsOrder : [];
+      const orderedIds = [];
+      currentOrder.forEach(id => {
+        if (publishedSet.has(id) && !orderedIds.includes(id)) orderedIds.push(id);
+      });
+      discoveryOrder.forEach(id => {
+        if (!orderedIds.includes(id)) orderedIds.push(id);
+      });
+      posterKidsOrder = orderedIds;
+      return orderedIds.map(id => devices.find(x => x.id === id)).filter(Boolean);
+    }
+
+    function buildPosterSunyakBadgeHtml(sunyakCarriers, activeCarriers) {
+      if (!Array.isArray(sunyakCarriers) || sunyakCarriers.length === 0) return '';
+      const allSunyak = (Array.isArray(activeCarriers) && activeCarriers.length > 0 && sunyakCarriers.length === activeCarriers.length);
+      const label = allSunyak ? '선택약정' : `${sunyakCarriers.join('·')} 선택약정`;
+      return `<span class="poster-sunyak-badge inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 leading-none whitespace-nowrap">${label}</span>`;
+    }
+
     // ==================== 메인 시세표 테이블 렌더링 ====================
     function renderAdPosterTable() {
       const tbody = document.getElementById('adPosterTableBody');
       if (!tbody) return;
       tbody.innerHTML = '';
+
+      const isSimplified = (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled());
+      const sheet = document.getElementById('adPosterSheet');
+      if (sheet) sheet.classList.toggle('poster-simplified-main', isSimplified);
+      const modelTh = document.getElementById('posterMainModelTh');
+      if (modelTh) modelTh.innerText = isSimplified ? '모델명' : '기종 선택';
+      const mainColGroup = document.getElementById('posterMainColGroup');
+      if (mainColGroup) {
+        mainColGroup.innerHTML = isSimplified
+          ? `<col style="width: 28%;"><col style="width: 12%;"><col style="width: 12%;"><col style="width: 12%;"><col style="width: 12%;"><col style="width: 12%;"><col style="width: 12%;">`
+          : `<col style="width: 33%;"><col style="width: 10.5%;"><col style="width: 10.5%;"><col style="width: 10.5%;"><col style="width: 10.5%;"><col style="width: 10.5%;"><col style="width: 10.5%;"><col class="poster-ui-action poster-delete-col" style="width: 38px;">`;
+      }
 
       // 날짜 KST 매일 한국 기준 당일 날짜 자동 갱신
       const dateEl = document.getElementById('posterDateText');
@@ -21755,16 +21854,17 @@ JSON 규격:
         }
       }
 
-      // 단일 시세표 셀 렌더링 헬퍼 (품절, 130만/마이너스 빨간색, 넷가 이하 느낌표 + 팝업)
+      // 단일 시세표 셀 렌더링 헬퍼 (숨김/삭제 품절, 130만/마이너스 빨간색, 넷가 이하 느낌표 + 팝업)
       function renderPosterPriceCell(d, carrier, type, isBorder2) {
         const adData = getAdData(d, carrier, posterMarginMode);
-        const isSoldOut = (!isDeviceActiveInDaily(carrier, d.id) || adData[type] === '품절');
-        const borderClass = isBorder2 ? 'border-r-2 border-slate-900' : 'border-r border-slate-200';
+        const hiddenOrRemovedInAd = isSimplified && !isFlagshipPublishedInCarrier(d, carrier, posterMarginMode);
+        const isSoldOut = hiddenOrRemovedInAd || !isDeviceActiveInDaily(carrier, d.id) || adData[type] === '품절';
+        const borderClass = (carrier === 'LG' && type === 'chg' && isSimplified) ? '' : (isBorder2 ? 'border-r-2 border-slate-900' : 'border-r border-slate-200');
         const edgeRightClass = (carrier === 'LG' && type === 'chg') ? ' poster-edge-right' : '';
         const cellClass = `cell-${carrier.toLowerCase()}-${type}`;
 
         if (isSoldOut) {
-          return `<td class="${cellClass}${edgeRightClass} p-2 sm:p-2.5 text-center align-middle ${borderClass} text-slate-400 font-bold text-sm sm:text-base cursor-pointer hover:bg-slate-100/50" contenteditable="true" onblur="handlePosterCellPriceChange('${d.id}', '${carrier}', '${type}', this.innerText, this)" title="품절 기종 (클릭하여 수정 가능)">품절</td>`;
+          return `<td class="${cellClass}${edgeRightClass} p-2 sm:p-2.5 text-center align-middle ${borderClass} text-slate-400 font-bold text-sm sm:text-base ${(!hiddenOrRemovedInAd && isPosterManualEditEnabled) ? 'cursor-pointer hover:bg-slate-100/50' : 'cursor-default'}" contenteditable="${(!hiddenOrRemovedInAd && isPosterManualEditEnabled) ? 'true' : 'false'}" onblur="handlePosterCellPriceChange('${d.id}', '${carrier}', '${type}', this.innerText, this)" title="${hiddenOrRemovedInAd ? '광고가격 탭에서 숨김/삭제된 통신사' : '품절 기종'}">품절</td>`;
         }
 
         const rawVal = adData[type];
@@ -21795,55 +21895,86 @@ JSON 규격:
         return `<td class="${cellClass}${edgeRightClass} p-2 sm:p-2.5 text-center align-middle ${borderClass} ${isPosterManualEditEnabled ? 'cursor-pointer hover:bg-amber-50/40 focus:bg-amber-100' : 'cursor-default'} ${colorClass}" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="handlePosterCellPriceChange('${d.id}', '${carrier}', '${type}', this.innerText, this)" title="${isPosterManualEditEnabled ? '클릭하여 가격 직접 수정' : ''}">${rawVal}${warningHtml}</td>`;
       }
 
-      posterDeviceRows.forEach((devId, rowIndex) => {
-        const d = devices.find(x => x.id === devId) || devices[0];
-        if (!d) return;
-        if (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled() && isBudgetOrKidsDevice(d)) return;
+      const rowsToDisplay = isSimplified ? getSyncedPosterFlagshipDeviceIds(posterMarginMode) : posterDeviceRows;
+      if (isSimplified && rowsToDisplay.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-xs font-semibold text-slate-400">광고가격 탭에서 게시 중인 기종이 없습니다.</td></tr>`;
+      } else {
+        rowsToDisplay.forEach((devId, rowIndex) => {
+          const d = devices.find(x => x.id === devId) || (!isSimplified ? devices[0] : null);
+          if (!d) return;
+          if (isSimplified && isBudgetOrKidsDevice(d)) return;
 
-        const tr = document.createElement('tr');
-        tr.className = "hover:bg-slate-50 transition border-b border-slate-200";
-        tr.dataset.rowIndex = rowIndex;
-        tr.dataset.deviceId = d.id;
-        tr.setAttribute('draggable', 'true');
-        tr.setAttribute('ondragstart', `onPosterRowDragStart(event, ${rowIndex})`);
-        tr.setAttribute('ondragover', `onPosterRowDragOver(event, ${rowIndex})`);
-        tr.setAttribute('ondragleave', 'onPosterRowDragLeave(event)');
-        tr.setAttribute('ondrop', `onPosterRowDrop(event, ${rowIndex})`);
-        tr.setAttribute('ondragend', 'onPosterRowDragEnd(event)');
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-slate-50 transition border-b border-slate-200";
+          tr.dataset.rowIndex = rowIndex;
+          tr.dataset.deviceId = d.id;
+          tr.setAttribute('draggable', 'true');
+          tr.setAttribute('ondragstart', `onPosterRowDragStart(event, ${rowIndex})`);
+          tr.setAttribute('ondragover', `onPosterRowDragOver(event, ${rowIndex})`);
+          tr.setAttribute('ondragleave', 'onPosterRowDragLeave(event)');
+          tr.setAttribute('ondrop', `onPosterRowDrop(event, ${rowIndex})`);
+          tr.setAttribute('ondragend', 'onPosterRowDragEnd(event)');
 
-        tr.innerHTML = `
-          <!-- 기종 드롭다운 & 드래그 핸들 (폭 넉넉히 확보하여 기종명 안 잘림) -->
-          <td class="p-1 sm:p-1.5 text-center font-black border-r-2 border-slate-900 bg-white align-middle">
-            <div class="flex items-center gap-1 w-full">
-              <div class="poster-ui-action drag-handle cursor-grab active:cursor-grabbing p-0.5 rounded hover:bg-slate-100 text-slate-400 select-none flex items-center justify-center shrink-0" title="마우스로 끌어서 순서 변경">
-                <svg class="w-3.5 h-3.5 pointer-events-none" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 10.001 4.001A2 2 0 007 2zm0 6a2 2 0 10.001 4.001A2 2 0 007 8zm0 6a2 2 0 10.001 4.001A2 2 0 007 14zm6-12a2 2 0 10.001 4.001A2 2 0 0013 2zm0 6a2 2 0 10.001 4.001A2 2 0 0013 8zm0 6a2 2 0 10.001 4.001A2 2 0 0013 14z"></path></svg>
-              </div>
-              <div class="poster-ui-action poster-move-btn flex flex-col gap-0.5 shrink-0">
-                <button type="button" onclick="movePosterDeviceRow(${rowIndex}, -1)" ${rowIndex === 0 ? 'disabled' : ''} class="w-3 h-2.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-20 font-bold text-slate-600 text-[7px] flex items-center justify-center cursor-pointer" title="위로 한 칸">▲</button>
-                <button type="button" onclick="movePosterDeviceRow(${rowIndex}, 1)" ${rowIndex === posterDeviceRows.length - 1 ? 'disabled' : ''} class="w-3 h-2.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-20 font-bold text-slate-600 text-[7px] flex items-center justify-center cursor-pointer" title="아래로 한 칸">▼</button>
-              </div>
-              <button type="button" onclick="openCustomDevicePicker('poster', ${rowIndex}, '${d.id}', this)" class="poster-model-select poster-model-btn flex-1 min-w-0 font-black text-slate-950 text-xs sm:text-[13px] text-center rounded py-1 px-1 hover:bg-slate-100 transition flex items-center justify-center gap-1 cursor-pointer" data-model-text="${d.name}" data-device-id="${d.id}" title="기종 변경">
-                <span class="truncate">${d.name}</span>
-                <svg class="w-3 h-3 text-slate-400 poster-ui-action shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
-              </button>
-            </div>
-          </td>
-          <!-- SK 번이 / 기변 -->
-          ${renderPosterPriceCell(d, 'SK', 'mnp', false)}
-          ${renderPosterPriceCell(d, 'SK', 'chg', true)}
-          <!-- KT 번이 / 기변 -->
-          ${renderPosterPriceCell(d, 'KT', 'mnp', false)}
-          ${renderPosterPriceCell(d, 'KT', 'chg', true)}
-          <!-- LG 번이 / 기변 -->
-          ${renderPosterPriceCell(d, 'LG', 'mnp', false)}
-          ${renderPosterPriceCell(d, 'LG', 'chg', true)}
-          <!-- 삭제 버튼 -->
-          <td class="poster-ui-action poster-delete-col p-1 text-center align-middle">
-            <button type="button" onclick="deletePosterDeviceRow(${rowIndex})" class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-xs transition inline-flex items-center justify-center cursor-pointer shadow-2xs" title="이 기종 행 삭제">✕</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+          if (isSimplified) {
+            const activeCarriers = ['SK', 'KT', 'LG'].filter(c => isFlagshipPublishedInCarrier(d, c, posterMarginMode));
+            const sunyakCarriers = activeCarriers.filter(c => isAdSunyak(d, c));
+            const sunyakBadgeHtml = buildPosterSunyakBadgeHtml(sunyakCarriers, activeCarriers);
+
+            tr.innerHTML = `
+              <td class="p-1.5 sm:p-2 text-center font-black border-r-2 border-slate-900 bg-white align-middle">
+                <div class="flex items-center gap-1 w-full">
+                  <div class="poster-order-handle cursor-grab active:cursor-grabbing p-0.5 rounded hover:bg-slate-100 text-slate-400 select-none flex items-center justify-center shrink-0" title="드래그하여 모델 순서 변경">
+                    <svg class="w-3.5 h-3.5 pointer-events-none" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 10.001 4.001A2 2 0 007 2zm0 6a2 2 0 10.001 4.001A2 2 0 007 8zm0 6a2 2 0 10.001 4.001A2 2 0 007 14zm6-12a2 2 0 10.001 4.001A2 2 0 0013 2zm0 6a2 2 0 10.001 4.001A2 2 0 0013 8zm0 6a2 2 0 10.001 4.001A2 2 0 0013 14z"></path></svg>
+                  </div>
+                  <div class="poster-order-handle flex flex-col gap-0.5 shrink-0">
+                    <button type="button" onclick="movePosterDeviceRow(${rowIndex}, -1)" ${rowIndex === 0 ? 'disabled' : ''} class="w-3.5 h-3 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-20 font-bold text-slate-600 text-[8px] flex items-center justify-center cursor-pointer" title="위로 한 칸">▲</button>
+                    <button type="button" onclick="movePosterDeviceRow(${rowIndex}, 1)" ${rowIndex === rowsToDisplay.length - 1 ? 'disabled' : ''} class="w-3.5 h-3 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-20 font-bold text-slate-600 text-[8px] flex items-center justify-center cursor-pointer" title="아래로 한 칸">▼</button>
+                  </div>
+                  <div class="poster-model-label flex-1 min-w-0 flex flex-col items-center justify-center leading-tight px-0.5">
+                    <span class="poster-model-name-text font-black text-slate-950 text-xs sm:text-[13px] whitespace-nowrap">${escapeHtml(d.name)}</span>
+                    ${sunyakBadgeHtml}
+                  </div>
+                </div>
+              </td>
+              ${renderPosterPriceCell(d, 'SK', 'mnp', false)}
+              ${renderPosterPriceCell(d, 'SK', 'chg', true)}
+              ${renderPosterPriceCell(d, 'KT', 'mnp', false)}
+              ${renderPosterPriceCell(d, 'KT', 'chg', true)}
+              ${renderPosterPriceCell(d, 'LG', 'mnp', false)}
+              ${renderPosterPriceCell(d, 'LG', 'chg', true)}
+            `;
+          } else {
+            tr.innerHTML = `
+              <!-- 기종 드롭다운 & 드래그 핸들 (test2 기존 유지) -->
+              <td class="p-1 sm:p-1.5 text-center font-black border-r-2 border-slate-900 bg-white align-middle">
+                <div class="flex items-center gap-1 w-full">
+                  <div class="poster-ui-action drag-handle cursor-grab active:cursor-grabbing p-0.5 rounded hover:bg-slate-100 text-slate-400 select-none flex items-center justify-center shrink-0" title="마우스로 끌어서 순서 변경">
+                    <svg class="w-3.5 h-3.5 pointer-events-none" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 10.001 4.001A2 2 0 007 2zm0 6a2 2 0 10.001 4.001A2 2 0 007 8zm0 6a2 2 0 10.001 4.001A2 2 0 007 14zm6-12a2 2 0 10.001 4.001A2 2 0 0013 2zm0 6a2 2 0 10.001 4.001A2 2 0 0013 8zm0 6a2 2 0 10.001 4.001A2 2 0 0013 14z"></path></svg>
+                  </div>
+                  <div class="poster-ui-action poster-move-btn flex flex-col gap-0.5 shrink-0">
+                    <button type="button" onclick="movePosterDeviceRow(${rowIndex}, -1)" ${rowIndex === 0 ? 'disabled' : ''} class="w-3 h-2.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-20 font-bold text-slate-600 text-[7px] flex items-center justify-center cursor-pointer" title="위로 한 칸">▲</button>
+                    <button type="button" onclick="movePosterDeviceRow(${rowIndex}, 1)" ${rowIndex === rowsToDisplay.length - 1 ? 'disabled' : ''} class="w-3 h-2.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-20 font-bold text-slate-600 text-[7px] flex items-center justify-center cursor-pointer" title="아래로 한 칸">▼</button>
+                  </div>
+                  <button type="button" onclick="openCustomDevicePicker('poster', ${rowIndex}, '${d.id}', this)" class="poster-model-select poster-model-btn flex-1 min-w-0 font-black text-slate-950 text-xs sm:text-[13px] text-center rounded py-1 px-1 hover:bg-slate-100 transition flex items-center justify-center gap-1 cursor-pointer" data-model-text="${d.name}" data-device-id="${d.id}" title="기종 변경">
+                    <span class="truncate">${d.name}</span>
+                    <svg class="w-3 h-3 text-slate-400 poster-ui-action shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                  </button>
+                </div>
+              </td>
+              ${renderPosterPriceCell(d, 'SK', 'mnp', false)}
+              ${renderPosterPriceCell(d, 'SK', 'chg', true)}
+              ${renderPosterPriceCell(d, 'KT', 'mnp', false)}
+              ${renderPosterPriceCell(d, 'KT', 'chg', true)}
+              ${renderPosterPriceCell(d, 'LG', 'mnp', false)}
+              ${renderPosterPriceCell(d, 'LG', 'chg', true)}
+              <td class="poster-ui-action poster-delete-col p-1 text-center align-middle">
+                <button type="button" onclick="deletePosterDeviceRow(${rowIndex})" class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-xs transition inline-flex items-center justify-center cursor-pointer shadow-2xs" title="이 기종 행 삭제">✕</button>
+              </td>
+            `;
+          }
+          tbody.appendChild(tr);
+        });
+      }
 
       if (typeof applyPosterKidsToggleState === 'function') applyPosterKidsToggleState();
       if (typeof renderPosterKidsSection === 'function') renderPosterKidsSection();
@@ -21890,19 +22021,8 @@ JSON 규격:
       };
     }
 
-    function getOrderedPosterKidsDevices() {
-      const kidsDevs = devices.filter(d => d && d.id !== 'empty' && isKidsDevice(d));
-      kidsDevs.forEach(d => hydrateBudgetDeviceDefaults(d));
-      const orderIds = Array.isArray(budgetCalcRows) ? budgetCalcRows : [];
-      const ordered = [];
-      orderIds.forEach(id => {
-        const found = kidsDevs.find(d => d.id === id);
-        if (found && !ordered.some(x => x.id === found.id)) ordered.push(found);
-      });
-      kidsDevs.forEach(d => {
-        if (!ordered.some(x => x.id === d.id)) ordered.push(d);
-      });
-      return ordered;
+    function getOrderedPosterKidsDevices(mode = posterMarginMode) {
+      return getSyncedPosterKidsDevices(mode);
     }
 
     function applyPosterKidsToggleState() {
@@ -21959,30 +22079,21 @@ JSON 규격:
       miniWrap.classList.remove('hidden');
       if (typeof syncBudgetRowsWithDevices === 'function') syncBudgetRowsWithDevices(false);
 
-      const orderedKids = getOrderedPosterKidsDevices();
-      // 지원 통신사 중 최소 1곳이라도 게시 상태인 키즈폰만 노출
-      const visibleKids = orderedKids.filter(d => {
-        const supportedCarriers = ['SK', 'KT', 'LG'].filter(c => isCarrierSupportedForBudgetDevice(d, c));
-        if (supportedCarriers.length === 0) return false;
-        return supportedCarriers.some(c => !getBudgetAdData(d, c, posterMarginMode).hidden);
-      });
+      const visibleKids = getSyncedPosterKidsDevices(posterMarginMode);
 
       tbody.innerHTML = '';
       if (visibleKids.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-xs font-semibold text-slate-400">게시 중인 키즈폰이 없습니다. [광고가격] 하단 저가·키즈 구역에서 신규 판매가를 입력해 주세요.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-xs font-semibold text-slate-400">게시 중인 키즈폰이 없습니다. [광고가격] 하단 저가·키즈 구역에서 기종을 추가하고 게시 상태로 설정해 주세요.</td></tr>`;
         return;
       }
 
       const renderKidsPriceCell = (d, carrier, isLastCol) => {
         const borderCls = isLastCol ? 'poster-edge-right' : 'border-r-2 border-slate-900';
-        const supported = isCarrierSupportedForBudgetDevice(d, carrier);
-        if (!supported) {
+        const published = isKidsPublishedInCarrier(d, carrier, posterMarginMode);
+        if (!published) {
           return `<td class="${borderCls} p-2 sm:p-2.5 text-center align-middle text-slate-300 font-bold text-sm sm:text-base select-none">-</td>`;
         }
         const adData = getBudgetAdData(d, carrier, posterMarginMode);
-        if (adData.hidden) {
-          return `<td class="${borderCls} p-2 sm:p-2.5 text-center align-middle text-slate-300 font-bold text-sm sm:text-base select-none">-</td>`;
-        }
 
         const isActive = isBudgetDeviceActiveInDaily(carrier, d.id);
         const rawVal = (adData.new !== undefined && adData.new !== null) ? String(adData.new).trim() : '';
@@ -22017,19 +22128,97 @@ JSON 규격:
         return `<td data-kids-price-cell="true" data-device-id="${d.id}" data-carrier="${carrier}" class="${borderCls} p-2 sm:p-2.5 text-center align-middle ${isPosterManualEditEnabled ? 'cursor-pointer hover:bg-amber-50/40 focus:bg-amber-100' : 'cursor-default'} ${colorCls}" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="handlePosterKidsCellPriceChange('${d.id}', '${carrier}', this.innerText, this)" title="${isPosterManualEditEnabled ? '클릭하여 신규 판매가 직접 수정' : ''}">${escapeHtml(rawVal)}${warningHtml}</td>`;
       };
 
-      visibleKids.forEach(d => {
+      visibleKids.forEach((d, rowIndex) => {
+        const activeCarriers = ['SK', 'KT', 'LG'].filter(c => isKidsPublishedInCarrier(d, c, posterMarginMode));
+        const sunyakCarriers = activeCarriers.filter(c => typeof isBudgetAdSunyak === 'function' && isBudgetAdSunyak(d, c));
+        const sunyakBadgeHtml = buildPosterSunyakBadgeHtml(sunyakCarriers, activeCarriers);
+
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition border-b border-slate-200';
         tr.dataset.deviceId = d.id;
+        tr.dataset.rowIndex = rowIndex;
+        tr.setAttribute('draggable', 'true');
+        tr.setAttribute('ondragstart', `onPosterKidsRowDragStart(event, ${rowIndex})`);
+        tr.setAttribute('ondragover', `onPosterKidsRowDragOver(event, ${rowIndex})`);
+        tr.setAttribute('ondragleave', 'onPosterKidsRowDragLeave(event)');
+        tr.setAttribute('ondrop', `onPosterKidsRowDrop(event, ${rowIndex})`);
+        tr.setAttribute('ondragend', 'onPosterKidsRowDragEnd(event)');
         tr.innerHTML = `
-          <td class="p-2 text-center font-black text-slate-950 text-xs sm:text-[13px] border-r-4 border-slate-950 bg-white align-middle">
-            <span class="block truncate px-1">${escapeHtml(d.name)}</span>
+          <td class="p-1.5 sm:p-2 text-center font-black text-slate-950 text-xs sm:text-[13px] border-r-4 border-slate-950 bg-white align-middle">
+            <div class="flex items-center gap-1 w-full">
+              <div class="poster-order-handle cursor-grab active:cursor-grabbing p-0.5 rounded hover:bg-slate-100 text-slate-400 select-none flex items-center justify-center shrink-0" title="드래그하여 키즈폰 순서 변경">
+                <svg class="w-3.5 h-3.5 pointer-events-none" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 10.001 4.001A2 2 0 007 2zm0 6a2 2 0 10.001 4.001A2 2 0 007 8zm0 6a2 2 0 10.001 4.001A2 2 0 007 14zm6-12a2 2 0 10.001 4.001A2 2 0 0013 2zm0 6a2 2 0 10.001 4.001A2 2 0 0013 8zm0 6a2 2 0 10.001 4.001A2 2 0 0013 14z"></path></svg>
+              </div>
+              <div class="poster-order-handle flex flex-col gap-0.5 shrink-0">
+                <button type="button" onclick="movePosterKidsRow(${rowIndex}, -1)" ${rowIndex === 0 ? 'disabled' : ''} class="w-3.5 h-3 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-20 font-bold text-slate-600 text-[8px] flex items-center justify-center cursor-pointer" title="위로 한 칸">▲</button>
+                <button type="button" onclick="movePosterKidsRow(${rowIndex}, 1)" ${rowIndex === visibleKids.length - 1 ? 'disabled' : ''} class="w-3.5 h-3 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-20 font-bold text-slate-600 text-[8px] flex items-center justify-center cursor-pointer" title="아래로 한 칸">▼</button>
+              </div>
+              <div class="poster-model-label flex-1 min-w-0 flex flex-col items-center justify-center leading-tight px-0.5">
+                <span class="poster-model-name-text font-black text-slate-950 text-xs sm:text-[13px] whitespace-nowrap">${escapeHtml(d.name)}</span>
+                ${sunyakBadgeHtml}
+              </div>
+            </div>
           </td>
           ${renderKidsPriceCell(d, 'SK', false)}
           ${renderKidsPriceCell(d, 'KT', false)}
           ${renderKidsPriceCell(d, 'LG', true)}
         `;
         tbody.appendChild(tr);
+      });
+    }
+
+    function movePosterKidsRow(index, direction) {
+      if (!Array.isArray(posterKidsOrder) || posterKidsOrder.length === 0) return;
+      const target = index + direction;
+      if (target < 0 || target >= posterKidsOrder.length) return;
+      const tmp = posterKidsOrder[index];
+      posterKidsOrder[index] = posterKidsOrder[target];
+      posterKidsOrder[target] = tmp;
+      const storeKey = currentStoreId || 'myeongji';
+      try { localStorage.setItem(`phone_poster_kids_order_${storeKey}`, JSON.stringify(posterKidsOrder)); } catch (e) {}
+      renderPosterKidsSection();
+      saveAdPosterSettings(false);
+      if (typeof renderDetailSheet === 'function') renderDetailSheet();
+    }
+
+    function onPosterKidsRowDragStart(e, idx) {
+      draggedPosterKidsRowIndex = idx;
+      e.dataTransfer.effectAllowed = 'move';
+      e.currentTarget.classList.add('opacity-30', 'bg-slate-100');
+    }
+
+    function onPosterKidsRowDragOver(e, idx) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (draggedPosterKidsRowIndex !== null && draggedPosterKidsRowIndex !== idx) {
+        e.currentTarget.classList.add('border-t-4', 'border-emerald-600', 'bg-emerald-50/40');
+      }
+    }
+
+    function onPosterKidsRowDragLeave(e) {
+      if (!e.currentTarget.contains(e.relatedTarget)) {
+        e.currentTarget.classList.remove('border-t-4', 'border-emerald-600', 'bg-emerald-50/40');
+      }
+    }
+
+    function onPosterKidsRowDrop(e, targetIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('border-t-4', 'border-emerald-600', 'bg-emerald-50/40');
+      if (draggedPosterKidsRowIndex === null || draggedPosterKidsRowIndex === targetIdx) return;
+      if (!Array.isArray(posterKidsOrder)) return;
+      const item = posterKidsOrder.splice(draggedPosterKidsRowIndex, 1)[0];
+      posterKidsOrder.splice(targetIdx, 0, item);
+      const storeKey = currentStoreId || 'myeongji';
+      try { localStorage.setItem(`phone_poster_kids_order_${storeKey}`, JSON.stringify(posterKidsOrder)); } catch (e) {}
+      renderPosterKidsSection();
+      saveAdPosterSettings(false);
+      if (typeof renderDetailSheet === 'function') renderDetailSheet();
+    }
+
+    function onPosterKidsRowDragEnd() {
+      draggedPosterKidsRowIndex = null;
+      document.querySelectorAll('#posterKidsMiniTableBody tr').forEach(r => {
+        r.classList.remove('opacity-30', 'bg-slate-100', 'border-t-4', 'border-emerald-600', 'bg-emerald-50/40');
       });
     }
 
@@ -22123,6 +22312,7 @@ JSON 규격:
       localStorage.setItem(`phone_ad_poster_device_rows_${storeKey}`, JSON.stringify(posterDeviceRows));
       renderAdPosterTable();
       saveAdPosterSettings(false);
+      if (typeof renderDetailSheet === 'function') renderDetailSheet();
     }
 
     function togglePosterManualEdit() {
@@ -22384,7 +22574,8 @@ JSON 규격:
         ghost.style.zIndex = '99999';
 
         const optSel = tr.querySelector('.poster-model-select');
-        const devText = optSel ? (optSel.getAttribute('data-model-text') || optSel.innerText?.trim() || optSel.selectedOptions?.[0]?.text || optSel.value || '기종') : '시세표 기종 행';
+        const nameSpan = tr.querySelector('.poster-model-name-text');
+        const devText = optSel ? (optSel.getAttribute('data-model-text') || optSel.innerText?.trim() || optSel.selectedOptions?.[0]?.text || optSel.value || '기종') : (nameSpan ? nameSpan.innerText.trim() : '시세표 기종 행');
         ghost.innerHTML = `
           <span style="display:inline-flex; align-items:center; gap:8px;">
             <span style="font-size:16px; color:#e60012;">📱</span>
@@ -22425,6 +22616,7 @@ JSON 규격:
       localStorage.setItem(`phone_ad_poster_device_rows_${storeKey}`, JSON.stringify(posterDeviceRows));
       renderAdPosterTable();
       saveAdPosterSettings(false);
+      if (typeof renderDetailSheet === 'function') renderDetailSheet();
     }
 
     function onPosterRowDragEnd(e) {
@@ -22622,7 +22814,8 @@ JSON 규격:
         vasData: posterVasData || [],
         vasEtcText: posterVasEtcText || '',
         showKidsSection: !!isPosterKidsEnabled,
-        kidsPlans: normalizePosterKidsPlans(posterKidsPlans)
+        kidsPlans: normalizePosterKidsPlans(posterKidsPlans),
+        kidsOrder: Array.isArray(posterKidsOrder) ? posterKidsOrder : []
       };
     }
 
@@ -22641,6 +22834,7 @@ JSON 규격:
         localStorage.setItem(`adPosterThemeColor_${storeKey}`, currentPosterThemeColor);
         localStorage.setItem(`phone_poster_show_kids_${storeKey}`, isPosterKidsEnabled ? '1' : '0');
         localStorage.setItem(`phone_poster_kids_plans_${storeKey}`, JSON.stringify(normalizePosterKidsPlans(posterKidsPlans)));
+        localStorage.setItem(`phone_poster_kids_order_${storeKey}`, JSON.stringify(Array.isArray(posterKidsOrder) ? posterKidsOrder : []));
 
         // Firestore stores/${currentStoreId}에 독립 격리 동기화 (리베이트/단가 데이터 간섭 100% 원천 차단)
         if (db && isStoreDataLoaded) {
@@ -22759,6 +22953,14 @@ JSON 규격:
               posterKidsPlans = localKidsPlans ? normalizePosterKidsPlans(JSON.parse(localKidsPlans)) : getDefaultPosterKidsPlans();
             } catch (e) { posterKidsPlans = getDefaultPosterKidsPlans(); }
           }
+          if (Array.isArray(s.kidsOrder)) {
+            posterKidsOrder = [...s.kidsOrder];
+          } else {
+            try {
+              const localKidsOrder = localStorage.getItem(`phone_poster_kids_order_${sId}`);
+              posterKidsOrder = localKidsOrder ? JSON.parse(localKidsOrder) : [];
+            } catch (e) { posterKidsOrder = []; }
+          }
         } else {
           if (document.getElementById('posterStoreTitle')) document.getElementById('posterStoreTitle').innerText = defaultTitle;
           if (document.getElementById('posterSubtitle')) document.getElementById('posterSubtitle').innerText = defaultSubtitle;
@@ -22776,6 +22978,10 @@ JSON 규격:
             const localKidsPlans = localStorage.getItem(`phone_poster_kids_plans_${sId}`);
             posterKidsPlans = localKidsPlans ? normalizePosterKidsPlans(JSON.parse(localKidsPlans)) : getDefaultPosterKidsPlans();
           } catch (e) { posterKidsPlans = getDefaultPosterKidsPlans(); }
+          try {
+            const localKidsOrder = localStorage.getItem(`phone_poster_kids_order_${sId}`);
+            posterKidsOrder = localKidsOrder ? JSON.parse(localKidsOrder) : [];
+          } catch (e) { posterKidsOrder = []; }
         }
         const savedManual = localStorage.getItem(`phone_poster_manual_edit_${sId}`);
         isPosterManualEditEnabled = (savedManual === '1');
@@ -22831,6 +23037,10 @@ JSON 규격:
       if (ps.kidsPlans && typeof ps.kidsPlans === 'object') {
         posterKidsPlans = normalizePosterKidsPlans(ps.kidsPlans);
         localStorage.setItem(`phone_poster_kids_plans_${storeKey}`, JSON.stringify(posterKidsPlans));
+      }
+      if (Array.isArray(ps.kidsOrder)) {
+        posterKidsOrder = [...ps.kidsOrder];
+        localStorage.setItem(`phone_poster_kids_order_${storeKey}`, JSON.stringify(posterKidsOrder));
       }
       loadAdPosterSettings(storeKey);
       if (currentTab === 'adtable') {
@@ -22918,9 +23128,10 @@ JSON 규격:
         }
       });
 
-      // UI 전용 요소(관리/삭제 컬럼, 행 추가/삭제 버튼 등) 및 내부 마진 주의 경고(고객 미노출) 완벽 제거
+      // UI 전용 요소(관리/삭제 컬럼, 행 추가/삭제 버튼, 순서 변경 핸들 등) 및 내부 마진 주의 경고(고객 미노출) 완벽 제거
       clone.classList.add('poster-locked');
       clone.querySelectorAll('.poster-ui-action').forEach(el => el.remove());
+      clone.querySelectorAll('.poster-order-handle').forEach(el => el.remove());
       clone.querySelectorAll('.poster-ui-warning').forEach(el => el.remove());
       clone.querySelectorAll('button').forEach(el => el.remove());
       const discountBanner = clone.querySelector('#posterDiscountNoticeBanner');
@@ -23677,6 +23888,12 @@ JSON 규격:
 
     function getDetailPosterDeviceList() {
       const storeKey = currentStoreId || 'myeongji';
+      const excludeBudget = (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled());
+      if (excludeBudget && typeof getSyncedPosterFlagshipDeviceIds === 'function') {
+        const mode = (detailSettings && detailSettings.marginMode) ? detailSettings.marginMode : posterMarginMode;
+        const syncedIds = getSyncedPosterFlagshipDeviceIds(mode);
+        return syncedIds.map(id => devices.find(d => d.id === id)).filter(d => d && !isBudgetOrKidsDevice(d));
+      }
       let rows = (Array.isArray(posterDeviceRows) && posterDeviceRows.length > 0) ? posterDeviceRows : null;
       if (!rows) {
         try {
@@ -23691,7 +23908,6 @@ JSON 규격:
         rows = getInitialPosterDeviceRows();
       }
       const uniqueIds = [...new Set((rows || []).filter(id => id && id !== 'empty'))];
-      const excludeBudget = (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled());
       return uniqueIds
         .map(id => devices.find(d => d.id === id))
         .filter(d => d && (!excludeBudget || !isBudgetOrKidsDevice(d)));
@@ -23769,6 +23985,9 @@ JSON 규격:
 
         const rowsToRender = [];
         posterDevices.forEach(d => {
+          if (useDynamicExtraCap && typeof isFlagshipPublishedInCarrier === 'function' && !isFlagshipPublishedInCarrier(d, carrier, mode)) {
+            return;
+          }
           const adData = getAdData(d, carrier, mode);
           const isActive = isDeviceActiveInDaily(carrier, d.id);
           const mnpRaw = (adData.mnp !== undefined && adData.mnp !== null) ? String(adData.mnp).trim() : '';
@@ -24013,8 +24232,8 @@ JSON 규격:
         LG: { label: 'LG U+', accent: '#ec4899', text: '#db2777', bg: '#fdf2f8' }
       };
 
-      const orderedKids = (typeof getOrderedPosterKidsDevices === 'function')
-        ? getOrderedPosterKidsDevices()
+      const orderedKids = (typeof getSyncedPosterKidsDevices === 'function')
+        ? getSyncedPosterKidsDevices(mode)
         : devices.filter(d => d && d.id !== 'empty' && isKidsDevice(d));
 
       let renderedCarrierGroups = 0;
@@ -24024,9 +24243,13 @@ JSON 규격:
         const rows = [];
 
         orderedKids.forEach(d => {
-          if (!isCarrierSupportedForBudgetDevice(d, carrier)) return;
+          if (typeof isKidsPublishedInCarrier === 'function') {
+            if (!isKidsPublishedInCarrier(d, carrier, mode)) return;
+          } else {
+            if (!isCarrierSupportedForBudgetDevice(d, carrier)) return;
+            if (getBudgetAdData(d, carrier, mode).hidden) return;
+          }
           const adData = getBudgetAdData(d, carrier, mode);
-          if (adData.hidden) return;
 
           const isActive = isBudgetDeviceActiveInDaily(carrier, d.id);
           const isSunyak = (typeof isBudgetAdSunyak === 'function') && isBudgetAdSunyak(d, carrier);

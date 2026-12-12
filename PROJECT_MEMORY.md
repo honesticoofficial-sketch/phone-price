@@ -4588,3 +4588,29 @@ service cloud.firestore {
 3. **검증 및 기록 완료**:
    - `SITE_UPDATES_DATA` 기록(PIN·지점명·개인정보·`test2` 0건) 및 JS 문법/비밀키 스캔 통과.
    - Edge CDP(Firestore 차단 + mock `db` 격리)에서 전 계정 PIN 잠금 해제, SKT 와이드9(선약 → 200,000)·KT 산리오(공시 393k → 추가지원금 58,000 / 광고가 -30만 → 신규 300,000)·LG 무너에디션2(공시 369k → 추가지원금 500 / 광고가 -20만 → 신규 200,000)·광고가격 미입력 `'-'`·상단 일반 표 저가 안전장치(번이/기변 차등 한도 포함)·클립보드 복사 무결성·`test2` 격리·JS 오류 `0건` 통과 후 GitHub `main` 푸시.
+
+
+---
+
+## 123. 🔗 [제123장] 마스터 신규기종 자동삽입 차단 · 광고가격↔시세표/상세내역 일원화 연동 · 시세표 단순화/순서변경 확장 · 선택약정 자동 배지 표기 (2026-12-12)
+
+1. **적용 대상 및 절대 격리 원칙**:
+   - 명지점(`myeongji`) · 광안점(`gwangan`) · 테스트매장1(`test1`) 3곳 전용 (`isBudgetKidsSectionEnabled()`, `test2` UI·데이터·동작 100% 무변경 격리).
+2. **[1] 마스터 설정 신규 기종 추가 시 매장 표 자동 삽입 완전 차단**:
+   - `addNewDeviceSubmit()`, `masterDocRef.onSnapshot`, `syncBudgetRowsWithDevices()`에서 신규 등록된 마스터 기종(플래그십·저가 A·키즈폰 공통)을 `calcRows`, `dailyCarrierRows`, `adCarrierOrders`, `budgetCalcRows`, `budgetDailyCarrierRows`, `budgetAdCarrierOrders`에 자동 `push`하던 로직을 제거.
+   - 이제 마스터 등록은 `devices` 마스터 목록에만 반영되며, 미취급 통신사 탭에 원치 않는 기종이 강제 생성되지 않고 각 매장 탭의 `[+ 기종 행 추가]`로 필요한 기종만 직접 선택해 추가함.
+3. **[2] 광고가격(Tab 3) ↔ 시세표(Tab 4) · 시세상세내역(Tab 5) 실시간 표시/숨김/삭제 일원화 연동**:
+   - `isFlagshipPublishedInCarrier()` / `getSyncedPosterFlagshipDeviceIds()` 및 `isKidsPublishedInCarrier()` / `getSyncedPosterKidsDevices()` 도입.
+   - **하단 키즈폰 표**: Tab 3 하단 `budgetAdCarrierOrders`에 존재하고 `[게시]` 상태인 키즈폰만 Tab 4 키즈폰 미니 표와 Tab 5 키즈폰 상세내역에 표시 (`[숨김]` 또는 `[✕]` 삭제 시 즉시 제거).
+   - **상단 메인 시세표**: SK·KT·LG 중 1개 통신사라도 Tab 3 `adCarrierOrders`에 존재하고 `[게시]` 상태인 기종만 Tab 4 메인 표에 표시. 특정 통신사만 `[숨김]`/`[✕]` 삭제된 경우 해당 통신사 칸은 `품절`로 표시되고 Tab 5 해당 통신사에서도 제외되며, 3사 모두 숨김/삭제된 기종은 Tab 4·Tab 5에서 행 자체가 즉시 제거됨.
+   - Tab 3의 `toggleAdHidden`, `deleteAdRow`, `updateAdRowDevice`, `toggleBudgetAdHidden`, `deleteBudgetAdRow`, `addBudgetAdRow`, `changeBudgetAdRow`, `setAdSunyakForCarrier`, `setBudgetAdSunyak`에서 즉시 Tab 4/Tab 5를 동기화.
+4. **[3] 시세표(Tab 4) UI 단순화 & 수기수정 잠금 상태에서도 모델 순서 변경 가능 (메인 + 키즈폰)**:
+   - `#adPosterSheet.poster-simplified-main` 적용: 우측 `삭제` 열과 하단 `[+ 기종 행 추가]` 바·드롭다운을 완전히 제거하고, 헤더를 `모델명`으로 변경해 순수 모델명 텍스트로 깔끔히 표기 (`LG 기변` 우측 외곽선 단일선 유지).
+   - 메인 표와 키즈폰 미니 표 좌측에 항상 표시되는 `.poster-order-handle`(`⠿` 드래그 및 `▲/▼` 버튼)을 제공해 수기수정 OFF(잠금) 상태에서도 가격을 건드리지 않고 순서 변경 가능 (`posterSettings.deviceRows` / `posterSettings.kidsOrder` 매장별 `merge: true` 저장 + Tab 5 순서 즉시 동기화).
+   - `captureAdPosterImage()` 클론 생성 시 `.poster-order-handle`을 100% 제거해 복사 이미지에는 핸들 없이 순수 모델명(+선택약정 배지)만 중앙 정렬로 선명하게 캡처.
+5. **[4] 시세표(Tab 4) `[선택약정]` 자동 배지 단방향 연동 (`buildPosterSunyakBadgeHtml`)**:
+   - **상단 메인 표**: 게시 중인 유효 통신사 전체가 선약이면 `[선택약정]`, 일부 통신사만 선약이면 `[SK 선택약정]` / `[SK·KT 선택약정]` 앰버 배지를 모델명 아래에 자동 표기 (모두 공시면 배지 없음).
+   - **하단 키즈폰 미니 표**: 광고가격 하단에서 `[선약]` 설정된 키즈폰에 `[선택약정]` 배지 자동 표기.
+   - `html-to-image` 클립보드 복사 이미지에서도 배지가 누락·겹침·줄바꿈 밀림 없이 온전히 포함됨 확인.
+6. **Edge CDP 전수 검증 & GitHub `main` 푸시 완료**:
+   - 전 계정 5종 PIN 잠금 해제, 마스터 신규기종 추가 비자동삽입, 광고가격 일반/키즈 숨김·삭제·게시 실시간 연동, 시세표 삭제 열·행 추가 바 제거 및 잠금 상태 순서변경·복사 핸들 숨김, 전체/부분 `[선택약정]` 배지 표기 및 복사 포함, `test2` 격리, JS 오류 `0건` 통과 후 `main` 푸시.
