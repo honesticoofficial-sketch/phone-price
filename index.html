@@ -1856,7 +1856,7 @@
                   <span id="detailKidsBadge" class="px-2.5 py-0.5 rounded-lg text-[11px] font-black text-white shadow-2xs" style="background-color: #4f46e5;">키즈폰 전용</span>
                   <h3 class="text-xs sm:text-sm font-black text-slate-900 tracking-tight">키즈폰 상세내역 (010 신규 기준)</h3>
                 </div>
-                <span class="text-[10px] font-bold text-slate-500">키즈 전용 저가요금제 · 추가지원금 200,000원 분리 적용</span>
+                <span class="text-[10px] font-bold text-slate-500">키즈 전용 저가요금제 · 추가지원금 최대 200,000원 한도 적용</span>
               </div>
               <div class="overflow-hidden rounded-2xl border border-slate-200">
                 <table id="detailKidsTable" class="w-full border-collapse text-xs" style="table-layout: fixed;">
@@ -13722,6 +13722,15 @@ service cloud.firestore {
       {
         date: '2026. 12. 12',
         tag: '기능 개선',
+        title: '시세상세내역 공시지원금 추가지원금 상한(출고가 − 공통지원금) 자동 축소 적용',
+        items: [
+          '시세상세내역(키즈폰 및 일반 기종)에서 공시지원금(공통지원금)이 높아 [출고가 − 공통지원금] 잔액이 200,000원 미만인 경우, 추가지원금이 잔액을 초과하지 않고 실제 남은 단말기 잔액 한도(최대 200,000원)로 자동 축소 표기되도록 개선했습니다.',
+          '옆 칸의 매장지원금(신규·번호이동·기기변경)도 고정 200,000원이 아닌 실제 적용된 추가지원금 기준으로 차감 계산되어 원 단위까지 정확히 일치하며, 선택약정(선약) 행은 공통지원금 0원 기준(최대 200,000원)이 정상 유지됩니다.'
+        ]
+      },
+      {
+        date: '2026. 12. 12',
+        tag: '기능 개선',
         title: 'KT 키즈 28 요금제명 정정 · 시세상세내역 키즈폰 2줄 머리글 통일 · 광고가격 키즈폰 [공시/선약] 전환 추가',
         items: [
           'KT 키즈 전용 요금제 명칭을 실제 공식 요금제인 [키즈 28] (월 28,000원)으로 전체 통일하고, 기존에 잘못 저장돼 있던 [키즈29] 문구도 자동으로 [키즈 28]로 정정되도록 개선했습니다.',
@@ -23699,6 +23708,11 @@ JSON 규격:
       const mode = detailSettings.marginMode || 'basic';
 
       const DETAIL_EXTRA_SUPPORT_WON = 200000;
+      const useDynamicExtraCap = (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled());
+      const calcCappedExtraWon = (factoryWon, subWon) => {
+        if (!useDynamicExtraCap) return DETAIL_EXTRA_SUPPORT_WON;
+        return calcEffectiveExtraSupportWon(factoryWon, subWon, DETAIL_EXTRA_SUPPORT_WON);
+      };
 
       // 동적 헤더 & colgroup 생성 (매장지원금: 추가지원금 200,000 고정 · 번호이동 · 기기변경)
       const tableEl = document.getElementById('detailMainTable');
@@ -23773,10 +23787,13 @@ JSON 규격:
 
           const storeSubMnp = (!mnpSoldOut && !isNaN(mnpNum)) ? (factoryWon - subMnpWon - Math.round(mnpNum * 10000)) : null;
           const storeSubChg = (!chgSoldOut && !isNaN(chgNum)) ? (factoryWon - subChgWon - Math.round(chgNum * 10000)) : null;
+          const extraMnpWon = calcCappedExtraWon(factoryWon, subMnpWon);
+          const extraChgWon = calcCappedExtraWon(factoryWon, subChgWon);
 
           rowsToRender.push({
             d, isActive, isSunyak, factoryWon,
             subMnpWon, subChgWon,
+            extraMnpWon, extraChgWon,
             storeSubMnp, storeSubChg,
             mnpSoldOut, chgSoldOut,
             mnpWon: (!mnpSoldOut && !isNaN(mnpNum)) ? Math.round(mnpNum * 10000) : null,
@@ -23797,6 +23814,7 @@ JSON 규격:
         }
 
         const rowCount = rowsToRender.length;
+        const canMergeExtraCol = rowsToRender.every(r => r.extraMnpWon === DETAIL_EXTRA_SUPPORT_WON && r.extraChgWon === DETAIL_EXTRA_SUPPORT_WON);
         rowsToRender.forEach((row, rIdx) => {
           const tr = document.createElement('tr');
           tr.className = `hover:bg-slate-50/70 transition ${rIdx === 0 && cIdx > 0 ? 'border-t-2 border-slate-400' : 'border-t border-slate-100'}`;
@@ -23819,9 +23837,21 @@ JSON 규격:
                 ${formatWon(planCfg.planFee || 0)}
               </td>
             `;
+            if (canMergeExtraCol) {
+              extraSubColHtml = `
+                <td rowspan="${rowCount}" class="px-2 py-2 border-r border-slate-100 text-center align-middle font-black text-[11px] tabular-nums" style="background-color: ${theme.storeCellBg}; color: ${theme.storeNumText};">
+                  ${formatWon(DETAIL_EXTRA_SUPPORT_WON)}
+                </td>
+              `;
+            }
+          }
+          if (!canMergeExtraCol) {
+            const extraDispHtml = (row.extraMnpWon === row.extraChgWon)
+              ? formatWon(row.extraMnpWon)
+              : `<div class="leading-tight text-[10px]"><div>번이 ${formatWon(row.extraMnpWon)}</div><div>기변 ${formatWon(row.extraChgWon)}</div></div>`;
             extraSubColHtml = `
-              <td rowspan="${rowCount}" class="px-2 py-2 border-r border-slate-100 text-center align-middle font-black text-[11px] tabular-nums" style="background-color: ${theme.storeCellBg}; color: ${theme.storeNumText};">
-                ${formatWon(DETAIL_EXTRA_SUPPORT_WON)}
+              <td class="px-1.5 py-1.5 border-r border-slate-100 text-center align-middle font-black text-[11px] tabular-nums" style="background-color: ${theme.storeCellBg}; color: ${theme.storeNumText};">
+                ${extraDispHtml}
               </td>
             `;
           }
@@ -23855,8 +23885,8 @@ JSON 규격:
             return formatWon(val);
           };
 
-          const netStoreMnp = (row.storeSubMnp !== null) ? (row.storeSubMnp - DETAIL_EXTRA_SUPPORT_WON) : null;
-          const netStoreChg = (row.storeSubChg !== null) ? (row.storeSubChg - DETAIL_EXTRA_SUPPORT_WON) : null;
+          const netStoreMnp = (row.storeSubMnp !== null) ? (row.storeSubMnp - row.extraMnpWon) : null;
+          const netStoreChg = (row.storeSubChg !== null) ? (row.storeSubChg - row.extraChgWon) : null;
 
           const finalColsHtml = showFinal ? `
             <td class="p-1.5 border-r border-slate-200 text-center align-middle font-extrabold text-[11px] tabular-nums bg-amber-50/30 ${row.mnpSoldOut ? 'text-slate-400' : (row.mnpWon !== null && row.mnpWon < 0 ? 'text-rose-600' : 'text-slate-800')}">
@@ -23898,6 +23928,11 @@ JSON 규격:
       const dateEl = document.getElementById('detailDateBadge');
       if (dateEl) dateEl.innerText = getTodayKstDateBadge();
       stampDetailLiveFooterTime();
+    }
+
+    function calcEffectiveExtraSupportWon(factoryWon, subWon, maxExtra = 200000) {
+      const remaining = Math.max(0, (Number(factoryWon) || 0) - (Number(subWon) || 0));
+      return Math.min(maxExtra, remaining);
     }
 
     function getKidsDetailPlanForCarrier(carrier) {
@@ -24001,12 +24036,13 @@ JSON 규격:
 
           const factoryWon = Math.round(getEffectiveDevicePrice(d, carrier) * 10000);
           const subNewWon = isSunyak ? 0 : Math.round(getBudgetDeviceSub(d, carrier, 'new') * 10000);
+          const effectiveExtraWon = calcEffectiveExtraSupportWon(factoryWon, subNewWon, DETAIL_EXTRA_SUPPORT_WON);
           const newWon = (!newSoldOut && !isNaN(newNum)) ? Math.round(newNum * 10000) : null;
           const totalStoreSubNew = (newWon !== null) ? (factoryWon - subNewWon - newWon) : null;
-          const netStoreNew = (totalStoreSubNew !== null) ? (totalStoreSubNew - DETAIL_EXTRA_SUPPORT_WON) : null;
+          const netStoreNew = (totalStoreSubNew !== null) ? (totalStoreSubNew - effectiveExtraWon) : null;
 
           rows.push({
-            d, isSunyak, factoryWon, subNewWon, newSoldOut, newWon, netStoreNew
+            d, isSunyak, factoryWon, subNewWon, effectiveExtraWon, newSoldOut, newWon, netStoreNew
           });
         });
 
@@ -24027,9 +24063,7 @@ JSON 규격:
               <td rowspan="${rows.length}" class="p-2 text-center align-middle border-r border-slate-200 font-bold text-slate-700 text-[11px] tabular-nums bg-white">${formatWon(planCfg.planFee)}</td>
             `
             : '';
-          const extraTd = rIdx === 0
-            ? `<td rowspan="${rows.length}" class="px-2 py-2 border-r border-slate-100 text-center align-middle font-black text-[11px] tabular-nums" style="background-color: ${theme.storeCellBg}; color: ${theme.storeNumText};">${formatWon(DETAIL_EXTRA_SUPPORT_WON)}</td>`
-            : '';
+          const extraTd = `<td class="px-2 py-2 border-r border-slate-100 text-center align-middle font-black text-[11px] tabular-nums" style="background-color: ${theme.storeCellBg}; color: ${theme.storeNumText};">${formatWon(row.effectiveExtraWon)}</td>`;
 
           const subCellHtml = row.isSunyak
             ? `<td class="p-1.5 border-r border-slate-200 text-center align-middle"><span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">선택약정 · 요금 25% 할인</span></td>`
