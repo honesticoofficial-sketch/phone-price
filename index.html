@@ -1863,14 +1863,11 @@
               </table>
             </div>
 
-            <!-- 키즈폰 상세내역 블록 (010 신규 기준 · 명지·광안·테스트1 & 키즈폰 표시 ON일 때 자동 분리 표시) -->
+            <!-- 키즈폰 상세내역 블록 (명지·광안·테스트1 & 키즈폰 표시 ON일 때 자동 분리 표시) -->
             <div id="detailKidsSection" class="hidden mt-5 space-y-2">
-              <div class="flex items-center justify-between gap-2 px-1">
-                <div class="flex items-center gap-2">
-                  <span id="detailKidsBadge" class="px-2.5 py-0.5 rounded-lg text-[11px] font-black text-white shadow-2xs" style="background-color: #4f46e5;">키즈폰 전용</span>
-                  <h3 class="text-xs sm:text-sm font-black text-slate-900 tracking-tight">키즈폰 상세내역 (010 신규 기준)</h3>
-                </div>
-                <span class="text-[10px] font-bold text-slate-500">키즈 전용 저가요금제 · 추가지원금 최대 200,000원 한도 적용</span>
+              <div class="flex items-center gap-2 px-1">
+                <span id="detailKidsBadge" class="px-2.5 py-0.5 rounded-lg text-[11px] font-black text-white shadow-2xs" style="background-color: #4f46e5;">키즈폰 전용</span>
+                <h3 id="detailKidsTitle" class="text-xs sm:text-sm font-black text-slate-900 tracking-tight">키즈폰 상세내역</h3>
               </div>
               <div class="overflow-hidden rounded-2xl border border-slate-200">
                 <table id="detailKidsTable" class="w-full border-collapse text-xs" style="table-layout: fixed;">
@@ -14080,6 +14077,15 @@ service cloud.firestore {
       {
         date: '2026. 12. 12',
         tag: '기능 개선',
+        title: '시세상세내역 키즈폰 구역 문구 정돈 및 LG U+ 키즈 요금제 2줄 줄바꿈 개선',
+        items: [
+          '시세상세내역 하단 키즈폰 구역 제목을 [키즈폰 상세내역]으로 깔끔하게 정리하고, 우측 상단의 부가 안내 문구를 제거해 시인성을 높였습니다.',
+          'LG U+ 키즈 전용 요금제명이 괄호 중간에서 어색하게 끊기지 않고 1줄째 [데이터플랜750M], 2줄째 [(키즈+2.5GB)]로 정돈되어 표시되도록 개선했습니다. (SKT·KT는 기존 1줄 유지, 클립보드 복사 이미지 동일 적용)'
+        ]
+      },
+      {
+        date: '2026. 12. 12',
+        tag: '기능 개선',
         title: '대리점 단가 매장 간 복사 기능 전면 보강 (저가·키즈폰 · 부가조건 · S26 인상반영 · 행 순서 선택 복사)',
         items: [
           '대리점 단가 매장 간 복사 창에 부가 복사 옵션 4종([저가 A기종·키즈폰 단가 및 단가처(신규/번이)], [통신사별 부가조건(요금제명·요금제가격·부가서비스·올부가 추가할인액·키즈 전용 요금제)], [갤럭시 S26 출고가인상반영 체크 설정], [단가표 상단·하단 행 배치 순서(구분선 포함)])을 명확히 구분해 원하는 항목만 정확히 선택 복사할 수 있도록 개편했습니다.',
@@ -24554,6 +24560,17 @@ JSON 규격:
       };
     }
 
+    function formatDetailKidsPlanNameHtml(carrier, planName) {
+      const raw = String(planName || '-').trim();
+      if (carrier === 'LG') {
+        const parenMatch = raw.match(/^(.+?)\s*(\(.+\))$/);
+        if (parenMatch) {
+          return `<span class="block whitespace-nowrap">${escapeHtml(parenMatch[1].trim())}</span><span class="block whitespace-nowrap">${escapeHtml(parenMatch[2].trim())}</span>`;
+        }
+      }
+      return `<span class="whitespace-nowrap">${escapeHtml(raw)}</span>`;
+    }
+
     function renderDetailKidsSection(theme, showFinal, mode, DETAIL_EXTRA_SUPPORT_WON = 200000) {
       const section = document.getElementById('detailKidsSection');
       const thead = document.getElementById('detailKidsTableHead');
@@ -24665,7 +24682,7 @@ JSON 규격:
             : '';
           const planTds = rIdx === 0
             ? `
-              <td rowspan="${rows.length}" class="p-2 text-center align-middle border-r border-slate-200 font-bold text-slate-700 text-[11px] leading-snug break-keep bg-white">${escapeHtml(planCfg.planName)}</td>
+              <td rowspan="${rows.length}" class="p-2 text-center align-middle border-r border-slate-200 font-bold text-slate-700 text-[11px] leading-snug bg-white">${formatDetailKidsPlanNameHtml(carrier, planCfg.planName)}</td>
               <td rowspan="${rows.length}" class="p-2 text-center align-middle border-r border-slate-200 font-bold text-slate-700 text-[11px] tabular-nums bg-white">${formatWon(planCfg.planFee)}</td>
             `
             : '';
