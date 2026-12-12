@@ -60,28 +60,42 @@
     body { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     input[type=number]::-webkit-inner-spin-button, 
     input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    /* 실시간 동시 수정 하이라이트 & 작업자 뱃지 (수정 시에만 표시) */
-    @keyframes workerPulse {
-      0%, 100% { transform: translateX(-50%) scale(1); opacity: 1; }
-      50% { transform: translateX(-50%) scale(1.03); opacity: 0.9; }
-    }
+    /* 실시간 동시 수정 하이라이트 & 작업자 뱃지 (고대비 단색 · 잘림 방지) */
     .worker-cell-badge {
-      position: absolute;
-      top: -11px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 35;
-      font-size: 10px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 45;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
       font-weight: 800;
-      padding: 1px 7px;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      padding: 3px 9px;
       border-radius: 9999px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.32), 0 0 0 1px rgba(15, 23, 42, 0.14);
       white-space: nowrap;
       pointer-events: none;
-      animation: workerPulse 1.8s infinite ease-in-out;
+      opacity: 1;
+    }
+    .worker-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.42);
+      flex-shrink: 0;
     }
     .worker-editing-active {
-      transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background-color 0.15s ease-in-out;
+      border-width: 3px !important;
+      border-style: solid !important;
+      position: relative;
+      z-index: 15;
+      transition: border-color 0.12s ease-in-out, box-shadow 0.12s ease-in-out, background-color 0.12s ease-in-out;
     }
     /* 테스트매장2: 정책/단가처 변경 시 영향 받는 기종 금액칸 2초 그라데이션 테두리 발광 애니메이션 */
     @keyframes rebateCellGlow {
@@ -2726,32 +2740,44 @@ service cloud.firestore {
                 <svg class="w-4 h-4 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <span>통신 3사 크롤링 수집 기종에서 찾아서 자동 입력</span>
               </span>
-              <span class="text-[10px] text-indigo-700 font-bold bg-white/90 px-2 py-0.5 rounded-full border border-indigo-200 shadow-2xs">
-                S시리즈 · 아이폰 · 폴더블 88종 수집
+              <span id="catalogPoolCountPill" class="text-[10px] text-indigo-700 font-bold bg-white/90 px-2 py-0.5 rounded-full border border-indigo-200 shadow-2xs">
+                플래그십 · A(25~26) · 키즈폰 101종 수집
               </span>
             </div>
             
-            <div class="flex items-center gap-2 text-[10.5px] font-semibold text-slate-600 bg-white/80 border border-indigo-100 px-2.5 py-1 rounded-xl flex-wrap">
-              <span class="text-indigo-600 font-bold">📋 기준 요금제:</span>
-              <span>SKT 베스트109 (109,000원)</span>
-              <span class="text-slate-300">|</span>
-              <span>KT 초이스더블 (120,000원)</span>
-              <span class="text-slate-300">|</span>
-              <span>LGU+ 프리미어슈퍼 (115,000원)</span>
+            <div class="space-y-1 text-[10.5px] font-semibold text-slate-600 bg-white/80 border border-indigo-100 px-2.5 py-1.5 rounded-xl">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-indigo-600 font-bold">📋 플래그십·A시리즈:</span>
+                <span>SKT 베스트109 (109,000원)</span>
+                <span class="text-slate-300">|</span>
+                <span>KT 초이스더블 (120,000원)</span>
+                <span class="text-slate-300">|</span>
+                <span>LGU+ 프리미어슈퍼 (115,000원)</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap text-emerald-700">
+                <span class="font-bold">🧒 키즈폰 기준:</span>
+                <span>SKT ZEM플랜 베스트 (26,000원)</span>
+                <span class="text-emerald-200">|</span>
+                <span>KT 키즈28~29 (28,000~29,000원)</span>
+                <span class="text-emerald-200">|</span>
+                <span>LGU+ 데이터플랜750M(키즈+2.5GB) (29,000원)</span>
+              </div>
             </div>
             
             <div class="relative">
-              <input type="text" id="catalogSearchInput" oninput="handleCatalogSearch(this.value)" placeholder="기종명을 검색하세요 (예: S24, 16프로, 플립7, 아이폰17, 폴드8, 엣지, S25+...)" class="w-full pl-3.5 pr-8 py-2.5 bg-white border border-indigo-300 rounded-xl font-bold text-slate-900 text-xs shadow-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <input type="text" id="catalogSearchInput" oninput="handleCatalogSearch(this.value)" placeholder="기종명을 검색하세요 (예: S26, 아이폰17, 폴드8, A18, A37, 퀀텀7, 와이드9, 포켓피스, 산리오, 무너폰2...)" class="w-full pl-3.5 pr-8 py-2.5 bg-white border border-indigo-300 rounded-xl font-bold text-slate-900 text-xs shadow-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
               <button type="button" onclick="clearCatalogSearch()" id="btnCatalogClear" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 font-bold text-xs flex items-center justify-center">&times;</button>
             </div>
 
-            <!-- 빠른 필터 버튼 (전체 / S시리즈 / 폴더블 / 아이폰) -->
+            <!-- 빠른 필터 버튼 (전체 / S시리즈 / 폴더블 / 아이폰 / A시리즈 / 키즈폰) -->
             <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
               <span class="text-[10.5px] text-slate-500 font-bold mr-0.5">빠른 필터:</span>
               <button type="button" onclick="filterCatalogGroup('ALL')" id="catGroupBtn-ALL" class="px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold bg-indigo-600 text-white shadow-2xs">전체</button>
               <button type="button" onclick="filterCatalogGroup('S')" id="catGroupBtn-S" class="px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">갤럭시 S</button>
               <button type="button" onclick="filterCatalogGroup('FOLD')" id="catGroupBtn-FOLD" class="px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">갤럭시 폴더블</button>
               <button type="button" onclick="filterCatalogGroup('IPHONE')" id="catGroupBtn-IPHONE" class="px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">아이폰</button>
+              <button type="button" onclick="filterCatalogGroup('A')" id="catGroupBtn-A" class="px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">갤럭시 A (25~26)</button>
+              <button type="button" onclick="filterCatalogGroup('KIDS')" id="catGroupBtn-KIDS" class="px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">키즈폰 (25~26)</button>
             </div>
 
             <!-- 검색 결과 리스트 (드롭다운 / 스크롤) -->
@@ -2773,7 +2799,8 @@ service cloud.firestore {
                   <option value="S">갤럭시 S시리즈 (S)</option>
                   <option value="FOLD">갤럭시 폴더블 (Z)</option>
                   <option value="IPHONE">아이폰 (iPhone)</option>
-                  <option value="A">보급형 / 기타 (A)</option>
+                  <option value="A">보급형 / 갤럭시 A (A)</option>
+                  <option value="KIDS">키즈폰 (KIDS)</option>
                 </select>
               </div>
               <div>
@@ -6641,6 +6668,7 @@ service cloud.firestore {
       } else {
         render();
       }
+      if (typeof renderPresenceHighlights === 'function') renderPresenceHighlights();
     }
 
     function setNetDisplayMode(m) {
@@ -8745,14 +8773,14 @@ service cloud.firestore {
 
     // 신규 기종 추가 및 삭제 관리 함수들
                         // ==================== 통신 3사 수집 크롤링 플래그십 기종 풀 (88종) ====================
-    const CRAWLED_CATALOG_POOL = [{"id":"ip15128g","name":"iPhone 15 128G","prices":{"KT":124.3,"LG":124.3,"SK":124.3},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"ip15256g","name":"iPhone 15 256G","prices":{"KT":139.7,"LG":139.7,"SK":139.7},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"ip15512g","name":"iPhone 15 512G","prices":{"KT":169.4,"LG":169.4,"SK":169.4},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"ip15p128g","name":"iPhone 15 Plus 128G","prices":{"KT":134.2,"LG":134.2,"SK":134.2},"subs":{"KT":{"mnp":47,"new":47,"chg":47},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":47,"new":47,"chg":47}},"tag":"#아15","group":"IPHONE"},{"id":"ip15p512g","name":"iPhone 15 Plus 512G","prices":{"KT":179.3,"LG":179.3,"SK":179.3},"subs":{"KT":{"mnp":47,"new":47,"chg":47},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":47,"new":47,"chg":47}},"tag":"#아15","group":"IPHONE"},{"id":"ip15p128g","name":"iPhone 15 Pro 128G","prices":{"KT":154,"LG":154,"SK":154},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"ip15p1t","name":"iPhone 15 Pro 1T","prices":{"KT":229.9,"LG":229.9,"SK":229.9},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"ip15p256g","name":"iPhone 15 Pro 256G","prices":{"KT":169.4,"LG":169.4,"SK":169.4},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"ip15p512g","name":"iPhone 15 Pro 512G","prices":{"KT":199.1,"LG":199.1,"SK":199.1},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"ip16128g","name":"iPhone 16 128G","prices":{"KT":124.3,"LG":124.3,"SK":124.3},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#아16","group":"IPHONE"},{"id":"ip16256g","name":"iPhone 16 256G","prices":{"KT":139.7,"LG":139.7,"SK":139.7},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#아16","group":"IPHONE"},{"id":"ip16512g","name":"iPhone 16 512G","prices":{"KT":169.4,"LG":169.4,"SK":169.4},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#아16","group":"IPHONE"},{"id":"ip16p128g","name":"iPhone 16 Pro 128G","prices":{"KT":154,"LG":154,"SK":154},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16p1t","name":"iPhone 16 Pro 1T","prices":{"KT":229.9,"LG":229.9,"SK":229.9},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16p256g","name":"iPhone 16 Pro 256G","prices":{"KT":169.4,"LG":169.4,"SK":169.4},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16p512g","name":"iPhone 16 Pro 512G","prices":{"KT":199.1,"LG":199.1,"SK":199.1},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16pm1t","name":"iPhone 16 Pro Max 1T","prices":{"KT":249.7,"LG":249.7,"SK":249.7},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16pm256g","name":"iPhone 16 Pro Max 256G","prices":{"KT":189.2,"LG":189.2,"SK":189.2},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16pm512g","name":"iPhone 16 Pro Max 512G","prices":{"KT":220,"LG":220,"SK":220},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16e128g","name":"iPhone 16e 128G","prices":{"KT":99,"LG":99,"SK":99},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#16e","group":"IPHONE"},{"id":"ip16e256g","name":"iPhone 16e 256G","prices":{"KT":113.3,"LG":113.3,"SK":113.3},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#16e","group":"IPHONE"},{"id":"ip16e512g","name":"iPhone 16e 512G","prices":{"KT":143,"LG":143,"SK":143},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#16e","group":"IPHONE"},{"id":"ip17256g","name":"iPhone 17 256G","prices":{"KT":145.2,"LG":145.2,"SK":145.2},"subs":{"KT":{"mnp":50,"new":45,"chg":45},"LG":{"mnp":55,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#아17","group":"IPHONE"},{"id":"ip17512g","name":"iPhone 17 512G","prices":{"KT":158.4,"LG":176,"SK":176},"subs":{"KT":{"mnp":50,"new":45,"chg":45},"LG":{"mnp":55,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#아17","group":"IPHONE"},{"id":"ip17p1t","name":"iPhone 17 Pro 1T","prices":{"KT":238.7,"LG":238.7,"SK":238.7},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip17p256g","name":"iPhone 17 Pro 256G","prices":{"KT":178.2,"LG":178.2,"SK":178.2},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip17p512g","name":"iPhone 17 Pro 512G","prices":{"KT":209,"LG":209,"SK":209},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip17pm1t","name":"iPhone 17 Pro Max 1T","prices":{"KT":258.5,"LG":258.5,"SK":258.5},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip17pm256g","name":"iPhone 17 Pro Max 256G","prices":{"KT":198,"LG":198,"SK":198},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip17pm2t","name":"iPhone 17 Pro Max 2T","prices":{"KT":319,"LG":319,"SK":319},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip17pm512g","name":"iPhone 17 Pro Max 512G","prices":{"KT":228.8,"LG":228.8,"SK":228.8},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip17e256g","name":"iPhone 17e 256G","prices":{"KT":99,"LG":99,"SK":99},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":12.8,"new":12.8,"chg":12.8}},"tag":"#17e","group":"IPHONE"},{"id":"ip17e512g","name":"iPhone 17e 512G","prices":{"KT":128.7,"LG":128.7,"SK":128.7},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":12.8,"new":12.8,"chg":12.8}},"tag":"#17e","group":"IPHONE"},{"id":"ip18p1t","name":"iPhone 18 Pro 1T","prices":{"KT":289.3,"LG":289.3,"SK":289.3},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip18p256g","name":"iPhone 18 Pro 256G","prices":{"KT":199.1,"LG":199.1,"SK":199.1},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip18p2t","name":"iPhone 18 Pro 2T","prices":{"KT":379.5,"LG":379.5,"SK":379.5},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip18p512g","name":"iPhone 18 Pro 512G","prices":{"KT":229.9,"LG":229.9,"SK":229.9},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip18pm1t","name":"iPhone 18 Pro Max 1T","prices":{"KT":309.1,"LG":309.1,"SK":309.1},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip18pm256g","name":"iPhone 18 Pro Max 256G","prices":{"KT":220,"LG":220,"SK":220},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip18pm2t","name":"iPhone 18 Pro Max 2T","prices":{"KT":399.3,"LG":399.3,"SK":399.3},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip18pm512g","name":"iPhone 18 Pro Max 512G","prices":{"KT":249.7,"LG":249.7,"SK":249.7},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ipduo1t","name":"iPhone Duo 1T","tag":"#아이폰듀오","subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"prices":{"KT":419.1,"LG":419.1,"SK":419.1},"group":"IPHONE"},{"id":"ipduo256g","name":"iPhone Duo 256G","tag":"#아이폰듀오","subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"prices":{"KT":330,"LG":330,"SK":330},"group":"IPHONE"},{"id":"ipduo2t","name":"iPhone Duo 2T","tag":"#아이폰듀오","subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"prices":{"KT":509.3,"LG":509.3,"SK":509.3},"group":"IPHONE"},{"id":"ipduo512g","name":"iPhone Duo 512G","tag":"#아이폰듀오","subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"prices":{"KT":359.7,"LG":359.7,"SK":359.7},"group":"IPHONE"},{"id":"reip15128g","name":"RE iPhone 15 128G","prices":{"KT":77,"LG":77,"SK":77},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"reip15256g","name":"RE iPhone 15 256G","prices":{"KT":85.8,"LG":85.8,"SK":85.8},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"reip15p128g","name":"RE iPhone 15 Pro 128G","prices":{"KT":97.9,"LG":97.9,"SK":97.9},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"reip15p256g","name":"RE iPhone 15 Pro 256G","prices":{"KT":106.7,"LG":106.7,"SK":106.7},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"reip15pm256g","name":"RE iPhone 15 Pro Max 256G","prices":{"KT":115.5,"LG":115.5,"SK":115.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":47,"new":47,"chg":47}},"tag":"#","group":"IPHONE"},{"id":"s24u256g","name":"갤럭시 S24 울트라 256G","prices":{"KT":154.44,"LG":154.44,"SK":154.44},"subs":{"KT":{"mnp":55,"new":55,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":63,"new":63,"chg":63}},"tag":"#S24U","group":"S"},{"id":"s25256g","name":"갤럭시 S25 256G","prices":{"KT":115.5,"LG":115.5,"SK":115.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25","group":"S"},{"id":"s25512g","name":"갤럭시 S25 512G","prices":{"KT":129.8,"LG":129.8,"SK":129.8},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25","group":"S"},{"id":"s25fe256g","name":"갤럭시 S25 FE 256G","prices":{"KT":94.6,"LG":94.6,"SK":94.6},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25FE","group":"S"},{"id":"s25e256g","name":"갤럭시 S25 엣지 256G","prices":{"KT":125.4,"LG":125.4,"SK":125.4},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":58,"new":58,"chg":58}},"tag":"#S25엣지","group":"S"},{"id":"s25e512g","name":"갤럭시 S25 엣지 512G","prices":{"KT":149.6,"LG":149.6,"SK":150.7},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":58,"new":58,"chg":58}},"tag":"#S25엣지","group":"S"},{"id":"s25u1t","name":"갤럭시 S25 울트라 1T","prices":{"KT":212.74,"LG":212.74,"SK":212.74},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25U","group":"S"},{"id":"s25u256g","name":"갤럭시 S25 울트라 256G","prices":{"KT":169.84,"LG":169.84,"SK":169.84},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25U","group":"S"},{"id":"s25u512g","name":"갤럭시 S25 울트라 512G","prices":{"KT":184.14,"LG":184.14,"SK":184.14},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25U","group":"S"},{"id":"s25p256g","name":"갤럭시 S25+ 256G","prices":{"KT":135.3,"LG":135.3,"SK":135.3},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25+","group":"S"},{"id":"s25p512g","name":"갤럭시 S25+ 512G","prices":{"KT":149.6,"LG":149.6,"SK":149.6},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25+","group":"S"},{"id":"s26256g","name":"갤럭시 S26 256G","prices":{"KT":125.4,"LG":125.4,"SK":125.4},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26","group":"S"},{"id":"s26512g","name":"갤럭시 S26 512G","prices":{"KT":150.7,"LG":150.7,"SK":150.7},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26","group":"S"},{"id":"s26fe","name":"갤럭시 S26 FE","prices":{"KT":104.5,"LG":104.5,"SK":104.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S26FE","group":"S"},{"id":"s26fe256g","name":"갤럭시 S26 FE 256G","prices":{"KT":104.5,"LG":104.5,"SK":104.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S26FE","group":"S"},{"id":"s26u1t","name":"갤럭시 S26 울트라 1T","prices":{"KT":254.54,"LG":254.54,"SK":254.54},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26U","group":"S"},{"id":"s26u256g","name":"갤럭시 S26 울트라 256G","prices":{"KT":179.74,"LG":179.74,"SK":179.74},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26U","group":"S"},{"id":"s26u512g","name":"갤럭시 S26 울트라 512G","prices":{"KT":205.04,"LG":205.04,"SK":205.04},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26U","group":"S"},{"id":"s26p256g","name":"갤럭시 S26+ 256G","prices":{"KT":145.2,"LG":145.2,"SK":145.2},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26+","group":"S"},{"id":"s26p512g","name":"갤럭시 S26+ 512G","prices":{"KT":170.5,"LG":170.5,"SK":170.5},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26+","group":"S"},{"id":"fold71t","name":"갤럭시 Z 폴드7 1T","prices":{"KT":293.37,"LG":293.37,"SK":293.37},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드7","group":"FOLD"},{"id":"fold7256g","name":"갤럭시 Z 폴드7 256G","prices":{"KT":237.93,"LG":237.93,"SK":237.93},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드7","group":"FOLD"},{"id":"fold7512g","name":"갤럭시 Z 폴드7 512G","prices":{"KT":253.77,"LG":253.77,"SK":253.77},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드7","group":"FOLD"},{"id":"fold81t","name":"갤럭시 Z 폴드8 1T","prices":{"KT":315.26,"LG":315.26,"SK":315.26},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#폴드8","group":"FOLD"},{"id":"fold8256g","name":"갤럭시 Z 폴드8 256G","prices":{"KT":227.81,"LG":227.81,"SK":227.81},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#폴드8","group":"FOLD"},{"id":"fold8512g","name":"갤럭시 Z 폴드8 512G","prices":{"KT":253.11,"LG":253.11,"SK":253.11},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#폴드8","group":"FOLD"},{"id":"fold8u1t","name":"갤럭시 Z 폴드8 울트라 1T","prices":{"KT":257.73,"LG":257.73,"SK":257.73},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드8U","group":"FOLD"},{"id":"fold8u256g","name":"갤럭시 Z 폴드8 울트라 256G","prices":{"KT":257.73,"LG":257.73,"SK":257.73},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드8U","group":"FOLD"},{"id":"fold8u512g","name":"갤럭시 Z 폴드8 울트라 512G","prices":{"KT":257.73,"LG":257.73,"SK":257.73},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드8U","group":"FOLD"},{"id":"flip6256g","name":"갤럭시 Z 플립6 256G","prices":{"KT":148.5,"LG":148.5,"SK":148.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#플립6","group":"FOLD"},{"id":"flip7256g","name":"갤럭시 Z 플립7 256G","prices":{"KT":148.5,"LG":148.5,"SK":148.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립7","group":"FOLD"},{"id":"flip7512g","name":"갤럭시 Z 플립7 512G","prices":{"KT":164.34,"LG":164.34,"SK":164.34},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립7","group":"FOLD"},{"id":"flip7fe256g","name":"갤럭시 Z 플립7 FE 256G","prices":{"KT":119.9,"LG":119.9,"SK":119.9},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립7","group":"FOLD"},{"id":"flip8256g","name":"갤럭시 Z 플립8 256G","prices":{"KT":168.3,"LG":168.3,"SK":168.3},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립8","group":"FOLD"},{"id":"flip8512g","name":"갤럭시 Z 플립8 512G","prices":{"KT":168.3,"LG":168.3,"SK":168.3},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립8","group":"FOLD"}];
+    const CRAWLED_CATALOG_POOL = [{"id":"ip15128g","name":"iPhone 15 128G","prices":{"KT":124.3,"LG":124.3,"SK":124.3},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"ip15256g","name":"iPhone 15 256G","prices":{"KT":139.7,"LG":139.7,"SK":139.7},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"ip15512g","name":"iPhone 15 512G","prices":{"KT":169.4,"LG":169.4,"SK":169.4},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"ip15p128g","name":"iPhone 15 Plus 128G","prices":{"KT":134.2,"LG":134.2,"SK":134.2},"subs":{"KT":{"mnp":47,"new":47,"chg":47},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":47,"new":47,"chg":47}},"tag":"#아15","group":"IPHONE"},{"id":"ip15p512g","name":"iPhone 15 Plus 512G","prices":{"KT":179.3,"LG":179.3,"SK":179.3},"subs":{"KT":{"mnp":47,"new":47,"chg":47},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":47,"new":47,"chg":47}},"tag":"#아15","group":"IPHONE"},{"id":"ip15p128g","name":"iPhone 15 Pro 128G","prices":{"KT":154,"LG":154,"SK":154},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"ip15p1t","name":"iPhone 15 Pro 1T","prices":{"KT":229.9,"LG":229.9,"SK":229.9},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"ip15p256g","name":"iPhone 15 Pro 256G","prices":{"KT":169.4,"LG":169.4,"SK":169.4},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"ip15p512g","name":"iPhone 15 Pro 512G","prices":{"KT":199.1,"LG":199.1,"SK":199.1},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"ip16128g","name":"iPhone 16 128G","prices":{"KT":124.3,"LG":124.3,"SK":124.3},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#아16","group":"IPHONE"},{"id":"ip16256g","name":"iPhone 16 256G","prices":{"KT":139.7,"LG":139.7,"SK":139.7},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#아16","group":"IPHONE"},{"id":"ip16512g","name":"iPhone 16 512G","prices":{"KT":169.4,"LG":169.4,"SK":169.4},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#아16","group":"IPHONE"},{"id":"ip16p128g","name":"iPhone 16 Pro 128G","prices":{"KT":154,"LG":154,"SK":154},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16p1t","name":"iPhone 16 Pro 1T","prices":{"KT":229.9,"LG":229.9,"SK":229.9},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16p256g","name":"iPhone 16 Pro 256G","prices":{"KT":169.4,"LG":169.4,"SK":169.4},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16p512g","name":"iPhone 16 Pro 512G","prices":{"KT":199.1,"LG":199.1,"SK":199.1},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16pm1t","name":"iPhone 16 Pro Max 1T","prices":{"KT":249.7,"LG":249.7,"SK":249.7},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16pm256g","name":"iPhone 16 Pro Max 256G","prices":{"KT":189.2,"LG":189.2,"SK":189.2},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16pm512g","name":"iPhone 16 Pro Max 512G","prices":{"KT":220,"LG":220,"SK":220},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip16e128g","name":"iPhone 16e 128G","prices":{"KT":99,"LG":99,"SK":99},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#16e","group":"IPHONE"},{"id":"ip16e256g","name":"iPhone 16e 256G","prices":{"KT":113.3,"LG":113.3,"SK":113.3},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#16e","group":"IPHONE"},{"id":"ip16e512g","name":"iPhone 16e 512G","prices":{"KT":143,"LG":143,"SK":143},"subs":{"KT":{"mnp":22,"new":22,"chg":22},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#16e","group":"IPHONE"},{"id":"ip17256g","name":"iPhone 17 256G","prices":{"KT":145.2,"LG":145.2,"SK":145.2},"subs":{"KT":{"mnp":50,"new":45,"chg":45},"LG":{"mnp":55,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#아17","group":"IPHONE"},{"id":"ip17512g","name":"iPhone 17 512G","prices":{"KT":158.4,"LG":176,"SK":176},"subs":{"KT":{"mnp":50,"new":45,"chg":45},"LG":{"mnp":55,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#아17","group":"IPHONE"},{"id":"ip17p1t","name":"iPhone 17 Pro 1T","prices":{"KT":238.7,"LG":238.7,"SK":238.7},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip17p256g","name":"iPhone 17 Pro 256G","prices":{"KT":178.2,"LG":178.2,"SK":178.2},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip17p512g","name":"iPhone 17 Pro 512G","prices":{"KT":209,"LG":209,"SK":209},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip17pm1t","name":"iPhone 17 Pro Max 1T","prices":{"KT":258.5,"LG":258.5,"SK":258.5},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip17pm256g","name":"iPhone 17 Pro Max 256G","prices":{"KT":198,"LG":198,"SK":198},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip17pm2t","name":"iPhone 17 Pro Max 2T","prices":{"KT":319,"LG":319,"SK":319},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip17pm512g","name":"iPhone 17 Pro Max 512G","prices":{"KT":228.8,"LG":228.8,"SK":228.8},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip17e256g","name":"iPhone 17e 256G","prices":{"KT":99,"LG":99,"SK":99},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":12.8,"new":12.8,"chg":12.8}},"tag":"#17e","group":"IPHONE"},{"id":"ip17e512g","name":"iPhone 17e 512G","prices":{"KT":128.7,"LG":128.7,"SK":128.7},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":12.8,"new":12.8,"chg":12.8}},"tag":"#17e","group":"IPHONE"},{"id":"ip18p1t","name":"iPhone 18 Pro 1T","prices":{"KT":289.3,"LG":289.3,"SK":289.3},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip18p256g","name":"iPhone 18 Pro 256G","prices":{"KT":199.1,"LG":199.1,"SK":199.1},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip18p2t","name":"iPhone 18 Pro 2T","prices":{"KT":379.5,"LG":379.5,"SK":379.5},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip18p512g","name":"iPhone 18 Pro 512G","prices":{"KT":229.9,"LG":229.9,"SK":229.9},"subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"tag":"#","group":"IPHONE"},{"id":"ip18pm1t","name":"iPhone 18 Pro Max 1T","prices":{"KT":309.1,"LG":309.1,"SK":309.1},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip18pm256g","name":"iPhone 18 Pro Max 256G","prices":{"KT":220,"LG":220,"SK":220},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip18pm2t","name":"iPhone 18 Pro Max 2T","prices":{"KT":399.3,"LG":399.3,"SK":399.3},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ip18pm512g","name":"iPhone 18 Pro Max 512G","prices":{"KT":249.7,"LG":249.7,"SK":249.7},"subs":{"KT":{"mnp":22.1,"new":22.1,"chg":22.1},"LG":{"mnp":20.4,"new":20.4,"chg":20.4},"SK":{"mnp":22,"new":22,"chg":22}},"tag":"#","group":"IPHONE"},{"id":"ipduo1t","name":"iPhone Duo 1T","tag":"#아이폰듀오","subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"prices":{"KT":419.1,"LG":419.1,"SK":419.1},"group":"IPHONE"},{"id":"ipduo256g","name":"iPhone Duo 256G","tag":"#아이폰듀오","subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"prices":{"KT":330,"LG":330,"SK":330},"group":"IPHONE"},{"id":"ipduo2t","name":"iPhone Duo 2T","tag":"#아이폰듀오","subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"prices":{"KT":509.3,"LG":509.3,"SK":509.3},"group":"IPHONE"},{"id":"ipduo512g","name":"iPhone Duo 512G","tag":"#아이폰듀오","subs":{"KT":{"mnp":45,"new":45,"chg":45},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":45,"new":45,"chg":45}},"prices":{"KT":359.7,"LG":359.7,"SK":359.7},"group":"IPHONE"},{"id":"reip15128g","name":"RE iPhone 15 128G","prices":{"KT":77,"LG":77,"SK":77},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"reip15256g","name":"RE iPhone 15 256G","prices":{"KT":85.8,"LG":85.8,"SK":85.8},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#아15","group":"IPHONE"},{"id":"reip15p128g","name":"RE iPhone 15 Pro 128G","prices":{"KT":97.9,"LG":97.9,"SK":97.9},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"reip15p256g","name":"RE iPhone 15 Pro 256G","prices":{"KT":106.7,"LG":106.7,"SK":106.7},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":65,"new":65,"chg":65}},"tag":"#","group":"IPHONE"},{"id":"reip15pm256g","name":"RE iPhone 15 Pro Max 256G","prices":{"KT":115.5,"LG":115.5,"SK":115.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":45,"new":45,"chg":45},"SK":{"mnp":47,"new":47,"chg":47}},"tag":"#","group":"IPHONE"},{"id":"s24u256g","name":"갤럭시 S24 울트라 256G","prices":{"KT":154.44,"LG":154.44,"SK":154.44},"subs":{"KT":{"mnp":55,"new":55,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":63,"new":63,"chg":63}},"tag":"#S24U","group":"S"},{"id":"s25256g","name":"갤럭시 S25 256G","prices":{"KT":115.5,"LG":115.5,"SK":115.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25","group":"S"},{"id":"s25512g","name":"갤럭시 S25 512G","prices":{"KT":129.8,"LG":129.8,"SK":129.8},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25","group":"S"},{"id":"s25fe256g","name":"갤럭시 S25 FE 256G","prices":{"KT":94.6,"LG":94.6,"SK":94.6},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25FE","group":"S"},{"id":"s25e256g","name":"갤럭시 S25 엣지 256G","prices":{"KT":125.4,"LG":125.4,"SK":125.4},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":58,"new":58,"chg":58}},"tag":"#S25엣지","group":"S"},{"id":"s25e512g","name":"갤럭시 S25 엣지 512G","prices":{"KT":149.6,"LG":149.6,"SK":150.7},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":58,"new":58,"chg":58}},"tag":"#S25엣지","group":"S"},{"id":"s25u1t","name":"갤럭시 S25 울트라 1T","prices":{"KT":212.74,"LG":212.74,"SK":212.74},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25U","group":"S"},{"id":"s25u256g","name":"갤럭시 S25 울트라 256G","prices":{"KT":169.84,"LG":169.84,"SK":169.84},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25U","group":"S"},{"id":"s25u512g","name":"갤럭시 S25 울트라 512G","prices":{"KT":184.14,"LG":184.14,"SK":184.14},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25U","group":"S"},{"id":"s25p256g","name":"갤럭시 S25+ 256G","prices":{"KT":135.3,"LG":135.3,"SK":135.3},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25+","group":"S"},{"id":"s25p512g","name":"갤럭시 S25+ 512G","prices":{"KT":149.6,"LG":149.6,"SK":149.6},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S25+","group":"S"},{"id":"s26256g","name":"갤럭시 S26 256G","prices":{"KT":125.4,"LG":125.4,"SK":125.4},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26","group":"S"},{"id":"s26512g","name":"갤럭시 S26 512G","prices":{"KT":150.7,"LG":150.7,"SK":150.7},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26","group":"S"},{"id":"s26fe","name":"갤럭시 S26 FE","prices":{"KT":104.5,"LG":104.5,"SK":104.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S26FE","group":"S"},{"id":"s26fe256g","name":"갤럭시 S26 FE 256G","prices":{"KT":104.5,"LG":104.5,"SK":104.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#S26FE","group":"S"},{"id":"s26u1t","name":"갤럭시 S26 울트라 1T","prices":{"KT":254.54,"LG":254.54,"SK":254.54},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26U","group":"S"},{"id":"s26u256g","name":"갤럭시 S26 울트라 256G","prices":{"KT":179.74,"LG":179.74,"SK":179.74},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26U","group":"S"},{"id":"s26u512g","name":"갤럭시 S26 울트라 512G","prices":{"KT":205.04,"LG":205.04,"SK":205.04},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26U","group":"S"},{"id":"s26p256g","name":"갤럭시 S26+ 256G","prices":{"KT":145.2,"LG":145.2,"SK":145.2},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26+","group":"S"},{"id":"s26p512g","name":"갤럭시 S26+ 512G","prices":{"KT":170.5,"LG":170.5,"SK":170.5},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#S26+","group":"S"},{"id":"fold71t","name":"갤럭시 Z 폴드7 1T","prices":{"KT":293.37,"LG":293.37,"SK":293.37},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드7","group":"FOLD"},{"id":"fold7256g","name":"갤럭시 Z 폴드7 256G","prices":{"KT":237.93,"LG":237.93,"SK":237.93},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드7","group":"FOLD"},{"id":"fold7512g","name":"갤럭시 Z 폴드7 512G","prices":{"KT":253.77,"LG":253.77,"SK":253.77},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드7","group":"FOLD"},{"id":"fold81t","name":"갤럭시 Z 폴드8 1T","prices":{"KT":315.26,"LG":315.26,"SK":315.26},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#폴드8","group":"FOLD"},{"id":"fold8256g","name":"갤럭시 Z 폴드8 256G","prices":{"KT":227.81,"LG":227.81,"SK":227.81},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#폴드8","group":"FOLD"},{"id":"fold8512g","name":"갤럭시 Z 폴드8 512G","prices":{"KT":253.11,"LG":253.11,"SK":253.11},"subs":{"KT":{"mnp":60,"new":60,"chg":60},"LG":{"mnp":60,"new":60,"chg":60},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#폴드8","group":"FOLD"},{"id":"fold8u1t","name":"갤럭시 Z 폴드8 울트라 1T","prices":{"KT":257.73,"LG":257.73,"SK":257.73},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드8U","group":"FOLD"},{"id":"fold8u256g","name":"갤럭시 Z 폴드8 울트라 256G","prices":{"KT":257.73,"LG":257.73,"SK":257.73},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드8U","group":"FOLD"},{"id":"fold8u512g","name":"갤럭시 Z 폴드8 울트라 512G","prices":{"KT":257.73,"LG":257.73,"SK":257.73},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#폴드8U","group":"FOLD"},{"id":"flip6256g","name":"갤럭시 Z 플립6 256G","prices":{"KT":148.5,"LG":148.5,"SK":148.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":60,"new":60,"chg":60}},"tag":"#플립6","group":"FOLD"},{"id":"flip7256g","name":"갤럭시 Z 플립7 256G","prices":{"KT":148.5,"LG":148.5,"SK":148.5},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립7","group":"FOLD"},{"id":"flip7512g","name":"갤럭시 Z 플립7 512G","prices":{"KT":164.34,"LG":164.34,"SK":164.34},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립7","group":"FOLD"},{"id":"flip7fe256g","name":"갤럭시 Z 플립7 FE 256G","prices":{"KT":119.9,"LG":119.9,"SK":119.9},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립7","group":"FOLD"},{"id":"flip8256g","name":"갤럭시 Z 플립8 256G","prices":{"KT":168.3,"LG":168.3,"SK":168.3},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립8","group":"FOLD"},{"id":"flip8512g","name":"갤럭시 Z 플립8 512G","prices":{"KT":168.3,"LG":168.3,"SK":168.3},"subs":{"KT":{"mnp":50,"new":50,"chg":50},"LG":{"mnp":50,"new":50,"chg":50},"SK":{"mnp":50,"new":50,"chg":50}},"tag":"#플립8","group":"FOLD"},{"id":"a18_128g","name":"갤럭시 A18 128G","releaseDate":"2026-10","tag":"#A18","group":"A","prices":{"SK":42.57,"KT":42.57,"LG":42.57},"subs":{"SK":{"new":29.34,"mnp":29.34,"chg":29.34},"KT":{"new":22.1,"mnp":22.1,"chg":22.1},"LG":{"new":15.1,"mnp":15.1,"chg":15.1}}},{"id":"a37_128g","name":"갤럭시 A37 5G 128G","releaseDate":"2026-06","tag":"#A37","group":"A","prices":{"SK":59.84,"KT":59.84,"LG":59.84},"subs":{"SK":{"new":17,"mnp":17,"chg":17},"KT":{"new":22.1,"mnp":22.1,"chg":22.1},"LG":{"new":40,"mnp":40,"chg":40}}},{"id":"a17_128g","name":"갤럭시 A17 128G","releaseDate":"2025-11","tag":"#A17","group":"A","prices":{"SK":31.9,"KT":31.9,"LG":31.9},"subs":{"SK":{"new":13,"mnp":13,"chg":13},"KT":{"new":22.1,"mnp":22.1,"chg":22.1},"LG":{"new":31.9,"mnp":31.9,"chg":31.9}}},{"id":"a36_128g","name":"갤럭시 A36 5G 128G","releaseDate":"2025-06","tag":"#A36","group":"A","prices":{"SK":49.94,"KT":49.94,"LG":49.94},"subs":{"SK":{"new":40,"mnp":40,"chg":40},"KT":{"new":43.5,"mnp":43.5,"chg":43.5},"LG":{"new":20.4,"mnp":20.4,"chg":20.4}}},{"id":"quantum7","name":"갤럭시 퀀텀7 128G","releaseDate":"2026-08","tag":"#퀀텀7","group":"A","prices":{"SK":71.72,"KT":0,"LG":0},"subs":{"SK":{"new":38,"mnp":38,"chg":38},"KT":{"new":0,"mnp":0,"chg":0},"LG":{"new":0,"mnp":0,"chg":0}}},{"id":"quantum6","name":"갤럭시 퀀텀6 128G","releaseDate":"2025-08","tag":"#퀀텀6","group":"A","prices":{"SK":61.82,"KT":0,"LG":0},"subs":{"SK":{"new":35.7,"mnp":35.7,"chg":35.7},"KT":{"new":0,"mnp":0,"chg":0},"LG":{"new":0,"mnp":0,"chg":0}}},{"id":"jump5","name":"갤럭시 점프5 128G","releaseDate":"2026-07","tag":"#점프5","group":"A","prices":{"SK":0,"KT":54.56,"LG":0},"subs":{"SK":{"new":0,"mnp":0,"chg":0},"KT":{"new":22.1,"mnp":22.1,"chg":22.1},"LG":{"new":0,"mnp":0,"chg":0}}},{"id":"jump4","name":"갤럭시 점프4 128G","releaseDate":"2025-06","tag":"#점프4","group":"A","prices":{"SK":0,"KT":44.99,"LG":0},"subs":{"SK":{"new":0,"mnp":0,"chg":0},"KT":{"new":22.1,"mnp":22.1,"chg":22.1},"LG":{"new":0,"mnp":0,"chg":0}}},{"id":"buddy5","name":"갤럭시 버디5 128G","releaseDate":"2026-05","tag":"#버디5","group":"A","prices":{"SK":0,"KT":0,"LG":52.8},"subs":{"SK":{"new":0,"mnp":0,"chg":0},"KT":{"new":0,"mnp":0,"chg":0},"LG":{"new":40,"mnp":40,"chg":40}}},{"id":"buddy4","name":"갤럭시 버디4 128G","releaseDate":"2025-05","tag":"#버디4","group":"A","prices":{"SK":0,"KT":0,"LG":39.93},"subs":{"SK":{"new":0,"mnp":0,"chg":0},"KT":{"new":0,"mnp":0,"chg":0},"LG":{"new":39.9,"mnp":39.9,"chg":39.9}}},{"id":"wide9","name":"갤럭시 와이드9","releaseDate":"2026-07","tag":"#와이드9","group":"KIDS","isKids":true,"planBasis":"SK ZEM플랜 베스트 (26,000원)","prices":{"SK":46.97,"KT":0,"LG":0},"subs":{"SK":{"new":32.7,"mnp":32.7,"chg":32.7},"KT":{"new":0,"mnp":0,"chg":0},"LG":{"new":0,"mnp":0,"chg":0}}},{"id":"wide8","name":"갤럭시 와이드8","releaseDate":"2025-06","tag":"#와이드8","group":"KIDS","isKids":true,"planBasis":"SK ZEM플랜 베스트 (26,000원)","prices":{"SK":37.4,"KT":0,"LG":0},"subs":{"SK":{"new":24.7,"mnp":24.7,"chg":24.7},"KT":{"new":0,"mnp":0,"chg":0},"LG":{"new":0,"mnp":0,"chg":0}}},{"id":"zem_poketpiece","name":"ZEM폰 포켓피스","releaseDate":"2025-12","tag":"#포켓피스","group":"KIDS","isKids":true,"planBasis":"SK ZEM플랜 베스트 (26,000원)","prices":{"SK":34.98,"KT":0,"LG":0},"subs":{"SK":{"new":8,"mnp":8,"chg":8},"KT":{"new":0,"mnp":0,"chg":0},"LG":{"new":0,"mnp":0,"chg":0}}},{"id":"sanrio_kids26","name":"산리오캐릭터즈 키즈폰","releaseDate":"2026-11","tag":"#산리오키즈","group":"KIDS","isKids":true,"planBasis":"KT 키즈28/주니어슬림 (28,000원)","prices":{"SK":0,"KT":45.1,"LG":0},"subs":{"SK":{"new":0,"mnp":0,"chg":0},"KT":{"new":5,"mnp":5,"chg":5},"LG":{"new":0,"mnp":0,"chg":0}}},{"id":"pompompurin_kids","name":"폼폼푸린 키즈폰","releaseDate":"2026-01","tag":"#폼폼푸린","group":"KIDS","isKids":true,"planBasis":"KT 키즈28/주니어슬림 (28,000원)","prices":{"SK":0,"KT":34.98,"LG":0},"subs":{"SK":{"new":0,"mnp":0,"chg":0},"KT":{"new":5,"mnp":5,"chg":5},"LG":{"new":0,"mnp":0,"chg":0}}},{"id":"moono_kids2","name":"U+키즈폰 무너에디션2","releaseDate":"2026-01","tag":"#무너폰2","group":"KIDS","isKids":true,"planBasis":"LG 데이터플랜750M(키즈+2.5GB) (29,000원)","prices":{"SK":0,"KT":0,"LG":36.95},"subs":{"SK":{"new":0,"mnp":0,"chg":0},"KT":{"new":0,"mnp":0,"chg":0},"LG":{"new":22.1,"mnp":22.1,"chg":22.1}}}];
 
-    // ==================== 통신 3사 수집 크롤링 플래그십 기종 풀 (88종) & 검색 자동완성 ====================
+    // ==================== 통신 3사 수집 크롤링 기종 풀 (플래그십 + 2025~2026 A시리즈·키즈폰) & 검색 자동완성 ====================
     let catActiveGroup = 'ALL';
 
     function filterCatalogGroup(group) {
       catActiveGroup = group;
-      ['ALL', 'S', 'FOLD', 'IPHONE'].forEach(g => {
+      ['ALL', 'S', 'FOLD', 'IPHONE', 'A', 'KIDS'].forEach(g => {
         const btn = document.getElementById('catGroupBtn-' + g);
         if (!btn) return;
         if (g === group) {
@@ -8791,25 +8819,37 @@ service cloud.firestore {
         return;
       }
 
-      // 검색어 동의어 정규화
+      // 검색어 동의어 정규화 (플래그십 + 2025~2026 A시리즈·키즈폰)
       let qSyn = q;
       qSyn = qSyn.replace(/아이폰/g, 'iphone').replace(/플립/g, 'flip').replace(/폴드/g, 'fold')
                  .replace(/울트라/g, 'ultra').replace(/엣지/g, 'edge').replace(/프로/g, 'pro')
-                 .replace(/프맥/g, 'promax').replace(/플러스/g, 'plus').replace(/에어/g, 'air').replace(/듀오/g, 'duo');
+                 .replace(/프맥/g, 'promax').replace(/플러스/g, 'plus').replace(/에어/g, 'air').replace(/듀오/g, 'duo')
+                 .replace(/와이드/g, 'wide').replace(/점프/g, 'jump').replace(/버디/g, 'buddy').replace(/퀀텀/g, 'quantum')
+                 .replace(/키즈/g, 'kids').replace(/젬/g, 'zem').replace(/무너/g, 'moono').replace(/산리오/g, 'sanrio').replace(/폼폼/g, 'pompom');
 
       const matches = (typeof CRAWLED_CATALOG_POOL !== 'undefined' ? CRAWLED_CATALOG_POOL : []).filter(item => {
-        if (catActiveGroup !== 'ALL' && item.group !== catActiveGroup) return false;
+        if (catActiveGroup === 'KIDS') {
+          if (!item.isKids && item.group !== 'KIDS') return false;
+        } else if (catActiveGroup === 'A') {
+          if (item.group !== 'A' || item.isKids) return false;
+        } else if (catActiveGroup !== 'ALL' && item.group !== catActiveGroup) {
+          return false;
+        }
         if (!q) return true; // 필터만 선택되고 검색어가 없으면 해당 그룹 전체 표시
 
         const nameRaw = item.name.toLowerCase().replace(/\s+/g, '');
         const tagRaw = (item.tag || '').toLowerCase().replace(/\s+/g, '');
-        
-        let itemSyn = nameRaw;
+        const planRaw = (item.planBasis || '').toLowerCase().replace(/\s+/g, '');
+        const extraRaw = item.isKids ? '키즈폰kids어린이' : '';
+
+        let itemSyn = nameRaw + tagRaw + extraRaw;
         itemSyn = itemSyn.replace(/아이폰/g, 'iphone').replace(/플립/g, 'flip').replace(/폴드/g, 'fold')
                          .replace(/울트라/g, 'ultra').replace(/엣지/g, 'edge').replace(/프로/g, 'pro')
-                         .replace(/프맥/g, 'promax').replace(/플러스/g, 'plus').replace(/에어/g, 'air').replace(/듀오/g, 'duo');
+                         .replace(/프맥/g, 'promax').replace(/플러스/g, 'plus').replace(/에어/g, 'air').replace(/듀오/g, 'duo')
+                         .replace(/와이드/g, 'wide').replace(/점프/g, 'jump').replace(/버디/g, 'buddy').replace(/퀀텀/g, 'quantum')
+                         .replace(/키즈/g, 'kids').replace(/젬/g, 'zem').replace(/무너/g, 'moono').replace(/산리오/g, 'sanrio').replace(/폼폼/g, 'pompom');
 
-        return nameRaw.includes(q) || tagRaw.includes(q) || itemSyn.includes(qSyn) || nameRaw.includes(qSyn) || itemSyn.includes(q);
+        return nameRaw.includes(q) || tagRaw.includes(q) || planRaw.includes(q) || itemSyn.includes(qSyn) || nameRaw.includes(qSyn) || itemSyn.includes(q);
       });
 
       if (matches.length === 0) {
@@ -8819,42 +8859,52 @@ service cloud.firestore {
       }
 
       resultsDiv.classList.remove('hidden');
-      resultsDiv.innerHTML = matches.slice(0, 20).map(item => {
-        const groupBadge = item.group === 'S' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-blue-100 text-blue-700">갤럭시 S</span>' :
+      resultsDiv.innerHTML = matches.slice(0, 40).map(item => {
+        const isKidsModel = !!(item.isKids || item.group === 'KIDS');
+        const groupBadge = isKidsModel ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800">키즈폰</span>' :
+                           item.group === 'A' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-teal-100 text-teal-800">갤럭시 A</span>' :
+                           item.group === 'S' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-blue-100 text-blue-700">갤럭시 S</span>' :
                            item.group === 'FOLD' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800">폴더블</span>' :
                            '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-purple-100 text-purple-700">아이폰</span>';
-        
-        const skPrice = (item.prices && item.prices.SK) ? item.prices.SK + '만' : '-';
-        const ktPrice = (item.prices && item.prices.KT) ? item.prices.KT + '만' : '-';
-        const lgPrice = (item.prices && item.prices.LG) ? item.prices.LG + '만' : '-';
 
-        const formatSub = (subObj) => {
+        const skPrice = (item.prices && Number(item.prices.SK) > 0) ? item.prices.SK + '만' : '-';
+        const ktPrice = (item.prices && Number(item.prices.KT) > 0) ? item.prices.KT + '만' : '-';
+        const lgPrice = (item.prices && Number(item.prices.LG) > 0) ? item.prices.LG + '만' : '-';
+
+        const formatSub = (subObj, hasPrice) => {
           if (!subObj) return '-';
-          if (typeof subObj === 'number') return subObj + '만';
-          if (subObj.mnp === subObj.chg) return subObj.mnp + '만';
-          return `번이 ${subObj.mnp}만/기변 ${subObj.chg}만`;
+          if (typeof subObj === 'number') return (subObj > 0 || hasPrice) ? subObj + '만' : '-';
+          const m = Number(subObj.mnp) || 0;
+          const c = Number(subObj.chg) || 0;
+          if (!hasPrice && m === 0 && c === 0) return '-';
+          if (m === c) return m + '만';
+          return `번이 ${m}만/기변 ${c}만`;
         };
 
-        const skSub = formatSub(item.subs?.SK);
-        const ktSub = formatSub(item.subs?.KT);
-        const lgSub = formatSub(item.subs?.LG);
+        const skSub = formatSub(item.subs?.SK, Number(item.prices?.SK) > 0);
+        const ktSub = formatSub(item.subs?.KT, Number(item.prices?.KT) > 0);
+        const lgSub = formatSub(item.subs?.LG, Number(item.prices?.LG) > 0);
 
         const isRegistered = (typeof devices !== 'undefined' && Array.isArray(devices)) && devices.some(d => d.name.trim().toLowerCase() === item.name.trim().toLowerCase());
         const regBadge = isRegistered ? '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-slate-100 text-slate-500 border border-slate-200">등록됨</span>' : '';
+        const relBadge = item.releaseDate ? `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-slate-100 text-slate-600">${escapeHtml(item.releaseDate.replace('-', '.'))} 출시</span>` : '';
+        const kidsPlanBadge = (isKidsModel && item.planBasis) ? `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(item.planBasis)}</span>` : '';
 
         return `
           <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition gap-2 group bg-white shadow-2xs">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap mb-1">
                 ${groupBadge}
-                <span class="font-bold text-slate-900 text-xs">${item.name}</span>
-                <span class="text-[10.5px] font-bold text-indigo-600 bg-indigo-50 px-1 rounded">${item.tag || ''}</span>
+                <span class="font-bold text-slate-900 text-xs">${escapeHtml(item.name)}</span>
+                <span class="text-[10.5px] font-bold text-indigo-600 bg-indigo-50 px-1 rounded">${escapeHtml(item.tag || '')}</span>
+                ${relBadge}
+                ${kidsPlanBadge}
                 ${regBadge}
               </div>
               <div class="flex items-center gap-2 text-[10.5px] text-slate-500 font-medium flex-wrap">
                 <span>출고가: <b class="text-rose-600">SK ${skPrice}</b> / <b class="text-blue-600">KT ${ktPrice}</b> / <b class="text-pink-600">LG ${lgPrice}</b></span>
                 <span class="text-slate-300">|</span>
-                <span>공시: <b class="text-rose-600">SK ${skSub}</b> / <b class="text-blue-600">KT ${ktSub}</b> / <b class="text-pink-600">LG ${lgSub}</b></span>
+                <span>${isKidsModel ? '키즈공시' : '공시'}: <b class="text-rose-600">SK ${skSub}</b> / <b class="text-blue-600">KT ${ktSub}</b> / <b class="text-pink-600">LG ${lgSub}</b></span>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -8877,12 +8927,12 @@ service cloud.firestore {
       if (!item) return;
 
       document.getElementById('newDevName').value = item.name;
-      document.getElementById('newDevGroup').value = item.group;
+      document.getElementById('newDevGroup').value = item.isKids ? 'KIDS' : item.group;
       document.getElementById('newDevTag').value = item.tag || ('#' + item.name.replace(/갤럭시\s*|아이폰\s*/g, '').split(' ')[0]);
 
-      document.getElementById('newDevPriceSK').value = (item.prices && item.prices.SK) ? item.prices.SK : '';
-      document.getElementById('newDevPriceKT').value = (item.prices && item.prices.KT) ? item.prices.KT : '';
-      document.getElementById('newDevPriceLG').value = (item.prices && item.prices.LG) ? item.prices.LG : '';
+      document.getElementById('newDevPriceSK').value = (item.prices && Number(item.prices.SK) > 0) ? item.prices.SK : '';
+      document.getElementById('newDevPriceKT').value = (item.prices && Number(item.prices.KT) > 0) ? item.prices.KT : '';
+      document.getElementById('newDevPriceLG').value = (item.prices && Number(item.prices.LG) > 0) ? item.prices.LG : '';
 
       const getSubVal = (carrier, type) => {
         if (!item.subs || !item.subs[carrier]) return 0;
@@ -8986,9 +9036,13 @@ service cloud.firestore {
       }
       if (!tag.startsWith('#')) tag = '#' + tag;
 
-      const pSK = parseFloat(document.getElementById('newDevPriceSK').value) || 0;
-      const pKT = parseFloat(document.getElementById('newDevPriceKT').value) || pSK;
-      const pLG = parseFloat(document.getElementById('newDevPriceLG').value) || pSK;
+      const rawSK = document.getElementById('newDevPriceSK').value.trim();
+      const rawKT = document.getElementById('newDevPriceKT').value.trim();
+      const rawLG = document.getElementById('newDevPriceLG').value.trim();
+      const pSK = parseFloat(rawSK) || 0;
+      const pKT = rawKT !== '' ? (parseFloat(rawKT) || 0) : (rawLG === '' ? pSK : 0);
+      const pLG = rawLG !== '' ? (parseFloat(rawLG) || 0) : (rawKT === '' ? pSK : 0);
+      const basePrice = pSK || pKT || pLG || 0;
 
       const sSK_mnp = parseFloat(document.getElementById('newDevSubSK_mnp').value) || 0;
       const sSK_chg = parseFloat(document.getElementById('newDevSubSK_chg').value) || 0;
@@ -9003,10 +9057,11 @@ service cloud.firestore {
       const newDevice = {
         id: newId,
         group: group,
+        isKids: (group === 'KIDS'),
         tag: tag,
         name: name,
         prices: { SK: pSK, KT: pKT, LG: pLG },
-        price: pSK,
+        price: basePrice,
         sub: {
           SK: { mnp: sSK_mnp, chg: sSK_chg },
           KT: { mnp: sKT_mnp, chg: sKT_chg },
@@ -9817,12 +9872,12 @@ service cloud.firestore {
 
     // ==================== 수정 시에만 표시되는 실시간 동시 수정 하이라이트 (대기 사용량 0) ====================
     const WORKER_COLOR_PALETTE = [
-      { name: 'red', label: '빨강', dot: 'bg-rose-500', border: '#f43f5e', bg: '#ffe4e6', text: '#e11d48', badgeBg: 'bg-rose-600', icon: '🔴' },
-      { name: 'blue', label: '파랑', dot: 'bg-blue-500', border: '#3b82f6', bg: '#dbeafe', text: '#1d4ed8', badgeBg: 'bg-blue-600', icon: '🔵' },
-      { name: 'purple', label: '보라', dot: 'bg-purple-500', border: '#a855f7', bg: '#f3e8ff', text: '#7e22ce', badgeBg: 'bg-purple-600', icon: '🟣' },
-      { name: 'green', label: '초록', dot: 'bg-emerald-500', border: '#10b981', bg: '#d1fae5', text: '#047857', badgeBg: 'bg-emerald-600', icon: '🟢' },
-      { name: 'orange', label: '주황', dot: 'bg-amber-500', border: '#f59e0b', bg: '#fef3c7', text: '#b45309', badgeBg: 'bg-amber-600', icon: '🟠' },
-      { name: 'cyan', label: '하늘', dot: 'bg-cyan-500', border: '#06b6d4', bg: '#cffafe', text: '#0e7490', badgeBg: 'bg-cyan-600', icon: '🩵' }
+      { name: 'red', label: '빨강', dot: 'bg-white', border: '#dc2626', solidBg: '#dc2626', bg: '#fff1f2', text: '#b91c1c', badgeBg: 'bg-red-600' },
+      { name: 'blue', label: '파랑', dot: 'bg-white', border: '#1d4ed8', solidBg: '#1d4ed8', bg: '#eff6ff', text: '#1d4ed8', badgeBg: 'bg-blue-700' },
+      { name: 'purple', label: '보라', dot: 'bg-white', border: '#7c3aed', solidBg: '#7c3aed', bg: '#f5f3ff', text: '#6d28d9', badgeBg: 'bg-violet-600' },
+      { name: 'green', label: '초록', dot: 'bg-white', border: '#047857', solidBg: '#047857', bg: '#ecfdf5', text: '#047857', badgeBg: 'bg-emerald-700' },
+      { name: 'orange', label: '주황', dot: 'bg-white', border: '#c2410c', solidBg: '#c2410c', bg: '#fff7ed', text: '#c2410c', badgeBg: 'bg-orange-700' },
+      { name: 'cyan', label: '하늘', dot: 'bg-white', border: '#0369a1', solidBg: '#0369a1', bg: '#f0f9ff', text: '#0369a1', badgeBg: 'bg-sky-700' }
     ];
 
     let mySessionId = (function() {
@@ -9946,11 +10001,97 @@ service cloud.firestore {
       }
     }
 
+    let workerBadgeRepositionRaf = null;
+
+    function positionSingleWorkerBadge(badge, target) {
+      if (!badge || !target || !target.isConnected) {
+        if (badge) badge.style.display = 'none';
+        return;
+      }
+      const rect = target.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) {
+        badge.style.display = 'none';
+        return;
+      }
+      const scrollBox = target.closest('.overflow-x-auto, .overflow-y-auto, .overflow-auto');
+      const boxRect = scrollBox ? scrollBox.getBoundingClientRect() : null;
+      if (rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) {
+        badge.style.display = 'none';
+        return;
+      }
+      if (boxRect && (rect.right < boxRect.left + 2 || rect.left > boxRect.right - 2 || rect.bottom < boxRect.top + 2 || rect.top > boxRect.bottom - 2)) {
+        badge.style.display = 'none';
+        return;
+      }
+
+      badge.style.display = 'inline-flex';
+      const bRect = badge.getBoundingClientRect();
+      const bWidth = bRect.width || 110;
+      const bHeight = bRect.height || 24;
+
+      // 상단 경계 및 표 <thead>(첫 번째 행 포함) 겹침·잘림 방지: 위 공간 부족 시 칸 아래쪽으로 안전 배치
+      let minTop = 8;
+      if (boxRect) minTop = Math.max(minTop, boxRect.top + 2);
+      const tableEl = target.closest('table');
+      if (tableEl) {
+        const theadEl = tableEl.querySelector('thead');
+        if (theadEl) {
+          const thRect = theadEl.getBoundingClientRect();
+          if (thRect.height > 0 && rect.top >= thRect.top) {
+            minTop = Math.max(minTop, thRect.bottom + 2);
+          }
+        }
+      }
+
+      let top = rect.top - bHeight - 5;
+      if (top < minTop) {
+        top = rect.bottom + 5;
+      }
+      top = Math.min(Math.max(6, top), Math.max(6, window.innerHeight - bHeight - 6));
+
+      // 좌·우측 끝 열 잘림 방지: 표 스크롤 영역 및 화면 우측 경계 안쪽으로 안전 보정
+      let minLeft = 8;
+      let maxLeft = window.innerWidth - bWidth - 8;
+      if (boxRect && (boxRect.right - boxRect.left) >= (bWidth + 8)) {
+        minLeft = Math.max(minLeft, boxRect.left + 4);
+        maxLeft = Math.min(maxLeft, boxRect.right - bWidth - 4);
+      }
+      let left = rect.left + (rect.width / 2) - (bWidth / 2);
+      if (maxLeft < minLeft) {
+        left = minLeft;
+      } else {
+        left = Math.min(Math.max(minLeft, left), maxLeft);
+      }
+
+      badge.style.top = `${Math.round(top)}px`;
+      badge.style.left = `${Math.round(left)}px`;
+    }
+
+    function repositionAllWorkerBadges() {
+      workerBadgeRepositionRaf = null;
+      document.querySelectorAll('.worker-cell-badge').forEach(badge => {
+        positionSingleWorkerBadge(badge, badge._targetEl);
+      });
+    }
+
+    function scheduleRepositionWorkerBadges() {
+      if (workerBadgeRepositionRaf) return;
+      if (!document.querySelector('.worker-cell-badge')) return;
+      workerBadgeRepositionRaf = requestAnimationFrame(repositionAllWorkerBadges);
+    }
+
+    if (typeof window !== 'undefined' && !window.__workerBadgeScrollBound) {
+      window.__workerBadgeScrollBound = true;
+      window.addEventListener('scroll', scheduleRepositionWorkerBadges, true);
+      window.addEventListener('resize', scheduleRepositionWorkerBadges);
+    }
+
     function renderPresenceHighlights() {
       document.querySelectorAll('.worker-cell-badge').forEach(el => el.remove());
       document.querySelectorAll('.worker-editing-active').forEach(el => {
         el.classList.remove('worker-editing-active');
         el.style.borderColor = '';
+        el.style.borderWidth = '';
         el.style.boxShadow = '';
         el.style.backgroundColor = '';
       });
@@ -9967,20 +10108,18 @@ service cloud.firestore {
         if (target) {
           target.classList.add('worker-editing-active');
           target.style.borderColor = color.border;
-          target.style.boxShadow = `0 0 0 2px ${color.border}66`;
+          target.style.borderWidth = '3px';
+          target.style.boxShadow = `0 0 0 2px #ffffff, 0 0 0 4px ${color.border}55`;
           target.style.backgroundColor = color.bg;
 
-          const parent = target.parentElement;
-          if (parent) {
-            if (getComputedStyle(parent).position === 'static') {
-              parent.style.position = 'relative';
-            }
-            const badge = document.createElement('span');
-            badge.className = `worker-cell-badge ${color.badgeBg} text-white`;
-            badge.innerHTML = `${color.icon} <b>${w.workerName}</b> 수정 중`;
-            badge.title = `${w.workerName} 님이 현재 이 칸을 수정하고 있습니다.`;
-            parent.appendChild(badge);
-          }
+          const badge = document.createElement('span');
+          badge.className = `worker-cell-badge ${color.badgeBg}`;
+          badge.style.backgroundColor = color.solidBg || color.border;
+          badge.innerHTML = `<span class="worker-badge-dot" aria-hidden="true"></span><span><b>${escapeHtml(w.workerName)}</b> 수정 중</span>`;
+          badge.title = `${w.workerName} 님이 현재 이 칸을 수정하고 있습니다.`;
+          badge._targetEl = target;
+          document.body.appendChild(badge);
+          positionSingleWorkerBadge(badge, target);
         }
       });
     }
@@ -11870,6 +12009,15 @@ service cloud.firestore {
 
     // ==================== 5.6. 사이트 업데이트 내역 모달 ====================
     const SITE_UPDATES_DATA = [
+      {
+        date: '2026. 12. 12',
+        tag: '기능 개선',
+        title: '동시 수정 표시 시인성·잘림 개선 & 2025~2026년 출시 갤럭시 A시리즈·키즈폰 검색 추가',
+        items: [
+          '다른 작업자가 입력 칸을 수정할 때 뜨는 [수정 중] 말풍선을 흐려지지 않는 진한 고대비 단색과 선명한 흰색 점, 굵은 3px 테두리로 개선하고 표 첫 번째 줄과 오른쪽 끝 칸에서도 잘리지 않도록 위치를 보정했습니다.',
+          '신규 기종 추가 검색창에서 2025~2026년 출시된 갤럭시 A시리즈(고가요금제 기준)와 통신 3사 공식 키즈폰(키즈 전용 저가요금제 기준)을 바로 검색·자동완성할 수 있도록 수집 범위를 확장했습니다. (2024년 이전 구형 저가·키즈폰 및 외산·워치·태블릿 제외)'
+        ]
+      },
       {
         date: '2026. 12. 12',
         tag: '기능 개선',

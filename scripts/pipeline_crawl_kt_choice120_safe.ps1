@@ -1,10 +1,32 @@
 ﻿[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
 
+$repoRoot = Split-Path -Parent $PSScriptRoot
 Write-Host "=========================================================="
-Write-Host " [KT 초이스 더블 120k 안전 보장 자동 크롤러]"
+Write-Host " [KT 초이스 더블 120k + 2025~2026 A시리즈·키즈28/29 안전 크롤러]"
 Write-Host " - 90요금제 오염 원천 차단 게이트웨이 내장"
+Write-Host " - 2024년 이전 구형 저가/키즈폰 · 외산폰 · 워치 · 태블릿 제외"
 Write-Host "=========================================================="
+
+function Test-IsKtTarget2025Plus($name, $dateStr) {
+    if (-not $name) { return $false }
+    $clean = $name.Trim()
+    if ($clean -match '(?i)워치|Watch|버즈|Buds|태블릿|탭|Tab|패드|Pad|샤오미|홍미|Redmi|모토|Moto|ZTE|낫싱|시니어|스타일\s*폴더|클래식\s*폴더|폴더2|맘편안') { return $false }
+    # 플래그십 (최근 4년)
+    if ($clean -match '(?i)(iPhone|아이폰)\s*(15|16|17|18|Air|Duo|듀오)|S2[3-6]|(플립|Flip)\s*[5-8]|(폴드|Fold)\s*[5-8]') { return $true }
+    # 2024년 이전 구형 저가/키즈 차단
+    if ($clean -match '(?i)A1[0-6]\b|A2[0-5]\b|A3[0-5]\b|A5[0-5]\b|Jump\s*[1-3]\b|점프\s*[1-3]\b|시나모롤|춘식이|포켓몬') { return $false }
+    # 2025~2026 A시리즈 & KT 키즈폰
+    if ($clean -match '(?i)(갤럭시\s*A|Galaxy\s*A)(1[7-9]|2[6-9]|3[6-9]|5[6-9])|Jump\s*[4-9]|점프\s*[4-9]|산리오|폼폼푸린|포차코|키즈폰') {
+        if ($dateStr -match '^(20\d{2})' -and [int]$Matches[1] -lt 2025) { return $false }
+        return $true
+    }
+    return $false
+}
+
+function Test-IsKtKidsModel($name) {
+    return ($name -match '(?i)산리오|폼폼푸린|포차코|키즈폰')
+}
 
 $edgePath = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 $port = 9355
@@ -177,10 +199,14 @@ try {
         Write-Host "     - [$($sc.label)] 수집: $($itemsForType.Count) 개"
         foreach ($it in $itemsForType) {
             $mKey = $it.model.Trim()
+            if (-not (Test-IsKtTarget2025Plus $mKey $it.date)) { continue }
+            $isKidsModel = Test-IsKtKidsModel $mKey
             if (-not $ktMap.ContainsKey($mKey)) {
                 $ktMap[$mKey] = [ordered]@{
                     carrier = "KT"
                     model = $mKey
+                    isKids = [bool]$isKidsModel
+                    planName = if ($isKidsModel) { "KT 키즈28/29 (주니어 슬림 28,000~29,000원)" } else { "5G 초이스 더블 (120,000원)" }
                     factoryPrice = [int]$it.factoryPrice
                     subsidy = [int]$it.subsidy
                     subsidies = [ordered]@{ NEW = 0; MNP = 0; CHG = 0 }
@@ -241,7 +267,7 @@ try {
     Write-Host "   ✅ [게이트 2 통과] 구조적 데이터 무결성 100% 검증 (총 $($crawled.Count)개 정상 수집, 출고가/공시지원금 전수 정상)" -ForegroundColor Green
 
     # 7. 데이터 영구 저장
-    $outJson = "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\kt_full_items.json"
+    $outJson = Join-Path $repoRoot "data\kt_full_items.json"
     $crawled | ConvertTo-Json -Depth 5 | Set-Content -Path $outJson -Encoding UTF8
     Write-Host "`n저장 완료: $outJson"
 

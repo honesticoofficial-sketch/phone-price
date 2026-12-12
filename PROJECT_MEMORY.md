@@ -4457,3 +4457,21 @@ service cloud.firestore {
 3. **`SITE_UPDATES_DATA` 기록 및 Edge CDP 샌드박스 검증 완료**:
    - `2026. 12. 12` 업데이트 내역 추가(PIN/개인정보/토큰 비노출).
    - Edge CDP(Firestore 네트워크 차단 + mock `db` 격리)에서 마스터 PIN 키패드 잠금 해제, 번이공시 상승/원복·출고가 수기 수정 3건 자동 기록 및 1회 병합 저장, 상단 `오늘 3` 배지 표시, 관리자 개별 삭제(`오늘 2`)·날짜 일괄 삭제(`오늘 0` 배지 해제 및 빈 화면 복귀), 일반 매장 삭제 버튼 0개 및 함수 호출 차단, `SITE_UPDATES_DATA` 무노출, JS 예외 `0건` 통과 확인 후 GitHub `main` 푸시.
+
+
+---
+
+## 118. 🎯 [제118장] [1단계] 동시 수정 표시 시인성·잘림 개선 & 2025~2026년 출시 갤럭시 A시리즈·키즈폰 크롤링·검색 연동 (2026-12-12)
+
+1. **[1-1] 동시 수정 하이라이트(`.worker-cell-badge` · `.worker-editing-active`) 시인성 & 잘림 원천 해결**:
+   - 흐려지던 투명도(`opacity`) 펄스 애니메이션(`@keyframes workerPulse`)과 배경색에 묻히던 컬러 원형 이모지(`🔴` 등)를 제거하고, **진한 고대비 단색 배경 + 선명한 순백 상태 점(`.worker-badge-dot`) + 흰색 외곽선**으로 전면 교체.
+   - 수정 중인 입력 칸 테두리를 **굵은 `3px` 실선(`.worker-editing-active`)**으로 강화해 시인성 극대화.
+   - 말풍선을 `document.body` 기준 `position: fixed; z-index: 45`로 띄우고 `positionSingleWorkerBadge()`로 실시간 위치 보정(스크롤·리사이즈·탭 전환 동기화)을 적용하여, **표 첫 번째 행(`<thead>` 겹침 방지 시 아래쪽 자동 배치)** 및 **우측 끝 열(표·화면 우측 경계 안쪽 자동 보정)** 에서도 말풍선이 전혀 잘리지 않도록 개선.
+2. **[1-2] 통신 3사 공시지원금 크롤링 파이프라인 & 카탈로그 풀에 2025~2026년 출시 A시리즈·키즈폰 16종 추가 (`isKids: true` 구분)**:
+   - 기존 플래그십 85종(최근 4년 이내, SK 베스트109 / KT 초이스더블 120k / LG 프리미어슈퍼 115k)은 그대로 유지하면서, **2025년 1월 이후 출시된 저가 갤럭시 A시리즈 10종**(지정 고가요금제 기준)과 **통신 3사 공식 키즈폰 6종**(`isKids: true`, 키즈 전용 저가요금제: SK ZEM플랜 베스트 26,000원 / KT 키즈28~29 28,000~29,000원 / LG 데이터플랜750M(키즈+2.5GB) 29,000원 기준)을 스마트초이스·T다이렉트샵·LGU+ 공식 실측 데이터로 수집·반영.
+   - 2024년 이전 구형 저가·키즈폰(`A15`, `A16`, `A24`, `A25`, `A34`, `A35`, `퀀텀5`, `Jump3`, `버디3`, `포켓몬에디션2/3`, `시나모롤`, `춘식이2`, `무너1세대`) 및 워치·태블릿·외산폰·폴더폰은 100% 제외.
+   - 크롤링 스크립트(`scripts/pipeline_crawl_skt.ps1`, `pipeline_crawl_kt_choice120_safe.ps1`, `pipeline_crawl_lgu_auto_search.ps1`, `pipeline_crawl_lgu_perfect.ps1`, `apply_comprehensive_sync.ps1`, `pipeline_full_3carrier.ps1`)를 `$PSScriptRoot` 휴대형 경로 및 2025+ 필터·키즈 요금제 분기 구조로 정비하고, `data/crawled_catalog_pool.json` · `data/crawled_subsidies_latest.json` · `index.html` 내 `CRAWLED_CATALOG_POOL`(총 101종) 동기화 완료.
+   - 관리자 설정 `[+ 신규 기종 추가]` 검색창에 **`갤럭시 A (25~26)`** · **`키즈폰 (25~26)`** 빠른 필터와 동의어 검색·자동완성·단독 기종 출고가 안전 처리(`addNewDeviceSubmit`)를 연동(기존 실매장 등록 기종·단가·광고가·`test2` 전용 기능 100% 무변경 격리).
+3. **`SITE_UPDATES_DATA` 기록 & 전 계정 Edge CDP 샌드박스 검증 완료**:
+   - `2026. 12. 12` 업데이트 내역 추가(PIN·개인정보·`test2` 비노출 준수).
+   - Edge CDP(Firestore 차단 + mock `db` 격리)에서 전 계정 5종 PIN 잠금 해제, `myeongji`/`gwangan`/`test1`과 `test2` 완벽 격리, 동시 수정 말풍선 고대비·3px 테두리·1행/우측끝 무잘림·탭전환 숨김, 신규 기종 추가 A시리즈 10종/키즈폰 6종 검색·자동완성·구형 A15 제외, JS 콘솔 오류 `0건` 통과 후 GitHub `main` 푸시.

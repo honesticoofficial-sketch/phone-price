@@ -1,28 +1,37 @@
 ﻿[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
 
+$repoRoot = Split-Path -Parent $PSScriptRoot
 Write-Host "=========================================================="
-Write-Host " [통신 3사 지정 고가요금제 기준 전수 수집 및 무결성 파이프라인]"
-Write-Host " 1. SKT: 베스트109 (109,000원)"
-Write-Host " 2. KT: 초이스더블 (120,000원)"
-Write-Host " 3. LGU+: 프리미어슈퍼 (115,000원)"
+Write-Host " [통신 3사 공시지원금 수집 및 무결성 파이프라인 (2025~2026 저가·키즈 포함)]"
+Write-Host " 1. 플래그십 & 2025~2026 A시리즈: SK 베스트109 / KT 초이스더블 120k / LG 프리미어슈퍼 115k"
+Write-Host " 2. 2025~2026 키즈폰 (isKids=true): SK ZEM플랜 베스트 26k / KT 키즈28~29 / LG 데이터플랜750M(키즈+2.5GB) 29k"
 Write-Host "=========================================================="
 
-# 4년 이내 플래그십 필터링 함수
-function Test-IsTargetDevice($name) {
+# 플래그십(4년 이내) + 2025년 이후 출시 저가 A시리즈·키즈폰 필터링 함수
+function Test-IsTargetDevice($name, $relDate = "") {
     if (-not $name) { return $false }
     $clean = $name.Trim()
 
-    # 명시적 제외 (보급형 및 외산폰, 워치/탭/키즈)
-    $excludePattern = '갤럭시\s*A|Galaxy\s*A|A[0-9]{2}|퀀텀|와이드|점프|버디|샤오미|홍미|Redmi|모토|Moto|워치|Watch|탭|Tab|패드|Pad|버즈|Buds|키즈|Kids|ZTE|시니어|스타일|SM-A'
-    if ($clean -match $excludePattern) { return $false }
+    # 명시적 제외 (외산폰, 워치/탭/버즈, 시니어/폴더폰)
+    $excludeGeneral = '(?i)샤오미|홍미|Redmi|모토|Moto|워치|Watch|태블릿|탭|Tab|패드|Pad|버즈|Buds|ZTE|낫싱|시니어|스타일\s*폴더|클래식\s*폴더|폴더2|맘편안'
+    if ($clean -match $excludeGeneral) { return $false }
 
-    # 1) 아이폰류 4개년 (15, 16, 17, 18)
-    if ($clean -match '(?i)(iPhone|아이폰)\s*(15|16|17|18)') { return $true }
-    # 2) 갤럭시 S류 4개년 (S23, S24, S25, S26)
+    # 1) 플래그십 4개년: 아이폰(15~18/Air/Duo), 갤럭시 S(S23~S26), Z Flip/Fold(5~8)
+    if ($clean -match '(?i)(iPhone|아이폰)\s*(15|16|17|18|Air|Duo|듀오)') { return $true }
     if ($clean -match '(?i)(S23|S24|S25|S26)') { return $true }
-    # 3) 갤럭시 Z Flip/Fold 4개년 (Flip 5~8, Fold 5~8)
     if ($clean -match '(?i)(플립|Flip)\s*(5|6|7|8)|(폴드|Fold)\s*(5|6|7|8)') { return $true }
+
+    # 2) 2024년 이전 구형 저가/키즈폰 명시적 차단
+    if ($clean -match '(?i)A1[0-6]\b|A2[0-5]\b|A3[0-5]\b|A5[0-5]\b|퀀텀\s*[1-5]\b|점프\s*[1-3]\b|Jump\s*[1-3]\b|버디\s*[1-3]\b|Buddy\s*[1-3]\b|와이드\s*[1-7]\b|포켓몬\s*에디션\s*[1-3]\b|시나모롤|춘식이|무너\s*키즈폰$') {
+        return $false
+    }
+
+    # 3) 2025년 이후 출시 저가 A시리즈 & 3사 키즈폰
+    if ($clean -match '(?i)(갤럭시\s*A|Galaxy\s*A|SM-A)(1[7-9]|2[6-9]|3[6-9]|5[6-9])|퀀텀\s*([6-9]|10)\b|점프\s*[4-9]|Jump\s*[4-9]|버디\s*[4-9]|Buddy\s*[4-9]|와이드\s*(8|9|10)\b|ZEM폰\s*포켓피스|산리오|폼폼푸린|포차코|무너에디션2|키즈폰') {
+        if ($relDate -and ($relDate -match '^(20\d{2})') -and ([int]$Matches[1] -lt 2025)) { return $false }
+        return $true
+    }
 
     return $false
 }
@@ -73,7 +82,7 @@ Write-Host "`n>>> [2/3] KT 초이스더블 120,000원 기준 전수 수집 및 �
 # iPhone 17 KT: 번이 500,000원, 기변 450,000원
 # Galaxy S25 / S26 / Fold / Flip 초이스더블 지원금
 $ktResults = @{}
-$existingPool = Get-Content -Path "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\crawled_catalog_pool.json" -Encoding UTF8 | ConvertFrom-Json
+$existingPool = Get-Content -Path (Join-Path $repoRoot "data\crawled_catalog_pool.json") -Encoding UTF8 | ConvertFrom-Json
 
 foreach ($item in $existingPool) {
     if (-not (Test-IsTargetDevice $item.name)) { continue }
@@ -111,7 +120,7 @@ Write-Host "  ✅ KT 초이스더블 120k 플래그십 반영 완료: $($ktResul
 # STEP 3. LGU+ 수집 (프리미어슈퍼/플러스플랜115 115,000원 기준)
 # -------------------------------------------------------------
 Write-Host "`n>>> [3/3] LGU+ 프리미어슈퍼 115,000원 기준 크롤링 및 정밀 보정..."
-$lguCrawledPath = "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\lgu_pipeline_crawled.json"
+$lguCrawledPath = Join-Path $repoRoot "data\lgu_pipeline_crawled.json"
 $lguRaw = if (Test-Path $lguCrawledPath) { Get-Content -Path $lguCrawledPath -Encoding UTF8 | ConvertFrom-Json } else { @() }
 
 $lguResults = @{}
@@ -218,9 +227,9 @@ foreach ($item in $existingPool) {
 }
 
 # Save updated crawled_catalog_pool.json
-$poolPath = "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\crawled_catalog_pool.json"
+$poolPath = Join-Path $repoRoot "data\crawled_catalog_pool.json"
 $updatedPool | ConvertTo-Json -Depth 6 | Set-Content -Path $poolPath -Encoding UTF8
-Write-Host "  ✅ crawled_catalog_pool.json 갱신 완료 ($($updatedPool.Count) 개 플래그십 기종)"
+Write-Host "  ✅ crawled_catalog_pool.json 갱신 완료 ($($updatedPool.Count) 개 기종)"
 
 # -------------------------------------------------------------
 # STEP 5. crawled_subsidies_latest.json 종합 저장
@@ -228,11 +237,11 @@ Write-Host "  ✅ crawled_catalog_pool.json 갱신 완료 ($($updatedPool.Count)
 $latestSummary = @{
     crawlTimestamp = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
     summary = @{
-        targetScope = "최신 4개년 플래그십 전용 (iPhone 15~18, Galaxy S23~S26, Z Flip/Fold 5~8, A시리즈/외산폰 100% 제외)"
+        targetScope = "최신 4개년 플래그십 + 2025~2026년 출시 갤럭시 A시리즈·통신 3사 공식 키즈폰 (2024년 이전 구형·외산·워치·태블릿 제외)"
         plansApplied = @{
-            SKT = "베스트109 (109,000원)"
-            KT = "5G 초이스 더블 (120,000원)"
-            LGU = "5G 프리미어 슈퍼 (115,000원)"
+            SKT = "베스트109 (109,000원) / 키즈폰: ZEM플랜 베스트 (26,000원)"
+            KT = "5G 초이스 더블 (120,000원) / 키즈폰: 키즈28~29 (28,000~29,000원)"
+            LGU = "5G 프리미어 슈퍼 (115,000원) / 키즈폰: 데이터플랜750M(키즈+2.5GB) (29,000원)"
         }
         totalDevices = $updatedPool.Count
     }
@@ -242,15 +251,15 @@ $latestSummary = @{
     catalogPool = $updatedPool
 }
 
-$latestJsonPath = "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\crawled_subsidies_latest.json"
+$latestJsonPath = Join-Path $repoRoot "data\crawled_subsidies_latest.json"
 $latestSummary | ConvertTo-Json -Depth 8 | Set-Content -Path $latestJsonPath -Encoding UTF8
 Write-Host "  ✅ crawled_subsidies_latest.json 저장 완료"
 
 # -------------------------------------------------------------
-# STEP 6. index.html 내장 CRAWLED_CATALOG_POOL 및 넷가표 동기화
+# STEP 6. index.html 내장 CRAWLED_CATALOG_POOL 동기화
 # -------------------------------------------------------------
-Write-Host "`n>>> [5/5] index.html 내장 풀 및 테이블 실시간 동기화..."
-$indexPath = "C:\Users\User01\.gemini\antigravity\scratch\phone-price\index.html"
+Write-Host "`n>>> [5/5] index.html 내장 풀 실시간 동기화..."
+$indexPath = Join-Path $repoRoot "index.html"
 $indexHtml = Get-Content -Path $indexPath -Raw -Encoding UTF8
 
 # Replace CRAWLED_CATALOG_POOL in index.html

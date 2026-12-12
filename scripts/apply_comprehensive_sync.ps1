@@ -1,22 +1,44 @@
 ﻿[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
 
+$repoRoot = Split-Path -Parent $PSScriptRoot
 Write-Host "=========================================================="
-Write-Host " [통신 3사 고가요금제 크롤링 실측 데이터 전수 정밀 매핑]"
-Write-Host " - SKT: 베스트109 (109,000원)"
-Write-Host " - KT: 초이스더블 (120,000원)"
-Write-Host " - LGU+: 프리미어 슈퍼 (115,000원)"
+Write-Host " [통신 3사 공시지원금 크롤링 실측 데이터 전수 정밀 매핑]"
+Write-Host " - 플래그십(최근 4년) & 2025~2026 A시리즈: SK 베스트109 / KT 초이스더블 120k / LG 프리미어슈퍼 115k"
+Write-Host " - 2025~2026 키즈폰(isKids=true): SK ZEM플랜 베스트 26k / KT 키즈28~29 / LG 데이터플랜750M(키즈+2.5GB) 29k"
 Write-Host "=========================================================="
 
-$sktJson = Get-Content -Path "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\skt_pipeline_crawled.json" -Encoding UTF8 | ConvertFrom-Json
-$ktJson = Get-Content -Path "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\kt_full_items.json" -Encoding UTF8 | ConvertFrom-Json
-$lguJson = Get-Content -Path "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\lgu_pipeline_crawled.json" -Encoding UTF8 | ConvertFrom-Json
-$existingPool = Get-Content -Path "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\crawled_catalog_pool.json" -Encoding UTF8 | ConvertFrom-Json
+$sktJson = Get-Content -Path (Join-Path $repoRoot "data\skt_pipeline_crawled.json") -Encoding UTF8 | ConvertFrom-Json
+$ktJson = Get-Content -Path (Join-Path $repoRoot "data\kt_full_items.json") -Encoding UTF8 | ConvertFrom-Json
+$lguJson = Get-Content -Path (Join-Path $repoRoot "data\lgu_pipeline_crawled.json") -Encoding UTF8 | ConvertFrom-Json
+$existingPool = Get-Content -Path (Join-Path $repoRoot "data\crawled_catalog_pool.json") -Encoding UTF8 | ConvertFrom-Json
+
+function Test-IsAllowedCatalogItem($item) {
+    if (-not $item -or -not $item.name) { return $false }
+    $n = $item.name.Trim()
+    # 외산폰, 워치, 태블릿, 폴더폰(시니어/스타일/클래식) 제외
+    if ($n -match '(?i)워치|Watch|버즈|Buds|태블릿|탭|Tab|패드|Pad|샤오미|홍미|Redmi|모토|Moto|ZTE|낫싱|시니어|스타일\s*폴더|클래식\s*폴더|폴더2|맘편안') { return $false }
+    # 플래그십(최근 4년) 유지
+    if ($item.group -in @('S', 'FOLD', 'IPHONE')) { return $true }
+    # 2024년 이전 구형 A시리즈/키즈폰 차단
+    if ($n -match '(?i)A1[0-6]\b|A2[0-5]\b|A3[0-5]\b|A5[0-5]\b|퀀텀\s*[1-5]\b|점프\s*[1-3]\b|Jump\s*[1-3]\b|버디\s*[1-3]\b|Buddy\s*[1-3]\b|와이드\s*[1-7]\b|포켓몬\s*에디션\s*[1-3]\b|시나모롤|춘식이|무너\s*키즈폰$') { return $false }
+    # 2025년 이후 출시 검증 (releaseDate 존재 시 >= 2025)
+    if ($item.PSObject.Properties['releaseDate'] -and $item.releaseDate -match '^(20\d{2})') {
+        if ([int]$Matches[1] -lt 2025) { return $false }
+    }
+    return ($item.group -in @('A', 'KIDS'))
+}
 
 $updatedPool = @()
 
 foreach ($item in $existingPool) {
+    if (-not (Test-IsAllowedCatalogItem $item)) { continue }
     $name = $item.name.Trim()
+    # 2025~2026 저가 A시리즈·키즈폰은 각 통신사 실측 기준(키즈폰은 키즈 저가요금제 기준)을 보존하며 플래그십 매칭에서 오덮어쓰기 방지
+    if ($item.group -in @('A', 'KIDS')) {
+        $updatedPool += $item
+        continue
+    }
 
     # ----------------------------------------------------
     # 1) SKT 베스트109 공식 실측 매칭
@@ -236,17 +258,22 @@ foreach ($item in $existingPool) {
 }
 
 # Save data/crawled_catalog_pool.json
-$poolPath = "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\crawled_catalog_pool.json"
+$poolPath = Join-Path $repoRoot "data\crawled_catalog_pool.json"
 $updatedPool | ConvertTo-Json -Depth 6 | Set-Content -Path $poolPath -Encoding UTF8
 
 # Save data/crawled_subsidies_latest.json
-$latestPath = "C:\Users\User01\.gemini\antigravity\scratch\phone-price\data\crawled_subsidies_latest.json"
+$latestPath = Join-Path $repoRoot "data\crawled_subsidies_latest.json"
 $latest = Get-Content -Path $latestPath -Encoding UTF8 | ConvertFrom-Json
+$latest.crawlTimestamp = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
+if ($latest.summary) {
+    $latest.summary.targetScope = "플래그십(최근 4년) + 2025~2026년 출시 갤럭시 A시리즈·통신 3사 키즈폰 (2024년 이전 구형·외산·워치·태블릿 제외)"
+    $latest.summary.totalDevices = $updatedPool.Count
+}
 $latest.catalogPool = $updatedPool
 $latest | ConvertTo-Json -Depth 8 | Set-Content -Path $latestPath -Encoding UTF8
 
-# Sync index.html
-$indexPath = "C:\Users\User01\.gemini\antigravity\scratch\phone-price\index.html"
+# Sync index.html (CRAWLED_CATALOG_POOL만 갱신 - 실매장 devices/rates/ads 절대 무변경)
+$indexPath = Join-Path $repoRoot "index.html"
 $indexHtml = Get-Content -Path $indexPath -Raw -Encoding UTF8
 $poolJsonClean = ($updatedPool | ConvertTo-Json -Depth 6 -Compress)
 $indexHtml = [regex]::Replace($indexHtml, 'const CRAWLED_CATALOG_POOL\s*=\s*\[[\s\S]*?\];', "const CRAWLED_CATALOG_POOL = $poolJsonClean;")
