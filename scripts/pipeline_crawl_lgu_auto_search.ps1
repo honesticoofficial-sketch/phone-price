@@ -58,8 +58,13 @@ try {
     Invoke-CDP "Runtime.evaluate" @{ expression = "(() => { const b = Array.from(document.querySelectorAll('button')).find(x => (x.innerText.includes('적용') || x.innerText.includes('확인')) && x.offsetParent !== null); if (b) b.click(); })()" }
     Start-Sleep -Seconds 3
 
-    # 검색 대상 키워드 (플래그십 + 2025~2026 출시 갤럭시 A시리즈·버디)
-    $searchKeywords = @("iPhone 18", "iPhone 17", "iPhone 16", "iPhone 15", "S26", "S25", "S24", "S23", "Fold", "Flip", "A18", "A17", "A37", "A36", "Buddy5", "Buddy4")
+    # 검색 대상 키워드 분리:
+    # - 플래그십: 번이(MNP)/기변(CHG)만 수집 (신규 미수집)
+    # - 2025~2026 저가 A시리즈: 신규(NEW)/번이(MNP)만 수집 (기변 미수집)
+    # - 2025~2026 키즈폰(isKids=true): 29,000원 키즈요금제 기준 신규(NEW)/번이(MNP)만 수집
+    $flagshipKeywords = @("iPhone 18", "iPhone 17", "iPhone 16", "iPhone 15", "S26", "S25", "S24", "S23", "Fold", "Flip")
+    $budgetKeywords = @("A18", "A17", "A37", "A36", "Buddy5", "Buddy4")
+    $searchKeywords = $flagshipKeywords + $budgetKeywords
     $kidsKeywords = @("무너에디션2", "키즈폰")
 
     $crawledLguMap = @{}
@@ -128,6 +133,9 @@ try {
                     if ($mName -match '(?i)A1[0-6]\b|A2[0-5]\b|A3[0-5]\b|A5[0-5]\b|버디\s*[1-3]\b|Buddy\s*[1-3]\b|춘식이|SM-A165N-UM|SM-A155|SM-A165N\b|SM-A245|SM-A256|SM-A346|SM-A356') { continue }
                     $isKidsItem = ($mName -match '(?i)무너에디션2|SM-A175N-M2|키즈폰')
                     if ($isKidsItem) { continue } # 키즈폰은 아래 29,000원 키즈 전용 요금제 단계에서 별도 수집
+                    $isBudgetA = ($mName -match '(?i)(갤럭시\s*A|Galaxy\s*A|SM-A)(1[7-9]|2[6-9]|3[6-9]|5[6-9])|Buddy\s*[4-9]|버디\s*[4-9]')
+                    if ((-not $isBudgetA) -and $sCode -eq "NEW") { continue } # 고가폰 신규 미수집
+                    if ($isBudgetA -and $sCode -eq "CHG") { continue }       # 저가 A시리즈 기변 미수집
 
                     $fPrice = [int]($r[1] -replace '[^0-9]', '')
                     $sAmt = [int]($r[4] -replace '[^0-9]', '')
@@ -137,11 +145,12 @@ try {
                     if (-not $crawledLguMap.ContainsKey($key)) {
                         $crawledLguMap[$key] = @{
                             model = $key
+                            isBudgetOrKids = [bool]$isBudgetA
                             isKids = $false
                             factoryPrice = $fPrice
                             planName = "5G 프리미어 슈퍼 (115,000원)"
                             planPrice = 115000
-                            subsidies = @{ NEW = 0; MNP = 0; CHG = 0 }
+                            subsidies = if ($isBudgetA) { @{ NEW = 0; MNP = 0 } } else { @{ MNP = 0; CHG = 0 } }
                             effDate = $dDate
                         }
                     }
@@ -162,7 +171,12 @@ try {
     Invoke-CDP "Runtime.evaluate" @{ expression = "(() => { const b = Array.from(document.querySelectorAll('button')).find(x => (x.innerText.includes('적용') || x.innerText.includes('확인')) && x.offsetParent !== null); if (b) b.click(); })()" } | Out-Null
     Start-Sleep -Seconds 3
 
-    foreach ($scrb in $scrbList) {
+    # 키즈폰은 기변 불가 -> 신규가입(NEW) / 번호이동(MNP)만 수집!
+    $kidsScrbList = @(
+        @{ code = "NEW"; name = "신규가입" },
+        @{ code = "MNP"; name = "번호이동" }
+    )
+    foreach ($scrb in $kidsScrbList) {
         $sCode = $scrb.code
         $sName = $scrb.name
         Invoke-CDP "Runtime.evaluate" @{
@@ -191,11 +205,12 @@ try {
                     if (-not $crawledLguMap.ContainsKey($key)) {
                         $crawledLguMap[$key] = @{
                             model = $key
+                            isBudgetOrKids = $true
                             isKids = $true
                             factoryPrice = $fPrice
                             planName = "데이터플랜750M(키즈+2.5GB) (29,000원)"
                             planPrice = 29000
-                            subsidies = @{ NEW = 0; MNP = 0; CHG = 0 }
+                            subsidies = @{ NEW = 0; MNP = 0 }
                             effDate = $dDate
                         }
                     }

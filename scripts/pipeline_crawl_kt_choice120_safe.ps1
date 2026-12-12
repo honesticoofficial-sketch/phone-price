@@ -24,6 +24,10 @@ function Test-IsKtTarget2025Plus($name, $dateStr) {
     return $false
 }
 
+function Test-IsKtBudgetOrKidsModel($name) {
+    return ($name -match '(?i)(갤럭시\s*A|Galaxy\s*A)(1[7-9]|2[6-9]|3[6-9]|5[6-9])|Jump\s*[4-9]|점프\s*[4-9]|산리오|폼폼푸린|포차코|키즈폰')
+}
+
 function Test-IsKtKidsModel($name) {
     return ($name -match '(?i)산리오|폼폼푸린|포차코|키즈폰')
 }
@@ -200,16 +204,21 @@ try {
         foreach ($it in $itemsForType) {
             $mKey = $it.model.Trim()
             if (-not (Test-IsKtTarget2025Plus $mKey $it.date)) { continue }
+            $isBudgetKids = Test-IsKtBudgetOrKidsModel $mKey
             $isKidsModel = Test-IsKtKidsModel $mKey
+            # 고가/플래그십: 번이(MNP)/기변(CHG) 전용 (신규 미수집), 저가A/키즈: 신규(NEW)/번이(MNP) 전용 (기변 미수집)
+            if ((-not $isBudgetKids) -and $sKey -eq "NEW") { continue }
+            if ($isBudgetKids -and $sKey -eq "CHG") { continue }
             if (-not $ktMap.ContainsKey($mKey)) {
                 $ktMap[$mKey] = [ordered]@{
                     carrier = "KT"
                     model = $mKey
+                    isBudgetOrKids = [bool]$isBudgetKids
                     isKids = [bool]$isKidsModel
                     planName = if ($isKidsModel) { "KT 키즈28/29 (주니어 슬림 28,000~29,000원)" } else { "5G 초이스 더블 (120,000원)" }
                     factoryPrice = [int]$it.factoryPrice
                     subsidy = [int]$it.subsidy
-                    subsidies = [ordered]@{ NEW = 0; MNP = 0; CHG = 0 }
+                    subsidies = if ($isBudgetKids) { [ordered]@{ NEW = 0; MNP = 0 } } else { [ordered]@{ MNP = 0; CHG = 0 } }
                     date = $it.date
                 }
             }

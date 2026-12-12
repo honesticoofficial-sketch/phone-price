@@ -1260,7 +1260,8 @@ Write-Host "Pushed Commit: $($res.commit.sha)"
   - 사용자가 특정 통신사에서 삭제한 기종은 해당 통신사 미취급 상태로 영구 보존되며, 넷가표와 시세표에서도 해당 통신사 칸이 자동으로 '품절' 처리되도록 완벽 연동.
 
 ### 2) TAB 1 넷가표 기종명 하단 통신사별 출고가 설정값 미반영 버그 완치
-- **문제 원인**: enderCalcTable() 내부에서 출고가 요약 텍스트를 priceSummary = 'SK  / KT,LG 만'; 형태로 하드코딩하여, 마스터 설정에서 KT 출고가를 변경해도 LG 출고가와 묶여 무시되거나 KT S26 출고가가 정상 반영되지 않음.
+- **문제 원인**: 
+enderCalcTable() 내부에서 출고가 요약 텍스트를 priceSummary = 'SK  / KT,LG 만'; 형태로 하드코딩하여, 마스터 설정에서 KT 출고가를 변경해도 LG 출고가와 묶여 무시되거나 KT S26 출고가가 정상 반영되지 않음.
 - **조치 내용**:
   - SK, KT, LG 3사의 통신사별 개별 출고가(d.prices[carrier])를 각각 동적으로 비교하여, 3사 동일(150만), KT·LG 동일(SK 150 / KT·LG 145만), SK·KT 동일(SK·KT 150 / LG 145만), SK·LG 동일, 또는 3사 상이(SK 150 / KT 148 / LG 145만) 등 모든 경우의 수를 100% 정확하게 실시간 반영하도록 개편.
 
@@ -1303,12 +1304,14 @@ Write-Host "Pushed Commit: $($res.commit.sha)"
 ## 39. 보안잠금 PIN 언락 불가 긴급 해결 (템플릿 리터럴 문법 오류 완치 및 무결성 검증 체계 확립) (2026-11-17)
 
 ### 1) 보안 잠금 PIN 언락 불가 현상 원인 규명
-- **문제 원인**: 이전 배포 스크립트 실행 과정에서 백틱(`  `) 템플릿 리터럴 내부의 ${...} 변수가 문자열 치환 오차로 인해 백틱 기호가 유실되면서 eturn <td class="..."> 형태의 잘못된 문법으로 기록됨.
+- **문제 원인**: 이전 배포 스크립트 실행 과정에서 백틱(`  `) 템플릿 리터럴 내부의 ${...} 변수가 문자열 치환 오차로 인해 백틱 기호가 유실되면서 
+eturn <td class="..."> 형태의 잘못된 문법으로 기록됨.
 - 이로 인해 브라우저 자바스크립트 엔진이 컴파일 단계에서 SyntaxError: Unexpected token '<'를 발생시키고 전체 스크립트 실행을 중단함 -> 키패드 입력 함수 inputPin() 및 키보드 이벤트 리스너가 등록되지 못해 매장 보안 잠금 PIN 모달이 열리지 않는 현상 발생.
 
 ### 2) 완치 조치 내역
 - 순수 리터럴 스니펫 기반으로 index.html 전체 자바스크립트 코드를 무결하게 복원 및 재작성.
-- enderPosterPriceCell(), handlePosterCellPriceChange(), getAdPosterDataForSave(), captureAdPosterImage() 등 신규 탑재된 8대 기능의 백틱 및 변수 치환식을 100% 완벽 보존.
+- 
+enderPosterPriceCell(), handlePosterCellPriceChange(), getAdPosterDataForSave(), captureAdPosterImage() 등 신규 탑재된 8대 기능의 백틱 및 변수 치환식을 100% 완벽 보존.
 - Edge Headless 브라우저를 통한 실측 검증:
   - SyntaxError 및 Uncaught exception 0건 검증 완료 (errs: []).
   - 마스터 PIN(103105), 명지점 PIN(152411), 광안점 PIN(152422) 입력 시 pinModal이 즉시 hidden으로 전환되며 정상 언락 동작 검증 완료.
@@ -1514,13 +1517,18 @@ Write-Host "Pushed Commit: $($res.commit.sha)"
 - **문제 현상**:
   - 사이트 내 대리점 단가표 등에서 숫자를 입력하거나 상단 통신사 버튼(SK/KT/LG) 및 탭 버튼을 누르면 입력했던 값이 무시되고 이전 데이터로 초기화/원복되는 치명적인 문제 발생.
 - **원인 정밀 분석**:
-  - **원인 1 (인풋 이벤트 누락)**: enderDailyTable()의 단가 입력 인풋에 oninput 핸들러가 없고 onchange(포커스를 잃을 때만 발화)만 존재하여, 숫자를 타이핑하는 도중에는 자바스크립트 인메모리 d.rate에 값이 전혀 저장되지 않았음. 이 상태에서 사용자가 통신사 버튼이나 다른 탭을 클릭하면 ender()가 실행되면서 미반영 상태의 옛날 값으로 인풋이 덮어씌워짐.
-  - **원인 2 (Firestore 스냅샷 레이스 컨디션 및 맹목적 덮어쓰기)**: scheduleStoreSave가 400ms 디바운스로 동작하는 동안, 이전에 요청했던 저장 작업의 서버 확정 스냅샷이 storeDocRef.onSnapshot을 통해 클라이언트로 되돌아옴. 이때 onSnapshot 콜백 내에서 isTyping 검사 이전에 localD.rate = data.rates[deviceId]를 무조건 실행하여 사용자가 방금 입력한 메모리 데이터를 서버의 옛날 데이터로 강제 덮어쓰고 전체 DOM을 파괴적 재렌더링(ender())하고 있었음.
+  - **원인 1 (인풋 이벤트 누락)**: 
+enderDailyTable()의 단가 입력 인풋에 oninput 핸들러가 없고 onchange(포커스를 잃을 때만 발화)만 존재하여, 숫자를 타이핑하는 도중에는 자바스크립트 인메모리 d.rate에 값이 전혀 저장되지 않았음. 이 상태에서 사용자가 통신사 버튼이나 다른 탭을 클릭하면 
+ender()가 실행되면서 미반영 상태의 옛날 값으로 인풋이 덮어씌워짐.
+  - **원인 2 (Firestore 스냅샷 레이스 컨디션 및 맹목적 덮어쓰기)**: scheduleStoreSave가 400ms 디바운스로 동작하는 동안, 이전에 요청했던 저장 작업의 서버 확정 스냅샷이 storeDocRef.onSnapshot을 통해 클라이언트로 되돌아옴. 이때 onSnapshot 콜백 내에서 isTyping 검사 이전에 localD.rate = data.rates[deviceId]를 무조건 실행하여 사용자가 방금 입력한 메모리 데이터를 서버의 옛날 데이터로 강제 덮어쓰고 전체 DOM을 파괴적 재렌더링(
+ender())하고 있었음.
   - **원인 3 (버튼 클릭 시 isTyping 평가 실패)**: 버튼을 클릭하는 순간 document.activeElement는 <button>이 되므로 isTyping이 alse로 판정되어 파괴적 렌더링이 즉시 트리거됨.
 - **철통 완치 조치**:
   1. **실시간 입력 즉시 반영 (updateRateLive 전격 탑재)**:
-     - enderDailyTable()의 모든 단가 인풋에 oninput="updateRateLive('', 'mnp', this.value)" 및 oninput="updateRateLive('', 'chg', this.value)"를 바인딩.
-     - 키보드를 한 번 누를 때마다 1ms 단위로 d.rate 인메모리 모델을 즉시 갱신하고 연동되는 넷가표(enderCalcTable())를 실시간 업데이트하여, 타이핑 직후 버튼을 클릭하더라도 값이 절대 유실되지 않도록 보장.
+     - 
+enderDailyTable()의 모든 단가 인풋에 oninput="updateRateLive('', 'mnp', this.value)" 및 oninput="updateRateLive('', 'chg', this.value)"를 바인딩.
+     - 키보드를 한 번 누를 때마다 1ms 단위로 d.rate 인메모리 모델을 즉시 갱신하고 연동되는 넷가표(
+enderCalcTable())를 실시간 업데이트하여, 타이핑 직후 버튼을 클릭하더라도 값이 절대 유실되지 않도록 보장.
   2. **사용자 인터랙션 보호 락 (markUserAction & 타임스탬프 가드)**:
      - 브라우저 전역에 ['input', 'keydown', 'mousedown', 'pointerdown', 'change'] 이벤트를 등록하여 사용자가 클릭/입력/터치하는 즉시 lastUserActionTime = Date.now()를 기록.
      - storeDocRef.onSnapshot 및 masterDocRef.onSnapshot에 isUserInteracting 보호 조건((Date.now() - lastUserActionTime < 3000) || isTyping || !!storeSaveTimer)을 구축. 사용자가 최근 3초 이내에 작업 중일 때는 원격 스냅샷이 인메모리 데이터를 덮어쓰거나 DOM을 파괴하지 못하도록 철저히 차단.
@@ -1553,7 +1561,8 @@ Write-Host "Pushed Commit: $($res.commit.sha)"
 ### 4) 제휴카드 이미지 전면 가로 고정 & 세로형 이미지 2차 90도 회전 파이프라인 적용
 - **사용자 요청 사항**: "카드 이미지가 세로로 된 것도 가로로 된 것도 뒤죽박죽인데 가로로 고정되게 세로 이미지는 가로로 2차 작업으로 회전시킨 후 적용해"
 - **조치 내용**:
-  - RotateFlip([System.Drawing.RotateFlipType]::Rotate90FlipNone) 알고리즘을 적용한 자동 이미지 회전 파이프라인(otate_vertical_images.ps1) 구축.
+  - RotateFlip([System.Drawing.RotateFlipType]::Rotate90FlipNone) 알고리즘을 적용한 자동 이미지 회전 파이프라인(
+otate_vertical_images.ps1) 구축.
   - 높이가 너비보다 큰 세로형 카드 플레이트 이미지(현대카드 379x600, 삼성카드 320x507, 롯데카드 243x385, KT 세이브드림 원본 280x440 등 총 28개 세로형 이미지)를 90도 시계방향으로 회전하여 600x379, 507x320, 385x243, 440x280 등 완벽한 가로형 플레이트(가로 > 세로, 약 1.58:1 신용카드 표준 비율)로 2차 변환.
   - 변환된 무손실 고화질 Base64 PNG 데이터 URL을 index.html 및 lgu_cards_data.js에 전수 재임베딩.
   - 전수 무결성 검증 결과, 전체 42종 제휴카드 이미지 중 세로형 0개 (100% 가로 규격 완비).
@@ -3125,13 +3134,15 @@ Write-Host "Pushed Commit: $($res.commit.sha)"
 
 ### 1) 대표님 긴급 문의 및 현상
 - **대표님 문의**: *"그리고 어제자 마지막 업데이트 이후로 입력해놨던 데이터가 롤백된거같은데 이부분 원인찾아주고 원복가능하면 원복처리랑 동일 문제안생기게 조치해줘"*
-- **현상 파악**: 사이트 접속 후 PIN 잠금 해제 시, 이전에 입력해두었던 최신 대리점 단가(리베이트 ates), 광고단가(ds), 기종 순서 등이 화면에 뜨지 않고, 소스코드의 초기 기본 더미 단가(S26 59/62 등)로 노출되어 사용자의 관점에서는 데이터가 과거 상태로 롤백된 것처럼 보임.
+- **현상 파악**: 사이트 접속 후 PIN 잠금 해제 시, 이전에 입력해두었던 최신 대리점 단가(리베이트 
+ates), 광고단가(ds), 기종 순서 등이 화면에 뜨지 않고, 소스코드의 초기 기본 더미 단가(S26 59/62 등)로 노출되어 사용자의 관점에서는 데이터가 과거 상태로 롤백된 것처럼 보임.
 
 ---
 
 ### 2) 원인 정밀 규명 (Root Cause)
 1. **GitHub 커밋 오버라이트 여부 정밀 확인 (무죄)**:
-   - 어제(2026-11-21) 배포된 최신 커밋들(9bcbfd1, 6a4471, 9be1e6c 등)의 diff를 전수 검사한 결과, devices, ates, locs, ds 등 데이터 저장·관리 로직은 일체 수정된 바가 없음.
+   - 어제(2026-11-21) 배포된 최신 커밋들(9bcbfd1, 6a4471, 9be1e6c 등)의 diff를 전수 검사한 결과, devices, 
+ates, locs, ds 등 데이터 저장·관리 로직은 일체 수정된 바가 없음.
 2. **구글 Firebase Firestore 30일 테스트 모드 규칙 만료 (결정적 원인)**:
    - 본 프로젝트의 클라우드 데이터베이스(Firebase Firestore)는 **2026년 10월 23일** 최초 연동(ee3497) 시 구글 기본 '테스트 모드(30일간 읽기/쓰기 허용: llow read, write: if request.time < timestamp.date(2026, 11, 22);)'로 생성되었음.
    - 정확히 30일이 경과한 **2026년 11월 22일(오늘)** 부로 보안 규칙의 허용 기간이 만료되어, 브라우저가 클라우드에 연결할 때 **FirebaseError: Missing or insufficient permissions. (403)** 에러가 발생함.
@@ -4475,3 +4486,30 @@ service cloud.firestore {
 3. **`SITE_UPDATES_DATA` 기록 & 전 계정 Edge CDP 샌드박스 검증 완료**:
    - `2026. 12. 12` 업데이트 내역 추가(PIN·개인정보·`test2` 비노출 준수).
    - Edge CDP(Firestore 차단 + mock `db` 격리)에서 전 계정 5종 PIN 잠금 해제, `myeongji`/`gwangan`/`test1`과 `test2` 완벽 격리, 동시 수정 말풍선 고대비·3px 테두리·1행/우측끝 무잘림·탭전환 숨김, 신규 기종 추가 A시리즈 10종/키즈폰 6종 검색·자동완성·구형 A15 제외, JS 콘솔 오류 `0건` 통과 후 GitHub `main` 푸시.
+
+
+---
+
+## 119. 📱 [제119장] 플래그십(번이·기변) vs 저가 A·키즈폰(신규·번이) 크롤링·마스터설정 2단 분리 & 탭 1~3 하단 전용 구역 구축 (2026-12-12)
+
+1. **통신 3사 크롤링 규칙 완전 분리 (`Flagship: mnp/chg` vs `2025~2026 A시리즈·키즈폰: new/mnp`)**:
+   - **플래그십 85종**(S·FE·엣지·폴더블·아이폰): 고가요금제(SK 베스트109 / KT 초이스더블 120k / LG 프리미어슈퍼 115k) 기준 **`mnp / chg`만 수집**(`new` 제거).
+   - **저가 A시리즈 10종**(고가요금제 기준) & **키즈폰 6종**(키즈 전용 저가요금제: SK ZEM플랜 베스트 26,000원 / KT 키즈28~29 28,000~29,000원 / LG 데이터플랜750M(키즈+2.5GB) 29,000원 기준): 기기변경(`chg`) 미수집, **`new / mnp` 분리 수집**.
+   - **실측 확인 키즈폰 3종 공식 수치 반영** (`data/crawled_catalog_pool.json`, `data/crawled_subsidies_latest.json`, `index.html` 내 `CRAWLED_CATALOG_POOL`):
+     - `갤럭시 와이드9 (SM-M176S, SKT 전용, ZEM플랜 베스트 26,000원)`: 출고가 **46.97만** / 신규공시 **32.7만** / 번이공시 **32.7만**
+     - `산리오캐릭터즈 키즈폰 (SM-A185NK-KP, KT 전용, 키즈28/LTE 주니어 슬림 28,000원)`: 출고가 **45.1만** / 신규공시 **5만** / 번이공시 **5만**
+     - `U+키즈폰 무너에디션2 (SM-A175N-M2, LGU+ 전용, 데이터플랜750MB 29,000원)`: 출고가 **36.95만** / 신규공시 **36.9만** / 번이공시 **22.1만** (실제 유플러스 공식 페이지에서 신규가입 vs 번호이동 차등 공시 확인 반영)
+   - 크롤링 파이프라인 스크립트(`scripts/pipeline_crawl_skt.ps1`, `pipeline_crawl_kt_choice120_safe.ps1`, `pipeline_crawl_lgu_auto_search.ps1`, `apply_comprehensive_sync.ps1`) 스키마 및 필터 동기화 완료 (`group: 'A'|'KIDS'`, `isBudgetOrKids: true`, `isKids: true/false`, `sub[c].new`).
+2. **`공시 & 출고가 설정` 모달(`#settingsModal`) 2단 분리 & `[+ 신규 기종 추가]` 자동 전환**:
+   - 상단 표(`#settingsTableBody`): 일반/플래그십 기종 전용 (`출고가 | 번이공시 | 기변공시`, 신규 칸 없음).
+   - 하단 표(`#settingsBudgetTableBody`): 저가 A기종 & 키즈폰 전용 (`출고가 | 신규공시 | 번이공시`, 기변 칸 없음). 기존 Firestore에 이미 등록된 키즈폰 3종(`와이드9`, `산리오캐릭터즈 키즈폰`, `무너에디션2`)은 `hydrateBudgetDeviceDefaults()`를 통해 자동으로 하단 표에 분류되며 실측 신규/번이 공시지원금이 채워지고, 수기 수정 시 즉시 저장 및 `[공시지원금 변동내역]`에 `신규`·`번이` 유형으로 연동 기록됨.
+   - `[+ 신규 기종 추가]` 모달(`#addDeviceModal`): 저가 A기종 또는 키즈폰을 검색·선택(또는 그룹 변경)하면 입력 칸이 자동으로 `신규 / 번이` 2칸으로 전환되고 크롤링된 신규·번이 공시지원금이 자동 입력됨.
+3. **넷가표 · 리베이트입력 · 광고가격 하단 `[저가 A기종 & 키즈폰 (신규 / 이동 전용)]` 구역 신설 (`myeongji` · `gwangan` · `test1` 전용, `test2` 완벽 격리)**:
+   - 상단 플래그십 표(`renderCalcTable`, `renderDailyTable`, `renderAdSection`, `generateAdString`) 및 상단 기종 피커에서 저가·키즈 기종이 섞이지 않도록 분리 (`isBudgetKidsSectionEnabled()` = `!isTest2FeatureEnabled()`).
+   - **독립 저장 격리**: 플래그십 `rates`/`locs`/`ads`/`calcRows`/`dailyCarrierRows`/`adCarrierOrders`를 절대 건드리지 않고, 별도 필드(`budgetRates`, `budgetLocs`, `budgetAds`, `budgetCalcRows`, `budgetDailyCarrierRows`, `budgetAdCarrierOrders`, `budgetKnownDeviceIds`)로 `{ merge: true }` 독립 저장 및 매장별 `localStorage` 백업·전환 플러시 연동.
+   - **탭 1 하단(`#budgetCalcSection`)**: 통신사별 `신규 | 이동` 2열 구성, `출고가 - 공시 - 단가` (올부가 모드 시 할인 추가 반영) 자동 계산, 미취급 통신사는 `- / 미취급` 표시.
+   - **탭 2 하단(`#budgetDailySection`)**: `순서 | 기종 선택 | 신규 단가 | 신규 단가처 | 번호이동 단가 | 번이 단가처` 구성, 행 추가/삭제/순서 변경 및 비파괴 실시간 넷가·마진 연동(포커스 유지).
+   - **탭 3 하단(`#budgetAdSection`)**: `순서 | 게시 | 기종명 | 신규 판매가 | 번이 판매가 | 예상마진 (신규/번이)` 구성, 기존 추천금액 팝업(`#adPriceRecTooltip`) 동일 적용, 게시/숨김 토글 및 문구 복사 지원.
+4. **전수 문법 검사 & Edge CDP 샌드박스 검증 완료**:
+   - `index.html` JS 문법, PS1 AST, JSON 무결성, 토큰 미노출 검사 통과.
+   - Edge CDP(Firestore 차단 + mock `db` 격리)에서 전 계정 5종 PIN 잠금 해제, 기존 플래그십 데이터 100% 무손상, 마스터 설정 하단 표 키즈폰 3종 신규/번이 수치 표시 및 수기 수정 변동내역 연동, 탭 1~3 하단 신규/이동 계산·추천가·숨김·독립 저장, `test2` 완벽 격리(하단 3개 섹션 hidden), JS 콘솔 오류 `0건` 통과 후 GitHub `main` 푸시.

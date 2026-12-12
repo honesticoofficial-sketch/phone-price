@@ -5,10 +5,10 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $outPath = Join-Path $repoRoot "data\skt_pipeline_crawled.json"
 
 Write-Host "=========================================================="
-Write-Host " [SKT 공식 공시지원금 수집 파이프라인 (2025~2026 저가·키즈 포함)]"
-Write-Host " - 플래그십(최근 4년) & 2025~2026 A시리즈: 베스트109 (109,000원)"
-Write-Host " - 2025~2026 키즈폰 (isKids=true): ZEM플랜 베스트 (26,000원)"
-Write-Host " - 2024년 이전 구형 저가/키즈폰 · 워치 · 태블릿 · 외산폰 제외"
+Write-Host " [SKT 공식 공시지원금 수집 파이프라인 (고가: 번이/기변 · 저가A/키즈: 신규/번이 분리)]"
+Write-Host " - 플래그십(최근 4년): 베스트109 (109,000원) · 번이(20)/기변(31) 전용"
+Write-Host " - 2025~2026 A시리즈: 베스트109 (109,000원) · 신규(11)/번이(20) 전용"
+Write-Host " - 2025~2026 키즈폰 (isKids=true): ZEM플랜 베스트 (26,000원) · 신규(11)/번이(20) 전용"
 Write-Host "=========================================================="
 
 function Test-IsExcludedGeneral($name) {
@@ -67,8 +67,10 @@ function Classify-SktDevice($name, $relStr, $effDate) {
 $sktPlanHighId = "NA00009800" # 베스트109 (109,000원)
 $results = @{}
 
-# 1) T다이렉트샵 공식 공시 (5G + LTE, 베스트109 기준 NEW/MNP/CHG)
-foreach ($nw in @("PHONE_5G", "PHONE")) {
+# 1) T다이렉트샵 공식 공시 (5G: modelNwType=5G, LTE: modelNwType=PHONE, 베스트109 기준)
+#    - 플래그십: 번이(20) · 기변(31)만 수집 (신규 미수집)
+#    - 2025~2026 A시리즈·키즈: 신규(11) · 번이(20)만 수집 (기변 미수집)
+foreach ($nw in @("5G", "PHONE")) {
     foreach ($scrb in @(@{cd="11";t="NEW"}, @{cd="20";t="MNP"}, @{cd="31";t="CHG"})) {
         $url = "https://shop.tworld.co.kr/notice?modelNwType=$nw&scrbTypCd=$($scrb.cd)&prodId=$sktPlanHighId"
         try {
@@ -80,16 +82,20 @@ foreach ($nw in @("PHONE_5G", "PHONE")) {
                     $pName = $d.productNm
                     $cls = Classify-SktDevice $pName "" $d.factoryDt
                     if (-not $cls) { continue }
+                    $isBudgetKids = ($cls.category -ne 'FLAGSHIP')
+                    if ((-not $isBudgetKids) -and $scrb.t -eq "NEW") { continue }
+                    if ($isBudgetKids -and $scrb.t -eq "CHG") { continue }
                     $key = $pName.Trim()
                     if (-not $results.ContainsKey($key)) {
                         $results[$key] = [ordered]@{
                             model = $key
                             group = $cls.group
+                            isBudgetOrKids = [bool]$isBudgetKids
                             isKids = [bool]$cls.isKids
                             factoryPrice = [int]$d.factoryPrice
                             planName = if ($cls.isKids) { "ZEM플랜 베스트 (26,000원)" } else { "베스트109 (109,000원)" }
                             planPrice = if ($cls.isKids) { 26000 } else { 109000 }
-                            subsidies = [ordered]@{ NEW = 0; MNP = 0; CHG = 0 }
+                            subsidies = if ($isBudgetKids) { [ordered]@{ NEW = 0; MNP = 0 } } else { [ordered]@{ MNP = 0; CHG = 0 } }
                             effDate = "$($d.effStaDt)"
                             releaseDate = "$($d.factoryDt)"
                         }
@@ -154,11 +160,12 @@ foreach ($svcPair in @(@{code="PHONE_5G";tag="5G"}, @{code="PHONE_LTE";tag="LTE"
                 model = $key
                 modelCode = $mCode
                 group = $cls.group
+                isBudgetOrKids = $true
                 isKids = [bool]$cls.isKids
                 factoryPrice = $fp
                 planName = if ($cls.isKids) { "ZEM플랜 베스트 (26,000원)" } else { "베스트109 (109,000원)" }
                 planPrice = if ($cls.isKids) { 26000 } else { 109000 }
-                subsidies = [ordered]@{ NEW = $mnp; MNP = $mnp; CHG = $chg }
+                subsidies = [ordered]@{ NEW = $mnp; MNP = $mnp }
                 releaseDate = $meta.rel
             }
         }
