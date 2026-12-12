@@ -2396,7 +2396,7 @@ service cloud.firestore {
               <button type="button" class="help-btn" onmouseenter="showHelpTip(event, this, '<b>공시지원금 & 출고가 마스터 설정</b><br>통신사별 출고가와 번이/기변 공시를 입력하면 전 매장에 실시간으로 동기화되며 넷가가 자동 재계산됩니다.<br>우측 [+ 신규 기종 추가] 버튼으로 새 기종을 직접 등록할 수 있습니다.')" onmouseleave="hideHelpTip()" onclick="toggleHelpTip(event, this, '<b>공시지원금 & 출고가 마스터 설정</b><br>통신사별 출고가와 번이/기변 공시를 입력하면 전 매장에 실시간으로 동기화되며 넷가가 자동 재계산됩니다.<br>우측 [+ 신규 기종 추가] 버튼으로 새 기종을 직접 등록할 수 있습니다.')" title="설정 안내">?</button>
             </h3>
             <p class="text-xs text-slate-500 mt-0.5">
-              통신사별 출고가와 번이/기변 공시를 칸별로 직접 수정할 수 있습니다. 수정 시 넷가가 즉시 자동 재계산됩니다.
+              통신사별 출고가와 번이/기변 공시를 칸별로 직접 수정할 수 있습니다. 수정 시 넷가가 즉시 재계산되며 공시지원금 변동내역에도 자동 기록됩니다.
             </p>
           </div>
           <div class="flex items-center gap-2">
@@ -9343,12 +9343,33 @@ service cloud.firestore {
       const d = devices.find(x => x.id === id);
       if (d) {
         if (!d.prices) d.prices = { SK: d.price, KT: d.price, LG: d.price };
-        const oldVal = d.prices[carrier];
+        const oldVal = Number(d.prices[carrier]) || 0;
         const numVal = parseFloat(val) || 0;
         if (oldVal === numVal) return;
         d.prices[carrier] = numVal;
         if (carrier === 'SK') d.price = numVal;
         scheduleMasterSave('출고가/공시 설정', `${d.name} (${carrier}) 출고가: ${oldVal}만 → ${numVal}만원`);
+        if (typeof recordSubsidyChangeEntries === 'function' && typeof isSubsidyChangeTargetModel === 'function' && isSubsidyChangeTargetModel(d.name)) {
+          const todayKst = getKstTodayStr();
+          const oldWon = Math.round(oldVal * 10000);
+          const newWon = Math.round(numVal * 10000);
+          const nowMs = Date.now();
+          recordSubsidyChangeEntries([{
+            id: `${todayKst}_${carrier}_${d.id}_price_${oldWon}_${newWon}_${nowMs}`,
+            date: todayKst,
+            createdAtMs: nowMs,
+            carrier: carrier,
+            modelName: d.name,
+            modelCode: d.tag || '',
+            changeType: '출고가변동',
+            factoryPriceWon: newWon,
+            planName: typeof getSubsidyReferencePlanName === 'function' ? getSubsidyReferencePlanName(carrier) : '',
+            oldAmountWon: oldWon,
+            newAmountWon: newWon,
+            scrbType: '출고가',
+            source: '수기수정'
+          }]);
+        }
         renderCalcTable();
         renderDailyTable();
         renderAdSection();
@@ -9359,12 +9380,34 @@ service cloud.firestore {
     function updateDeviceSub(id, carrier, type, val) {
       const d = devices.find(x => x.id === id);
       if (d) {
-        const oldVal = d.sub[carrier][type];
+        const oldVal = Number(d.sub[carrier][type]) || 0;
         const numVal = parseFloat(val) || 0;
         if (oldVal === numVal) return;
         d.sub[carrier][type] = numVal;
         const typeKo = type === 'mnp' ? '번이' : '기변';
         scheduleMasterSave('출고가/공시 설정', `${d.name} (${carrier} ${typeKo}) 공시지원금: ${oldVal}만 → ${numVal}만원`);
+        if (typeof recordSubsidyChangeEntries === 'function' && typeof isSubsidyChangeTargetModel === 'function' && isSubsidyChangeTargetModel(d.name)) {
+          const todayKst = getKstTodayStr();
+          const fp = (d.prices && d.prices[carrier]) ? d.prices[carrier] : (d.price || 0);
+          const oldWon = Math.round(oldVal * 10000);
+          const newWon = Math.round(numVal * 10000);
+          const nowMs = Date.now();
+          recordSubsidyChangeEntries([{
+            id: `${todayKst}_${carrier}_${d.id}_${type}_${oldWon}_${newWon}_${nowMs}`,
+            date: todayKst,
+            createdAtMs: nowMs,
+            carrier: carrier,
+            modelName: d.name,
+            modelCode: d.tag || '',
+            changeType: newWon >= oldWon ? '상승' : '하락',
+            factoryPriceWon: Math.round((Number(fp) || 0) * 10000),
+            planName: typeof getSubsidyReferencePlanName === 'function' ? getSubsidyReferencePlanName(carrier) : '',
+            oldAmountWon: oldWon,
+            newAmountWon: newWon,
+            scrbType: typeKo,
+            source: '수기수정'
+          }]);
+        }
         renderCalcTable();
         renderDailyTable();
         renderAdSection();
@@ -11306,10 +11349,21 @@ service cloud.firestore {
     let subsidyTypeFilter = 'ALL';
     let subsidyCollapsedDates = {};
     let hasCheckedLiveSubsidySession = false;
+    let subsidyChangesSaveTimer = null;
 
     function getKstTodayStr() {
       const kstNow = new Date(Date.now() + 9 * 60 * 60 * 1000);
       return kstNow.toISOString().slice(0, 10);
+    }
+
+    function getSubsidyReferencePlanName(carrier) {
+      const defaults = { SK: '베스트 109', KT: '초이스 더블', LG: '프리미어 슈퍼' };
+      try {
+        const cond = (typeof carrierConditions !== 'undefined' && carrierConditions && carrierConditions[carrier]) ? carrierConditions[carrier] : null;
+        const pn = cond && cond.planName ? String(cond.planName).trim() : '';
+        if (pn) return pn;
+      } catch (e) {}
+      return defaults[carrier] || '';
     }
 
     function normalizeSubsidyDateStr(raw) {
@@ -11319,6 +11373,21 @@ service cloud.firestore {
         return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
       }
       return '';
+    }
+
+    function getSubsidyEntryKey(item) {
+      if (!item) return '';
+      if (item.id) return String(item.id);
+      const normDate = normalizeSubsidyDateStr(item.date) || getKstTodayStr();
+      return `${normDate}_${item.carrier || ''}_${item.modelName || ''}_${item.changeType || ''}_${item.newAmountWon || 0}`;
+    }
+
+    function sortSubsidyChangeEntries(list) {
+      return [...list].sort((a, b) => {
+        const dCmp = (b.date || '').localeCompare(a.date || '');
+        if (dCmp !== 0) return dCmp;
+        return (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0);
+      });
     }
 
     function isSubsidyChangeTargetModel(modelName) {
@@ -11334,19 +11403,24 @@ service cloud.firestore {
 
     function getVisibleSubsidyChanges() {
       const seen = new Set();
-      return (Array.isArray(subsidyChangesList) ? subsidyChangesList : [])
+      const filtered = (Array.isArray(subsidyChangesList) ? subsidyChangesList : [])
         .filter(item => item && isSubsidyChangeTargetModel(item.modelName))
-        .map(item => ({
-          ...item,
-          date: normalizeSubsidyDateStr(item.date) || getKstTodayStr()
-        }))
+        .map(item => {
+          const normDate = normalizeSubsidyDateStr(item.date) || getKstTodayStr();
+          const key = getSubsidyEntryKey({ ...item, date: normDate });
+          return {
+            ...item,
+            id: key,
+            date: normDate
+          };
+        })
         .filter(item => {
-          const key = item.id || `${item.date}_${item.carrier}_${item.modelName}_${item.changeType}_${item.newAmountWon}`;
+          const key = item.id;
           if (seen.has(key)) return false;
           seen.add(key);
           return true;
-        })
-        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        });
+      return sortSubsidyChangeEntries(filtered);
     }
 
     function getTodaySubsidyChangesCount() {
@@ -11401,6 +11475,7 @@ service cloud.firestore {
 
       unsubscribeSubsidyChanges = db.collection('global_config').doc('subsidy_changes')
         .onSnapshot((doc) => {
+          if (subsidyChangesSaveTimer) return;
           if (!doc.exists) {
             subsidyChangesList = [];
           } else {
@@ -11428,6 +11503,37 @@ service cloud.firestore {
       }, { merge: true }).catch(e => console.warn("Seed subsidy_changes err:", e));
     }
 
+    function saveSubsidyChangesToCloud(listToSave, immediate = false) {
+      const nowIso = new Date().toISOString();
+      subsidyChangesLastSyncedAt = nowIso;
+      if (subsidyChangesSaveTimer) {
+        clearTimeout(subsidyChangesSaveTimer);
+        subsidyChangesSaveTimer = null;
+      }
+      if (!db) return;
+
+      const doWrite = () => {
+        subsidyChangesSaveTimer = null;
+        const snapshotList = Array.isArray(listToSave) ? listToSave : (Array.isArray(subsidyChangesList) ? subsidyChangesList : []);
+        db.collection('global_config').doc('subsidy_changes').set({
+          changes: snapshotList,
+          lastSyncedAt: nowIso,
+          updatedBy: currentRole === 'master' ? '본사 (마스터)' : (currentStoreName || '시스템')
+        }, { merge: true }).catch(err => {
+          console.warn("Save subsidy_changes err:", err);
+          if (typeof handleCloudSyncError === 'function') {
+            handleCloudSyncError(err, '공시변동내역 저장', true);
+          }
+        });
+      };
+
+      if (immediate) {
+        doWrite();
+      } else {
+        subsidyChangesSaveTimer = setTimeout(doWrite, 300);
+      }
+    }
+
     function recordSubsidyChangeEntries(newEntries) {
       if (!Array.isArray(newEntries) || newEntries.length === 0) return;
       const validEntries = newEntries.filter(e => e && isSubsidyChangeTargetModel(e.modelName));
@@ -11437,25 +11543,80 @@ service cloud.firestore {
       [...validEntries, ...(Array.isArray(subsidyChangesList) ? subsidyChangesList : [])].forEach(item => {
         if (!item || !isSubsidyChangeTargetModel(item.modelName)) return;
         const normDate = normalizeSubsidyDateStr(item.date) || getKstTodayStr();
-        const key = item.id || `${normDate}_${item.carrier}_${item.modelName}_${item.changeType}_${item.newAmountWon}`;
+        const key = getSubsidyEntryKey({ ...item, date: normDate });
         if (!mergedMap.has(key)) {
           mergedMap.set(key, { ...item, id: key, date: normDate });
         }
       });
 
-      const mergedList = Array.from(mergedMap.values())
-        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-        .slice(0, 120);
+      const mergedList = sortSubsidyChangeEntries(Array.from(mergedMap.values())).slice(0, 120);
 
       subsidyChangesList = mergedList;
       updateSubsidyChangesButtonIndicator();
+      const modal = document.getElementById('subsidyChangesModal');
+      if (modal && !modal.classList.contains('hidden')) {
+        renderSubsidyChangesModal();
+      }
+      saveSubsidyChangesToCloud(mergedList, false);
+    }
 
-      if (db) {
-        db.collection('global_config').doc('subsidy_changes').set({
-          changes: mergedList,
-          lastSyncedAt: new Date().toISOString(),
-          updatedBy: currentRole === 'master' ? '본사 (마스터)' : (currentStoreName || '시스템')
-        }, { merge: true }).catch(err => console.warn("Save subsidy_changes err:", err));
+    function deleteSubsidyChangeEntry(entryKey) {
+      if (currentRole !== 'master') {
+        alert('🔒 공시지원금 변동내역 삭제는 본사 관리자 계정에서만 가능합니다.');
+        return;
+      }
+      if (!entryKey) return;
+      const list = Array.isArray(subsidyChangesList) ? subsidyChangesList : [];
+      const target = list.find(item => getSubsidyEntryKey(item) === entryKey);
+      if (!target) return;
+
+      const oldW = Number(target.oldAmountWon) || 0;
+      const newW = Number(target.newAmountWon) || 0;
+      const priceText = target.changeType === '신규'
+        ? formatWonLabel(newW)
+        : `${formatWonLabel(oldW)} → ${formatWonLabel(newW)}`;
+      const scrbText = target.scrbType ? ` (${target.scrbType})` : '';
+
+      if (!confirm(`🗑️ [공시지원금 변동내역 삭제]\n\n[${target.carrier || ''}] ${target.modelName || ''}${scrbText}\n${priceText}\n\n이 변동내역을 삭제하시겠습니까?\n삭제하면 전 매장 화면에서도 즉시 사라집니다.`)) {
+        return;
+      }
+
+      subsidyChangesList = list.filter(item => getSubsidyEntryKey(item) !== entryKey);
+      updateSubsidyChangesButtonIndicator();
+      renderSubsidyChangesModal();
+      saveSubsidyChangesToCloud(subsidyChangesList, true);
+      if (typeof logAudit === 'function') {
+        logAudit('공시변동내역 삭제', `[${target.carrier || ''}] ${target.modelName || ''}${scrbText} (${priceText}) 기록 삭제`);
+      }
+      if (typeof showGeneralToast === 'function') {
+        showGeneralToast('🗑️ 선택한 공시지원금 변동내역을 삭제했습니다.');
+      }
+    }
+
+    function deleteSubsidyChangesByDate(dateKey) {
+      if (currentRole !== 'master') {
+        alert('🔒 공시지원금 변동내역 삭제는 본사 관리자 계정에서만 가능합니다.');
+        return;
+      }
+      if (!dateKey) return;
+      const list = Array.isArray(subsidyChangesList) ? subsidyChangesList : [];
+      const targets = list.filter(item => (normalizeSubsidyDateStr(item && item.date) || getKstTodayStr()) === dateKey);
+      if (targets.length === 0) return;
+
+      const displayDate = dateKey.replace(/-/g, '. ');
+      if (!confirm(`🗑️ [날짜별 변동내역 일괄 삭제]\n\n${displayDate} 날짜의 공시지원금 변동내역 ${targets.length}건을 모두 삭제하시겠습니까?\n삭제하면 전 매장 화면에서도 즉시 사라집니다.`)) {
+        return;
+      }
+
+      subsidyChangesList = list.filter(item => (normalizeSubsidyDateStr(item && item.date) || getKstTodayStr()) !== dateKey);
+      updateSubsidyChangesButtonIndicator();
+      renderSubsidyChangesModal();
+      saveSubsidyChangesToCloud(subsidyChangesList, true);
+      if (typeof logAudit === 'function') {
+        logAudit('공시변동내역 삭제', `${displayDate} 변동내역 ${targets.length}건 일괄 삭제`);
+      }
+      if (typeof showGeneralToast === 'function') {
+        showGeneralToast(`🗑️ ${displayDate} 공시지원금 변동내역 ${targets.length}건을 삭제했습니다.`);
       }
     }
 
@@ -11567,7 +11728,9 @@ service cloud.firestore {
         );
       }
 
+      const isMaster = (currentRole === 'master');
       if (countBadge) countBadge.innerText = `총 ${items.length}건`;
+      const adminFootSuffix = isMaster ? ' · 관리자: 오입력 기록 삭제 가능' : '';
       if (lastSyncEl && subsidyChangesLastSyncedAt) {
         try {
           const dt = new Date(subsidyChangesLastSyncedAt);
@@ -11578,9 +11741,11 @@ service cloud.firestore {
             const d = String(kst.getUTCDate()).padStart(2, '0');
             const hh = String(kst.getUTCHours()).padStart(2, '0');
             const mm = String(kst.getUTCMinutes()).padStart(2, '0');
-            lastSyncEl.innerText = `최근 확인: ${y}.${m}.${d} ${hh}:${mm} 기준 · 당일 변동 시 상단 버튼에 색상 표시됩니다.`;
+            lastSyncEl.innerText = `최근 확인: ${y}.${m}.${d} ${hh}:${mm} 기준 · 당일 변동 시 상단 버튼에 색상 표시됩니다.${adminFootSuffix}`;
           }
         } catch (e) {}
+      } else if (lastSyncEl) {
+        lastSyncEl.innerText = `통신 3사 공식 및 본사 반영 기준 · 당일 변동 시 상단 버튼에 색상 표시됩니다.${adminFootSuffix}`;
       }
 
       if (items.length === 0) {
@@ -11632,7 +11797,7 @@ service cloud.firestore {
           let priceChangeHtml = '';
           const oldW = Number(item.oldAmountWon) || 0;
           const newW = Number(item.newAmountWon) || 0;
-          if (item.changeType === '신규' || oldW === 0) {
+          if (item.changeType === '신규') {
             priceChangeHtml = `<span class="font-extrabold text-amber-700">${formatWonLabel(newW)}</span>`;
           } else {
             const newColor = item.changeType === '하락' ? 'text-blue-600' : (item.changeType === '출고가변동' ? 'text-purple-700' : 'text-rose-600');
@@ -11645,9 +11810,22 @@ service cloud.firestore {
 
           const fpHtml = item.factoryPriceWon > 0 ? formatWonLabel(item.factoryPriceWon) : '-';
           const codeSub = item.modelCode ? `<div class="text-[11px] text-slate-500 font-mono">(${escapeHtml(item.modelCode)}${item.scrbType ? ' · ' + escapeHtml(item.scrbType) : ''})</div>` : (item.scrbType ? `<div class="text-[11px] text-slate-500">${escapeHtml(item.scrbType)}</div>` : '');
+          const entryKey = getSubsidyEntryKey(item);
+          const rowGridCols = isMaster
+            ? 'grid-cols-12 sm:grid-cols-[58px_minmax(0,1.45fr)_102px_96px_minmax(0,1fr)_184px_34px]'
+            : 'grid-cols-12 sm:grid-cols-[58px_minmax(0,1.45fr)_102px_96px_minmax(0,1fr)_188px]';
+          const deleteBtnHtml = isMaster ? `
+              <div class="col-span-2 sm:col-span-1 flex justify-end">
+                <button type="button" data-entry-id="${escapeHtml(entryKey)}" onclick="deleteSubsidyChangeEntry(this.dataset.entryId)" title="이 변동내역 삭제 (관리자 전용)" class="subsidy-del-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+          ` : '';
 
           return `
-            <div class="grid grid-cols-12 sm:grid-cols-[58px_minmax(0,1.45fr)_102px_96px_minmax(0,1fr)_188px] items-center gap-2 px-4 py-3 bg-white hover:bg-slate-50/90 border-t border-slate-100 text-xs transition">
+            <div class="grid ${rowGridCols} items-center gap-2 px-4 py-3 bg-white hover:bg-slate-50/90 border-t border-slate-100 text-xs transition">
               <div class="col-span-2 sm:col-span-1 flex justify-center">${carrierBadge}</div>
               <div class="col-span-10 sm:col-span-1 text-left sm:text-center min-w-0">
                 <div class="font-extrabold text-slate-900 leading-snug truncate">${escapeHtml(item.modelName)}</div>
@@ -11656,21 +11834,34 @@ service cloud.firestore {
               <div class="col-span-4 sm:col-span-1 flex justify-start sm:justify-center">${typePill}</div>
               <div class="col-span-4 sm:col-span-1 text-right sm:text-center font-semibold text-slate-700 whitespace-nowrap">${fpHtml}</div>
               <div class="col-span-4 sm:col-span-1 text-right sm:text-center text-slate-600 font-medium truncate" title="${escapeHtml(item.planName || '')}">${escapeHtml(item.planName || '-')}</div>
-              <div class="col-span-12 sm:col-span-1 text-right font-semibold whitespace-nowrap">${priceChangeHtml}</div>
+              <div class="${isMaster ? 'col-span-10' : 'col-span-12'} sm:col-span-1 text-right font-semibold whitespace-nowrap">${priceChangeHtml}</div>
+              ${deleteBtnHtml}
             </div>
           `;
         }).join('');
 
+        const dateDeleteBtnHtml = isMaster ? `
+              <button type="button" onclick="event.stopPropagation(); deleteSubsidyChangesByDate('${dKey}')" title="${displayDate} 변동내역 전체 삭제 (관리자 전용)" class="subsidy-date-del-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-rose-600 hover:bg-rose-100/80 border border-transparent hover:border-rose-200 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+                <span>날짜 삭제</span>
+              </button>
+        ` : '';
+
         return `
           <div class="border ${isToday ? 'border-rose-300 shadow-sm' : 'border-slate-200'} rounded-2xl overflow-hidden bg-white">
-            <button type="button" onclick="toggleSubsidyDateGroup('${dKey}')" class="w-full flex items-center justify-between px-4 py-2.5 ${isToday ? 'bg-rose-50/80 hover:bg-rose-50' : 'bg-slate-50 hover:bg-slate-100'} text-left transition">
-              <div class="flex items-center gap-2">
+            <div class="w-full flex items-center justify-between px-4 py-2 ${isToday ? 'bg-rose-50/80 hover:bg-rose-50' : 'bg-slate-50 hover:bg-slate-100'} transition">
+              <button type="button" onclick="toggleSubsidyDateGroup('${dKey}')" class="flex-1 flex items-center gap-2 py-0.5 text-left">
                 <span class="font-black text-xs text-slate-900">${displayDate}</span>
                 ${isToday ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">오늘 변동</span>' : ''}
                 <span class="text-[11px] font-bold text-slate-500">${rows.length}건</span>
+              </button>
+              <div class="flex items-center gap-2 shrink-0">
+                ${dateDeleteBtnHtml}
+                <button type="button" onclick="toggleSubsidyDateGroup('${dKey}')" class="px-1.5 py-0.5 text-slate-500 hover:text-slate-800 font-bold text-xs">${isCollapsed ? '▼' : '▲'}</button>
               </div>
-              <span class="text-slate-500 font-bold text-xs">${isCollapsed ? '▼' : '▲'}</span>
-            </button>
+            </div>
             ${isCollapsed ? '' : `<div class="divide-y divide-slate-100">${rowsHtml}</div>`}
           </div>
         `;
@@ -11679,6 +11870,15 @@ service cloud.firestore {
 
     // ==================== 5.6. 사이트 업데이트 내역 모달 ====================
     const SITE_UPDATES_DATA = [
+      {
+        date: '2026. 12. 12',
+        tag: '기능 개선',
+        title: '공시지원금 수기 수정 시 변동내역 자동 기록 · 관리자 변동내역 삭제 기능 추가',
+        items: [
+          '공시 & 출고가 설정에서 공시지원금(번이/기변)이나 출고가를 수기로 수정하면 [공시지원금 변동내역]에 자동으로 기록되고 상단 버튼의 당일 변동 표시에도 즉시 반영됩니다.',
+          '실수로 잘못 입력했거나 원래 금액으로 되돌린 경우 기록을 깔끔하게 정리할 수 있도록, 관리자 계정에서 공시지원금 변동내역을 개별 또는 날짜별로 삭제할 수 있는 기능을 추가했습니다.'
+        ]
+      },
       {
         date: '2026. 12. 07',
         tag: '오류 수정',

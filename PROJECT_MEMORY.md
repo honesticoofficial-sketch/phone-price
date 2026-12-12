@@ -4438,3 +4438,22 @@ service cloud.firestore {
 3. **`SITE_UPDATES_DATA` 기록 및 Edge CDP 검증 완료**:
    - `2026. 12. 07` 업데이트 내역 추가(PIN/개인정보/토큰 비노출).
    - Edge CDP(Firestore 네트워크 차단 + mock `db` 격리)에서 PIN 잠금 해제, 시세표 잠금/복사 우측 테두리 0px 및 외곽선 밀착 정렬, 컬러피커 `onchange` 저장, 비활성 탭 스냅샷 반영, `executeStoreSave` 격리, JS 오류 `0건` 통과 확인 후 GitHub `main` 푸시.
+
+
+---
+
+## 117. 📝 [제117장] 공시지원금·출고가 수기 수정 시 변동내역 자동 기록 & 관리자 전용 변동내역 삭제 기능 추가 (2026-12-12)
+
+1. **수기 수정 시 `[공시지원금 변동내역]` 자동 기록 연동 (`updateDeviceSub` · `updateDevicePrice`)**:
+   - `공시 & 출고가 설정`(`#settingsModal`)에서 관리자가 플래그십 기종(`isSubsidyChangeTargetModel`)의 **공시지원금(번이/기변)** 또는 **출고가**를 수기로 수정하면 즉시 `recordSubsidyChangeEntries()`가 호출되어 `global_config/subsidy_changes`에 자동 기록되도록 복원·강화.
+   - 같은 날짜 내 여러 건을 연달아 수정해도 최신 수정이 맨 위에 오도록 `createdAtMs` 기준 정렬(`sortSubsidyChangeEntries`)을 적용하고, 300ms 디바운스 저장(`saveSubsidyChangesToCloud`)으로 연속 입력(번이+기변) 시 Firestore 쓰기 1회로 병합 및 스냅샷 덮어쓰기 레이스 차단.
+   - `0원`에서 수기로 금액을 올린 경우에도 `0원 → 500,000원` 형태로 변경 전후 금액이 명확히 보이도록 표시 개선 (`신규` 유형만 단독 금액 표기).
+2. **관리자 계정(`currentRole === 'master'`) 전용 공시지원금 변동내역 삭제 기능 신설**:
+   - 실수로 잘못 입력했거나 원래 금액으로 되돌렸을 때 불필요한 오입력 기록이 남지 않도록, **관리자 계정으로 로그인했을 때만** `#subsidyChangesModal`에 아래 삭제 기능을 노출:
+     - **개별 행 삭제 (`deleteSubsidyChangeEntry`)**: 각 변동내역 행 우측의 휴지통 버튼 클릭 → 확인 팝업 후 해당 1건 즉시 삭제.
+     - **날짜별 일괄 삭제 (`deleteSubsidyChangesByDate`)**: 날짜 그룹 헤더 우측의 `[날짜 삭제]` 버튼 클릭 → 확인 팝업 후 해당 날짜 기록 일괄 삭제.
+   - 일반 매장 계정에서는 삭제 버튼이 DOM에 아예 렌더링되지 않으며, 함수 내부에서도 `currentRole !== 'master'` 2중 차단 적용.
+   - 삭제 즉시 상단 `#btnSubsidyChanges` 버튼의 당일 변동 색상 및 `오늘 N` 배지가 실시간 재계산되며, Firestore `global_config/subsidy_changes`에도 즉시 반영되어 전 매장 화면에서 동시 제거됨.
+3. **`SITE_UPDATES_DATA` 기록 및 Edge CDP 샌드박스 검증 완료**:
+   - `2026. 12. 12` 업데이트 내역 추가(PIN/개인정보/토큰 비노출).
+   - Edge CDP(Firestore 네트워크 차단 + mock `db` 격리)에서 마스터 PIN 키패드 잠금 해제, 번이공시 상승/원복·출고가 수기 수정 3건 자동 기록 및 1회 병합 저장, 상단 `오늘 3` 배지 표시, 관리자 개별 삭제(`오늘 2`)·날짜 일괄 삭제(`오늘 0` 배지 해제 및 빈 화면 복귀), 일반 매장 삭제 버튼 0개 및 함수 호출 차단, `SITE_UPDATES_DATA` 무노출, JS 예외 `0건` 통과 확인 후 GitHub `main` 푸시.
