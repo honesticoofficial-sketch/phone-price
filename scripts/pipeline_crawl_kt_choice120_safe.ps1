@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Write-Host "=========================================================="
-Write-Host " [KT 초이스 더블 120k + 2025~2026 A시리즈·키즈28/29 안전 크롤러]"
+Write-Host " [KT 초이스 더블 120k + 2025~2026 A시리즈·키즈 28(28,000원) 안전 크롤러]"
 Write-Host " - 90요금제 오염 원천 차단 게이트웨이 내장"
 Write-Host " - 2024년 이전 구형 저가/키즈폰 · 외산폰 · 워치 · 태블릿 제외"
 Write-Host "=========================================================="
@@ -206,7 +206,9 @@ try {
             if (-not (Test-IsKtTarget2025Plus $mKey $it.date)) { continue }
             $isBudgetKids = Test-IsKtBudgetOrKidsModel $mKey
             $isKidsModel = Test-IsKtKidsModel $mKey
-            # 고가/플래그십: 번이(MNP)/기변(CHG) 전용 (신규 미수집), 저가A/키즈: 신규(NEW)/번이(MNP) 전용 (기변 미수집)
+            # 키즈폰은 2차 패스(키즈 28 · 28,000원 전용 요금제)에서 신규(01)/번이(02)를 별도 정밀 수집하므로 1차(120k) 패스에서는 건너뜀
+            if ($isKidsModel) { continue }
+            # 고가/플래그십: 번이(MNP)/기변(CHG) 전용 (신규 미수집), 저가A: 신규(NEW)/번이(MNP) 전용 (기변 미수집)
             if ((-not $isBudgetKids) -and $sKey -eq "NEW") { continue }
             if ($isBudgetKids -and $sKey -eq "CHG") { continue }
             if (-not $ktMap.ContainsKey($mKey)) {
@@ -214,8 +216,8 @@ try {
                     carrier = "KT"
                     model = $mKey
                     isBudgetOrKids = [bool]$isBudgetKids
-                    isKids = [bool]$isKidsModel
-                    planName = if ($isKidsModel) { "KT 키즈28/29 (주니어 슬림 28,000~29,000원)" } else { "5G 초이스 더블 (120,000원)" }
+                    isKids = $false
+                    planName = "5G 초이스 더블 (120,000원)"
                     factoryPrice = [int]$it.factoryPrice
                     subsidy = [int]$it.subsidy
                     subsidies = if ($isBudgetKids) { [ordered]@{ NEW = 0; MNP = 0 } } else { [ordered]@{ MNP = 0; CHG = 0 } }
@@ -253,6 +255,155 @@ try {
         throw "🚨 [세션 이탈 감지] 크롤링 도중 120k 세션이 풀려 '$($ps.name)'(으)로 변경되었습니다! 데이터를 저장하지 않습니다."
     }
     Write-Host "   ✅ [세션 락 확인] 수집 완료 시점까지 120k 초이스더블 세션 유지 확인" -ForegroundColor Green
+
+    # 6.5. [2차 패스] KT 키즈폰 전용 '키즈 28 (28,000원)' 요금제 전환 + DOM 검증 + 신규(01)/번이(02) 분리 수집
+    Write-Host "`n6.5. [2차 패스] KT 키즈폰 전용 '키즈 28 (28,000원)' 전환 및 신규(01)/번이(02) 분리 수집..."
+    Invoke-CDPCmd "Runtime.evaluate" @{ expression = "document.querySelector('#btnPayChange')?.click()" } | Out-Null
+    Start-Sleep -Seconds 2
+
+    $kidsSelectRes = Invoke-CDPCmd "Runtime.evaluate" @{
+        expression = @"
+            (() => {
+                let targetId = '';
+                let matchedName = '';
+                if (typeof pplListObj !== 'undefined' && Array.isArray(pplListObj)) {
+                    const found = pplListObj.find(p => {
+                        const nm = String(p.pplNm || '');
+                        const chg = String(p.punoMonthUseChage || '').replace(/[^0-9]/g, '');
+                        return (/키즈\s*28|주니어\s*슬림/i.test(nm) && (chg === '28000' || chg === '')) || (nm.includes('키즈') && chg === '28000');
+                    });
+                    if (found) {
+                        targetId = 'pplListObj_' + found.pplId;
+                        matchedName = found.pplNm || '';
+                    }
+                }
+                if (targetId && typeof fnPplClick === 'function') {
+                    fnPplClick(targetId);
+                    document.getElementById('btnLayerItem')?.click();
+                    return { ok: true, targetId, matchedName };
+                }
+                return { ok: false, targetId: '', matchedName: '' };
+            })()
+"@
+        returnByValue = $true
+    }
+    Start-Sleep -Seconds 4
+
+    # [키즈 28 DOM 검증 게이트] 상단 요금제명이 실제로 28,000원 키즈 요금제로 바뀌었는지 반드시 검증
+    $kidsPlanVerify = Invoke-CDPCmd "Runtime.evaluate" @{
+        expression = @"
+            (() => {
+                const prodName = document.querySelector('#prodPaymentName')?.innerText.trim() || '';
+                const pplNmVal = document.querySelector('#pplNm')?.value || '';
+                const chargeDsp = document.querySelector('#rcmdPplChargeDsp')?.innerText.trim() || '';
+                return { prodPaymentName: prodName, pplNm: pplNmVal, chargeDsp: chargeDsp };
+            })()
+"@
+        returnByValue = $true
+    }
+    $kv = $kidsPlanVerify.result.result.value
+    Write-Host "   [키즈 28 검증] DOM 요금제: $($kv.prodPaymentName) / 월정액: $($kv.chargeDsp)"
+    $isKids28DomOk = (($kv.prodPaymentName -match '키즈\s*28|주니어\s*슬림') -or ($kv.pplNm -match '키즈\s*28|주니어\s*슬림')) -and (($kv.chargeDsp -eq '') -or ($kv.chargeDsp -match '28,000|28000'))
+    if (-not $isKids28DomOk) {
+        throw "🚨 [키즈 28 요금제 전환 실패] DOM 요금제가 28,000원 키즈 요금제로 전환되지 않았습니다 (현재: '$($kv.prodPaymentName)' / '$($kv.chargeDsp)')."
+    }
+    Write-Host "   ✅ [키즈 28 게이트 통과] '$($kv.prodPaymentName)' ($($kv.chargeDsp)) 적용 확인" -ForegroundColor Green
+
+    $kidsScrbTypes = @(
+        @{ code = "01"; key = "NEW"; label = "신규가입" },
+        @{ code = "02"; key = "MNP"; label = "번호이동" }
+    )
+    foreach ($ksc in $kidsScrbTypes) {
+        $ksCode = $ksc.code
+        $ksKey = $ksc.key
+        Write-Host "   ▶ KT 키즈 28 [$($ksc.label) ($ksCode)] 전환 (기본값 04 기기변경 방지)..."
+        $selCheck = Invoke-CDPCmd "Runtime.evaluate" @{
+            expression = @"
+                (() => {
+                    const sel = document.getElementById('sbscTypeCd');
+                    if (!sel) return 'missing';
+                    sel.value = '$ksCode';
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                    return sel.value;
+                })()
+"@
+            returnByValue = $true
+        }
+        if ($selCheck.result.result.value -ne $ksCode) {
+            throw "🚨 [가입유형 전환 실패] #sbscTypeCd가 '$ksCode'로 전환되지 않았습니다 (현재: '$($selCheck.result.result.value)')."
+        }
+        Start-Sleep -Seconds 3
+
+        for ($i = 1; $i -le 15; $i++) {
+            $moreRes = Invoke-CDPCmd "Runtime.evaluate" @{
+                expression = @"
+                    (() => {
+                        const btn = document.querySelector('#moreView, .btnProdMore');
+                        if (btn && btn.offsetParent !== null && !btn.disabled && getComputedStyle(btn).display !== 'none') {
+                            btn.click();
+                            return 'clicked';
+                        }
+                        return 'done';
+                    })()
+"@
+                returnByValue = $true
+            }
+            if ($moreRes.result.result.value -eq 'done') { break }
+            Start-Sleep -Seconds 2
+        }
+
+        $kExtract = Invoke-CDPCmd "Runtime.evaluate" @{
+            expression = @"
+                (() => {
+                    const list = [];
+                    document.querySelectorAll('.prodListWrap li').forEach(li => {
+                        const name = li.querySelector('.prodInfo .prodName')?.innerText.trim();
+                        let fPrice = 0, sub = 0, date = '';
+                        const dateEl = li.querySelector('.prodInfo .date span:last-child');
+                        if (dateEl) date = dateEl.innerText.trim();
+                        li.querySelectorAll('.prodPayDetailIn li').forEach(subLi => {
+                            const tit = subLi.querySelector('.tit')?.innerText.trim() || '';
+                            const conts = subLi.querySelector('.conts')?.innerText.trim() || '';
+                            if (tit.includes('출고가')) fPrice = parseInt(conts.replace(/[^0-9]/g, ''), 10) || 0;
+                            if (tit.includes('공통지원금')) sub = parseInt(conts.replace(/[^0-9]/g, ''), 10) || 0;
+                        });
+                        if (name && (fPrice > 0 || sub > 0)) {
+                            list.push({ model: name, factoryPrice: fPrice, subsidy: sub, date: date });
+                        }
+                    });
+                    return list;
+                })()
+"@
+            returnByValue = $true
+        }
+
+        foreach ($kit in $kExtract.result.result.value) {
+            $kmKey = $kit.model.Trim()
+            if (-not (Test-IsKtKidsModel $kmKey)) { continue }
+            if (-not (Test-IsKtTarget2025Plus $kmKey $kit.date)) { continue }
+            if (-not $ktMap.ContainsKey($kmKey)) {
+                $ktMap[$kmKey] = [ordered]@{
+                    carrier = "KT"
+                    model = $kmKey
+                    isBudgetOrKids = $true
+                    isKids = $true
+                    planName = "KT 키즈 28 (28,000원)"
+                    factoryPrice = [int]$kit.factoryPrice
+                    subsidy = [int]$kit.subsidy
+                    subsidies = [ordered]@{ NEW = 0; MNP = 0 }
+                    date = $kit.date
+                }
+            }
+            $ktMap[$kmKey].subsidies[$ksKey] = [int]$kit.subsidy
+            if ($ksKey -eq "NEW" -or $ktMap[$kmKey].subsidy -eq 0) {
+                $ktMap[$kmKey].subsidy = [int]$kit.subsidy
+            }
+            if ([int]$kit.factoryPrice -gt 0) {
+                $ktMap[$kmKey].factoryPrice = [int]$kit.factoryPrice
+            }
+        }
+    }
+    $crawled = @($ktMap.Values)
 
     # 6-2. 데이터 볼륨 및 필수 플래그십 무결성 검증
     if ($crawled.Count -lt 40) {

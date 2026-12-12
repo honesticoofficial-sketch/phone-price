@@ -5,7 +5,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 Write-Host "=========================================================="
 Write-Host " [통신 3사 공시지원금 크롤링 실측 데이터 전수 정밀 매핑]"
 Write-Host " - 플래그십(최근 4년) & 2025~2026 A시리즈: SK 베스트109 / KT 초이스더블 120k / LG 프리미어슈퍼 115k"
-Write-Host " - 2025~2026 키즈폰(isKids=true): SK ZEM플랜 베스트 26k / KT 키즈28~29 / LG 데이터플랜750M(키즈+2.5GB) 29k"
+Write-Host " - 2025~2026 키즈폰(isKids=true): SK ZEM플랜 베스트 26k / KT 키즈 28 (28k) / LG 데이터플랜750M(키즈+2.5GB) 29k"
 Write-Host "=========================================================="
 
 $sktJson = Get-Content -Path (Join-Path $repoRoot "data\skt_pipeline_crawled.json") -Encoding UTF8 | ConvertFrom-Json

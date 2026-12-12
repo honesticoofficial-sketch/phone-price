@@ -1,11 +1,11 @@
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+﻿[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Write-Host "=========================================================="
 Write-Host " [통신 3사 공시지원금 수집 및 무결성 파이프라인 (2025~2026 저가·키즈 포함)]"
 Write-Host " 1. 플래그십 & 2025~2026 A시리즈: SK 베스트109 / KT 초이스더블 120k / LG 프리미어슈퍼 115k"
-Write-Host " 2. 2025~2026 키즈폰 (isKids=true): SK ZEM플랜 베스트 26k / KT 키즈28~29 / LG 데이터플랜750M(키즈+2.5GB) 29k"
+Write-Host " 2. 2025~2026 키즈폰 (isKids=true): SK ZEM플랜 베스트 26k / KT 키즈 28 (28k) / LG 데이터플랜750M(키즈+2.5GB) 29k"
 Write-Host "=========================================================="
 
 # 플래그십(4년 이내) + 2025년 이후 출시 저가 A시리즈·키즈폰 필터링 함수
@@ -240,7 +240,7 @@ $latestSummary = @{
         targetScope = "최신 4개년 플래그십 + 2025~2026년 출시 갤럭시 A시리즈·통신 3사 공식 키즈폰 (2024년 이전 구형·외산·워치·태블릿 제외)"
         plansApplied = @{
             SKT = "베스트109 (109,000원) / 키즈폰: ZEM플랜 베스트 (26,000원)"
-            KT = "5G 초이스 더블 (120,000원) / 키즈폰: 키즈28~29 (28,000~29,000원)"
+            KT = "5G 초이스 더블 (120,000원) / 키즈폰: 키즈 28 (28,000원)"
             LGU = "5G 프리미어 슈퍼 (115,000원) / 키즈폰: 데이터플랜750M(키즈+2.5GB) (29,000원)"
         }
         totalDevices = $updatedPool.Count

@@ -5,7 +5,7 @@
   "summary": {
     "plansApplied": {
       "SKT": "플래그십/A: 베스트109 (109,000원) · 키즈폰: ZEM플랜 베스트 (26,000원)",
-      "KT": "플래그십/A: 5G 초이스 더블 (120,000원) · 키즈폰: 키즈28~29 (28,000~29,000원)",
+      "KT": "플래그십/A: 5G 초이스 더블 (120,000원) · 키즈폰: 키즈 28 (28,000원)",
       "LGU": "플래그십/A: 5G 프리미어 슈퍼 (115,000원) · 키즈폰: 데이터플랜750M(키즈+2.5GB) (29,000원)"
     },
     "totalDevices": 101,
@@ -2512,7 +2512,7 @@
       "group": "KIDS",
       "isBudgetOrKids": true,
       "isKids": true,
-      "planBasis": "KT 키즈28/주니어슬림 (28,000원)",
+      "planBasis": "KT 키즈 28 (28,000원)",
       "prices": {
         "SK": 0,
         "KT": 45.1,
@@ -2541,7 +2541,7 @@
       "group": "KIDS",
       "isBudgetOrKids": true,
       "isKids": true,
-      "planBasis": "KT 키즈28/주니어슬림 (28,000원)",
+      "planBasis": "KT 키즈 28 (28,000원)",
       "prices": {
         "SK": 0,
         "KT": 34.98,

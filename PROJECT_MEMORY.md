@@ -4541,3 +4541,28 @@ service cloud.firestore {
 4. **전수 문법 검사 & Edge CDP 샌드박스 검증 완료**:
    - `index.html` JS 문법, `SITE_UPDATES_DATA` 비노출 정책(PIN·지점명·개인정보·`test2` 0건), 토큰 스캔 통과.
    - Edge CDP(Firestore 차단 + mock `db` 격리)에서 전 계정 5종 PIN 잠금 해제, 키즈폰 표시 ON/OFF 연동 및 매장별 독립 저장, 시세표 키즈폰 미니 표(신규 판매가·빨간색 마이너스 차비·미취급 `-`), 키즈폰 전용 요금제 3행 병합·수기 수정, 캡처 클론 우측 2줄 테두리 0px·세로선 유지·`scrollHeight` 전체 캡처, 시세상세내역 키즈폰 블록 200,000원 분리 수학 검증, `test2` 완벽 격리, JS 콘솔 오류 `0건` 통과 후 GitHub `main` 푸시.
+
+
+---
+
+## 121. 🛠️ [제121장] KT '키즈 28' 요금제명 정정·크롤러 2차 패스 보강 & 시세상세내역 키즈폰 2줄 헤더 통일 & 광고가격 키즈폰 [공시/선약] 전환 연동 (2026-12-12)
+
+1. **KT 키즈 요금제명 `키즈 28` (월 28,000원) 전면 정정 & 기존 저장 데이터 자동 치환**:
+   - 사이트 기본값(`posterKidsPlans`, `getDefaultPosterKidsPlans`, `getKidsDetailPlanForCarrier`, `kidsPlanMap`, `CRAWLED_CATALOG_POOL`, 마스터 설정 안내 문구), JSON 카탈로그(`data/crawled_catalog_pool.json`, `data/crawled_subsidies_latest.json`), 크롤링 스크립트 전체에서 KT 키즈 요금제 명칭을 **`키즈 28` (28,000원)** 으로 통일 (`test2` 전용 `TEST2_CARRIER_PLAN_TIERS` 무변경 격리).
+   - `normalizePosterKidsPlans()`에 자동 치환 마이그레이션 로직을 추가하여 이미 `localStorage`나 Firestore `posterSettings.kidsPlans`에 `'키즈29'` / `'키즈28/29'`로 저장된 매장도 로드 즉시 `'키즈 28'` (`28,000원`)으로 자동 교정되도록 처리.
+   - `scripts/pipeline_crawl_kt_choice120_safe.ps1`에 **2차 패스(KT 키즈 28 전용)** 추가: `#btnPayChange` 팝업에서 28,000원 `키즈 28` 요금제 선택 후 `#prodPaymentName` · `#rcmdPplChargeDsp` DOM 2중 검증 게이트를 통과해야만 수집을 진행하며, `#sbscTypeCd`가 기본값 `04(기기변경)`에 머무르지 않도록 명시적으로 `01(신규가입)` · `02(번호이동)`로 전환·검증한 뒤 분리 수집하도록 보강.
+   - *(참고: `shop.kt.com/m/smart/supportAmtList.do`는 Google reCAPTCHA(`#reCAPTCHA=Y`)가 적용되어 있어 자동 우회하지 않고 스마트초이스 공식 공시 데이터(`키즈28`, 출고가 451,000원, 번호이동 50,000원) 기준으로 유지 및 사용자에게 투명하게 안내.)*
+2. **시세상세내역(Tab 5) 키즈폰 표 2줄 머리글 통일 (`renderDetailKidsSection`)**:
+   - 상단 일반 기종 표와 100% 동일한 2줄 헤더 구조로 통일:
+     - `rowspan="2"` (1~2줄 병합): `통신사 | 모델명 | 출고가 | 요금제 | 기본료`
+     - 1줄 `공통지원금` → 2줄 `신규`
+     - 1줄 `매장지원금` (일반 표와 동일한 `theme.storeThBg` / `theme.storeThText` 연핑크·테마 배경) → 2줄 `추가지원금 | 신규` (현금완납가 표시 ON 시 `신규 완납가` 동일 2줄 구조 확장).
+3. **광고가격(Tab 3) 하단 저가·키즈폰 행 `[공시 / 선약]` 버튼 신설 & 시세상세내역 단방향 실시간 연동**:
+   - `#budgetAdTable` 헤더 및 `renderBudgetAdSection()`의 `[게시]` 버튼 바로 우측에 일반 기종과 동일한 모양·색상의 **`[공시]` / `[선약]`** 토글 버튼(`setBudgetAdSunyak`) 추가.
+   - 매장별 `budgetStoreData.ads[deviceId][carrier].sunyak`에 독립 저장(`{ merge: true }`, 플래그십 `ads` 무간섭).
+   - `[선약]` 전환 시:
+     1. `calcBudgetAdNet()`이 공통지원금 `0원` 기준으로 재계산하여 Tab 3 하단 **기준넷가(`선약기준(공시0)` 표기)**, **예상마진**, **추천금액 팝업(`#adPriceRecTooltip`)** 모두 즉시 반영.
+     2. Tab 5 `renderDetailKidsSection()`에 자동 단방향 연동되어 모델명 옆 **`선택약정`** 배지, 공통지원금 칸 **`선택약정 · 요금 25% 할인`** 배지, 공통지원금 `0원` 기준 **매장지원금(`출고가 - 0 - 완납가 - 200,000`)**으로 자동 전환.
+4. **전수 문법 검사 & Edge CDP 샌드박스 검증 완료**:
+   - JS 문법, PS1 AST (`pipeline_crawl_kt_choice120_safe.ps1` 포함), JSON, `SITE_UPDATES_DATA` 비노출 정책(PIN·지점명·개인정보·`test2` 0건), 토큰 스캔 통과.
+   - Edge CDP(Firestore 차단 + mock `db` 격리)에서 전 계정 5종 PIN 잠금 해제, 레거시 `'키즈29'` → `'키즈 28'` 자동 치환, 시세상세내역 키즈폰 2줄 헤더 구조 일치, 광고가격 키즈폰 `[공시/선약]` 전환 시 넷가·마진·추천금액·시세상세내역(`선택약정` 배지 + 공시 `0원` 매장지원금) 실시간 연동, `test2` 완벽 격리, JS 콘솔 오류 `0건` 통과 후 GitHub `main` 푸시.
