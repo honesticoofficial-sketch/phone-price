@@ -1422,6 +1422,16 @@
             </button>
           </div>
 
+          <!-- 4.5. 키즈폰 표시 ON/OFF 토글 스위치 (명지·광안·테스트1 전용) -->
+          <div id="posterKidsToggleWrap" class="hidden items-center gap-2 bg-emerald-50/70 px-3 py-1.5 rounded-xl border border-emerald-200">
+            <span class="text-xs font-bold text-emerald-900 flex items-center gap-1">
+              <span>키즈폰 표시:</span>
+            </span>
+            <button type="button" id="posterKidsToggleBtn" onclick="togglePosterKidsSection()" class="px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-emerald-600 text-white shadow-2xs">
+              ON
+            </button>
+          </div>
+
           <!-- 4. 풀부가 / 기본부가 모드 선택 세그먼트 -->
           <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
             <span class="text-xs font-bold text-slate-600 pl-2">연동 가격 조건:</span>
@@ -1523,6 +1533,37 @@
             </button>
           </div>
 
+          <!-- 2.5. 키즈폰 미니 시세표 (명지·광안·테스트1 전용 · 키즈폰 표시 ON일 때 노출) -->
+          <div id="posterKidsMiniWrap" class="hidden bg-white rounded-2xl border-4 border-slate-950 overflow-hidden shadow-xs">
+            <table id="posterKidsMiniTable" class="w-full text-center border-collapse" style="table-layout: fixed; width: 100%;">
+              <colgroup id="posterKidsMiniColGroup">
+                <col style="width: 34%;">
+                <col style="width: 22%;">
+                <col style="width: 22%;">
+                <col style="width: 22%;">
+              </colgroup>
+              <thead>
+                <tr class="border-b-4 border-slate-950 bg-white">
+                  <th class="p-2 sm:p-2.5 bg-slate-50 border-r-4 border-slate-950 text-center align-middle">
+                    <span class="text-base sm:text-lg font-black text-slate-950 tracking-tight">키즈폰</span>
+                  </th>
+                  <th class="p-2 sm:p-2.5 bg-white border-r-2 border-slate-900 text-center align-middle">
+                    <span class="text-xl sm:text-2xl font-black tracking-tight" style="color: #ff6b00;">SK</span>
+                  </th>
+                  <th class="p-2 sm:p-2.5 bg-white border-r-2 border-slate-900 text-center align-middle">
+                    <span class="text-xl sm:text-2xl font-black tracking-tight" style="color: #e60012;">KT</span>
+                  </th>
+                  <th class="poster-edge-right p-2 sm:p-2.5 bg-white text-center align-middle">
+                    <span class="text-xl sm:text-2xl font-black tracking-tight" style="color: #d90077;">LG</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="posterKidsMiniTableBody" class="divide-y divide-slate-200 text-sm sm:text-base font-black">
+                <!-- renderPosterKidsSection()에 의해 동적 렌더링 -->
+              </tbody>
+            </table>
+          </div>
+
           <!-- 3. [필수확인] 필수 안내 유의사항 (단일 일체형 박스 - 체크박스 항목 연동) -->
           <div id="posterNoticeBox" class="bg-rose-50/40 rounded-2xl border-2 poster-theme-border border-[#e60012]/40 p-3.5 sm:p-4 space-y-2.5 shadow-2xs transition">
             <div class="relative flex items-center justify-center border-b border-rose-200/60 pb-1.5 w-full">
@@ -1596,6 +1637,32 @@
                     <button type="button" onclick="deletePosterRow(this)" class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-xs transition inline-flex items-center justify-center cursor-pointer shadow-2xs" title="이 행 삭제">✕</button>
                   </td>
                 </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4.5. 키즈폰 전용 요금제 안내 (명지·광안·테스트1 전용 · 키즈폰 표시 ON일 때 노출) -->
+          <div id="posterKidsPlanWrap" class="hidden rounded-xl border-2 border-slate-900 overflow-hidden shadow-xs">
+            <div class="relative poster-theme-bg bg-[#e60012] text-white py-1.5 px-3 text-xs sm:text-sm font-black tracking-wider flex items-center justify-center text-center">
+              <span class="text-center font-black">▼ 키즈폰 전용 요금제 ▼</span>
+            </div>
+            <table id="posterKidsPlanTable" class="w-full text-center border-collapse text-xs sm:text-sm" style="table-layout: fixed; width: 100%;">
+              <colgroup id="posterKidsPlanColGroup">
+                <col style="width: 16%;">
+                <col style="width: 34%;">
+                <col style="width: 22%;">
+                <col style="width: 28%;">
+              </colgroup>
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-300 font-black text-slate-700">
+                  <th class="py-1.5 border-r border-slate-300 text-center align-middle">통신사</th>
+                  <th class="py-1.5 border-r border-slate-300 text-center align-middle">상품</th>
+                  <th class="py-1.5 border-r border-slate-300 text-center align-middle">월정료</th>
+                  <th class="poster-edge-right py-1.5 text-center align-middle">유지기간</th>
+                </tr>
+              </thead>
+              <tbody id="posterKidsPlanTableBody" class="divide-y divide-slate-200 font-bold text-slate-800">
+                <!-- renderPosterKidsPlanTable()에 의해 동적 렌더링 (유지기간 3행 병합) -->
               </tbody>
             </table>
           </div>
@@ -1779,6 +1846,27 @@
                   <!-- renderDetailSheet()에서 동적 렌더링 -->
                 </tbody>
               </table>
+            </div>
+
+            <!-- 키즈폰 상세내역 블록 (010 신규 기준 · 명지·광안·테스트1 & 키즈폰 표시 ON일 때 자동 분리 표시) -->
+            <div id="detailKidsSection" class="hidden mt-5 space-y-2">
+              <div class="flex items-center justify-between gap-2 px-1">
+                <div class="flex items-center gap-2">
+                  <span id="detailKidsBadge" class="px-2.5 py-0.5 rounded-lg text-[11px] font-black text-white shadow-2xs" style="background-color: #4f46e5;">키즈폰 전용</span>
+                  <h3 class="text-xs sm:text-sm font-black text-slate-900 tracking-tight">키즈폰 상세내역 (010 신규 기준)</h3>
+                </div>
+                <span class="text-[10px] font-bold text-slate-500">키즈 전용 저가요금제 · 추가지원금 200,000원 분리 적용</span>
+              </div>
+              <div class="overflow-hidden rounded-2xl border border-slate-200">
+                <table id="detailKidsTable" class="w-full border-collapse text-xs" style="table-layout: fixed;">
+                  <thead id="detailKidsTableHead">
+                    <!-- renderDetailKidsSection()에서 동적 렌더링 -->
+                  </thead>
+                  <tbody id="detailKidsTableBody" class="divide-y divide-slate-200 bg-white">
+                    <!-- renderDetailKidsSection()에서 동적 렌더링 -->
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- 하단 안내 문구 -->
@@ -3973,6 +4061,13 @@ service cloud.firestore {
     let checkedNoticeIds = ['pn-1', 'pn-2', 'pn-3', 'pn-4', 'pn-5', 'pn-6', 'pn-7'];
     let isPosterManualEditEnabled = false;
     let isPosterDiscountHighlightEnabled = true;
+    let isPosterKidsEnabled = true;
+    let posterKidsPlans = {
+      SK: { name: 'ZEM플랜 베스트', fee: '26,000원' },
+      KT: { name: '키즈29', fee: '28,000원' },
+      LG: { name: '데이터플랜750M(키즈+2.5GB)', fee: '29,000원' },
+      period: '공통지원금 186일 / 선택약정 186일'
+    };
 
     // 저장 중 & 완료 non-blocking 오버레이 관리자 (확인창 alert() 원천 차단)
     let saveProgressTimer = null;
@@ -6828,6 +6923,7 @@ service cloud.firestore {
         renderAdPosterTable();
         renderPosterVasTable();
       } else if (t === 'detail') {
+        if (typeof loadAdPosterSettings === 'function') loadAdPosterSettings(currentStoreId);
         loadDetailSettings(currentStoreId);
         renderDetailSheet();
       } else if (t === 'card') {
@@ -9781,6 +9877,8 @@ service cloud.firestore {
         const modeKo = adMarginBase === 'all' ? '올부가' : '기본부가';
         const fieldKo = field === 'new' ? '신규가' : '번이가';
         scheduleBudgetStoreSave('저가·키즈 광고', `${d.name} (${activeAdCarrier} ${modeKo}) ${fieldKo}: ${origVal || '-'} → ${val}`);
+        if (typeof renderPosterKidsSection === 'function') renderPosterKidsSection();
+        if (typeof renderDetailSheet === 'function' && currentTab === 'detail') renderDetailSheet();
       }
       if (inputEl) inputEl.dataset.origVal = val;
     }
@@ -9809,6 +9907,8 @@ service cloud.firestore {
       const nextHidden = !cur.hidden;
       setBudgetAdValue(d, activeAdCarrier, 'hidden', nextHidden, adMarginBase);
       renderBudgetAdSection();
+      if (typeof renderPosterKidsSection === 'function') renderPosterKidsSection();
+      if (typeof renderDetailSheet === 'function' && currentTab === 'detail') renderDetailSheet();
       scheduleBudgetStoreSave('저가·키즈 광고', `${d.name} (${activeAdCarrier}) ${nextHidden ? '숨김' : '게시'}`);
     }
 
@@ -13579,6 +13679,16 @@ service cloud.firestore {
 
     // ==================== 5.6. 사이트 업데이트 내역 모달 ====================
     const SITE_UPDATES_DATA = [
+      {
+        date: '2026. 12. 12',
+        tag: '기능 개선',
+        title: '시세표 키즈폰 미니 표·전용 요금제 표 연동 & 시세상세내역 키즈폰(010 신규) 블록 신설',
+        items: [
+          '시세표 상단 설정 바에 [키즈폰 표시: ON / OFF] 스위치를 추가했습니다. ON 상태일 때 메인 시세표 바로 아래에 [키즈폰 | SK | KT | LG] 미니 가격표와 하단 [▼ 키즈폰 전용 요금제 ▼](유지기간 3행 병합, 수기 수정 지원) 표가 자동 표시되며, OFF 시 함께 깔끔히 숨겨집니다.',
+          '키즈폰 미니 표는 광고가격 하단에 입력한 키즈폰 신규 판매가를 실시간 연동하며 마이너스 차비·특가강조 빨간색 규칙이 동일 적용되고, 클립보드 복사 시 우측 2줄 테두리·글자 밀림·하단 잘림 없이 1장으로 선명하게 복사됩니다.',
+          '시세상세내역 하단에 [키즈폰 상세내역 (010 신규 기준)] 블록을 자동 분리 연동해 고가요금제와 섞이지 않고 키즈 전용 요금제·기본료·신규 공통지원금·매장지원금(추가지원금 200,000원 분리 규칙)이 정확히 자동 계산됩니다.'
+        ]
+      },
       {
         date: '2026. 12. 12',
         tag: '기능 개선',
@@ -21629,6 +21739,7 @@ JSON 규격:
       posterDeviceRows.forEach((devId, rowIndex) => {
         const d = devices.find(x => x.id === devId) || devices[0];
         if (!d) return;
+        if (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled() && isBudgetOrKidsDevice(d)) return;
 
         const tr = document.createElement('tr');
         tr.className = "hover:bg-slate-50 transition border-b border-slate-200";
@@ -21675,9 +21786,260 @@ JSON 규격:
         tbody.appendChild(tr);
       });
 
+      if (typeof applyPosterKidsToggleState === 'function') applyPosterKidsToggleState();
+      if (typeof renderPosterKidsSection === 'function') renderPosterKidsSection();
+      if (typeof renderPosterKidsPlanTable === 'function') renderPosterKidsPlanTable();
       applyPosterManualEditState();
       applyPosterDiscountHighlightState();
       renderPosterNoticeChecklist();
+    }
+
+    // ==================== [시세표 Tab 4] 키즈폰 미니 표 & 키즈폰 전용 요금제 (명지·광안·테스트1 전용) ====================
+    function getDefaultPosterKidsPlans() {
+      return {
+        SK: { name: 'ZEM플랜 베스트', fee: '26,000원' },
+        KT: { name: '키즈29', fee: '28,000원' },
+        LG: { name: '데이터플랜750M(키즈+2.5GB)', fee: '29,000원' },
+        period: '공통지원금 186일 / 선택약정 186일'
+      };
+    }
+
+    function normalizePosterKidsPlans(raw) {
+      const def = getDefaultPosterKidsPlans();
+      if (!raw || typeof raw !== 'object') return def;
+      return {
+        SK: {
+          name: (raw.SK && raw.SK.name) ? String(raw.SK.name) : def.SK.name,
+          fee: (raw.SK && raw.SK.fee) ? String(raw.SK.fee) : def.SK.fee
+        },
+        KT: {
+          name: (raw.KT && raw.KT.name) ? String(raw.KT.name) : def.KT.name,
+          fee: (raw.KT && raw.KT.fee) ? String(raw.KT.fee) : def.KT.fee
+        },
+        LG: {
+          name: (raw.LG && raw.LG.name) ? String(raw.LG.name) : def.LG.name,
+          fee: (raw.LG && raw.LG.fee) ? String(raw.LG.fee) : def.LG.fee
+        },
+        period: (raw.period !== undefined && raw.period !== null && String(raw.period).trim() !== '') ? String(raw.period) : def.period
+      };
+    }
+
+    function getOrderedPosterKidsDevices() {
+      const kidsDevs = devices.filter(d => d && d.id !== 'empty' && isKidsDevice(d));
+      kidsDevs.forEach(d => hydrateBudgetDeviceDefaults(d));
+      const orderIds = Array.isArray(budgetCalcRows) ? budgetCalcRows : [];
+      const ordered = [];
+      orderIds.forEach(id => {
+        const found = kidsDevs.find(d => d.id === id);
+        if (found && !ordered.some(x => x.id === found.id)) ordered.push(found);
+      });
+      kidsDevs.forEach(d => {
+        if (!ordered.some(x => x.id === d.id)) ordered.push(d);
+      });
+      return ordered;
+    }
+
+    function applyPosterKidsToggleState() {
+      const wrap = document.getElementById('posterKidsToggleWrap');
+      const btn = document.getElementById('posterKidsToggleBtn');
+      const miniWrap = document.getElementById('posterKidsMiniWrap');
+      const planWrap = document.getElementById('posterKidsPlanWrap');
+      const enabledFeature = (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled());
+
+      if (!enabledFeature) {
+        if (wrap) { wrap.classList.add('hidden'); wrap.classList.remove('flex'); }
+        if (miniWrap) miniWrap.classList.add('hidden');
+        if (planWrap) planWrap.classList.add('hidden');
+        return;
+      }
+
+      if (wrap) { wrap.classList.remove('hidden'); wrap.classList.add('flex'); }
+      if (btn) {
+        if (isPosterKidsEnabled) {
+          btn.innerText = 'ON';
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-emerald-600 text-white shadow-2xs ring-2 ring-emerald-300';
+        } else {
+          btn.innerText = 'OFF';
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-slate-200 text-slate-600 hover:bg-slate-300';
+        }
+      }
+      if (miniWrap) miniWrap.classList.toggle('hidden', !isPosterKidsEnabled);
+      if (planWrap) planWrap.classList.toggle('hidden', !isPosterKidsEnabled);
+    }
+
+    function togglePosterKidsSection() {
+      if (typeof isBudgetKidsSectionEnabled !== 'function' || !isBudgetKidsSectionEnabled()) return;
+      isPosterKidsEnabled = !isPosterKidsEnabled;
+      const storeKey = currentStoreId || 'myeongji';
+      try { localStorage.setItem(`phone_poster_show_kids_${storeKey}`, isPosterKidsEnabled ? '1' : '0'); } catch (e) {}
+      applyPosterKidsToggleState();
+      renderPosterKidsSection();
+      renderPosterKidsPlanTable();
+      applyPosterManualEditState();
+      saveAdPosterSettings(false);
+      if (typeof renderDetailSheet === 'function') renderDetailSheet();
+    }
+
+    function renderPosterKidsSection() {
+      const miniWrap = document.getElementById('posterKidsMiniWrap');
+      const tbody = document.getElementById('posterKidsMiniTableBody');
+      if (!miniWrap || !tbody) return;
+
+      const enabledFeature = (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled());
+      if (!enabledFeature || !isPosterKidsEnabled) {
+        miniWrap.classList.add('hidden');
+        return;
+      }
+      miniWrap.classList.remove('hidden');
+      if (typeof syncBudgetRowsWithDevices === 'function') syncBudgetRowsWithDevices(false);
+
+      const orderedKids = getOrderedPosterKidsDevices();
+      // 지원 통신사 중 최소 1곳이라도 게시 상태인 키즈폰만 노출
+      const visibleKids = orderedKids.filter(d => {
+        const supportedCarriers = ['SK', 'KT', 'LG'].filter(c => isCarrierSupportedForBudgetDevice(d, c));
+        if (supportedCarriers.length === 0) return false;
+        return supportedCarriers.some(c => !getBudgetAdData(d, c, posterMarginMode).hidden);
+      });
+
+      tbody.innerHTML = '';
+      if (visibleKids.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-xs font-semibold text-slate-400">게시 중인 키즈폰이 없습니다. [광고가격] 하단 저가·키즈 구역에서 신규 판매가를 입력해 주세요.</td></tr>`;
+        return;
+      }
+
+      const renderKidsPriceCell = (d, carrier, isLastCol) => {
+        const borderCls = isLastCol ? 'poster-edge-right' : 'border-r-2 border-slate-900';
+        const supported = isCarrierSupportedForBudgetDevice(d, carrier);
+        if (!supported) {
+          return `<td class="${borderCls} p-2 sm:p-2.5 text-center align-middle text-slate-300 font-bold text-sm sm:text-base select-none">-</td>`;
+        }
+        const adData = getBudgetAdData(d, carrier, posterMarginMode);
+        if (adData.hidden) {
+          return `<td class="${borderCls} p-2 sm:p-2.5 text-center align-middle text-slate-300 font-bold text-sm sm:text-base select-none">-</td>`;
+        }
+
+        const isActive = isBudgetDeviceActiveInDaily(carrier, d.id);
+        const rawVal = (adData.new !== undefined && adData.new !== null) ? String(adData.new).trim() : '';
+        const isSoldOut = (!isActive || rawVal === '품절');
+
+        if (isSoldOut) {
+          return `<td data-kids-price-cell="true" data-device-id="${d.id}" data-carrier="${carrier}" class="${borderCls} p-2 sm:p-2.5 text-center align-middle text-slate-400 font-bold text-sm sm:text-base ${isPosterManualEditEnabled ? 'cursor-pointer hover:bg-slate-100/50' : 'cursor-default'}" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="handlePosterKidsCellPriceChange('${d.id}', '${carrier}', this.innerText, this)" title="${isPosterManualEditEnabled ? '클릭하여 신규 판매가 수정' : ''}">품절</td>`;
+        }
+        if (rawVal === '' || rawVal === '-') {
+          return `<td data-kids-price-cell="true" data-device-id="${d.id}" data-carrier="${carrier}" class="${borderCls} p-2 sm:p-2.5 text-center align-middle text-slate-400 font-bold text-sm sm:text-base ${isPosterManualEditEnabled ? 'cursor-pointer hover:bg-slate-100/50' : 'cursor-default'}" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="handlePosterKidsCellPriceChange('${d.id}', '${carrier}', this.innerText, this)" title="${isPosterManualEditEnabled ? '클릭하여 신규 판매가 직접 입력' : ''}">-</td>`;
+        }
+
+        const numVal = parseFloat(rawVal.replace(/[^0-9.-]/g, ''));
+        const factoryPrice = getEffectiveDevicePrice(d, carrier);
+        let isRed = false;
+        if (isPosterDiscountHighlightEnabled && !isNaN(numVal)) {
+          if (numVal < 0 || (factoryPrice - numVal) >= 130) {
+            isRed = true;
+          }
+        }
+        const colorCls = isRed ? 'text-rose-600 font-black text-sm sm:text-base' : 'text-slate-900 font-black text-sm sm:text-base';
+
+        const netRes = calcBudgetNet(d, carrier, 'new', posterMarginMode);
+        let warningHtml = '';
+        if (netRes.status === 'ok' && netRes.net !== null && !isNaN(numVal) && numVal < netRes.net) {
+          const loss = Math.round((netRes.net - numVal) * 10) / 10;
+          warningHtml = `<span class="poster-ui-warning relative inline-flex items-center ml-1 group cursor-help select-none" contenteditable="false" title="⚠️ 넷가 이하 판매 주의! 현재 신규 넷가: ${netRes.net}만원"><span class="text-amber-500 font-black text-xs sm:text-sm">⚠️</span><span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50 whitespace-nowrap bg-slate-950 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow-2xl border border-amber-400/60 leading-snug"><span class="text-amber-300 font-black">⚠️ 넷가 이하 주의!</span><span>현재 신규 넷가: <strong class="text-white">${netRes.net}만원</strong></span><span class="text-rose-300 text-[10px]">(역마진: -${loss}만원)</span><span class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-950"></span></span></span>`;
+        }
+
+        return `<td data-kids-price-cell="true" data-device-id="${d.id}" data-carrier="${carrier}" class="${borderCls} p-2 sm:p-2.5 text-center align-middle ${isPosterManualEditEnabled ? 'cursor-pointer hover:bg-amber-50/40 focus:bg-amber-100' : 'cursor-default'} ${colorCls}" contenteditable="${isPosterManualEditEnabled ? 'true' : 'false'}" onblur="handlePosterKidsCellPriceChange('${d.id}', '${carrier}', this.innerText, this)" title="${isPosterManualEditEnabled ? '클릭하여 신규 판매가 직접 수정' : ''}">${escapeHtml(rawVal)}${warningHtml}</td>`;
+      };
+
+      visibleKids.forEach(d => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition border-b border-slate-200';
+        tr.dataset.deviceId = d.id;
+        tr.innerHTML = `
+          <td class="p-2 text-center font-black text-slate-950 text-xs sm:text-[13px] border-r-4 border-slate-950 bg-white align-middle">
+            <span class="block truncate px-1">${escapeHtml(d.name)}</span>
+          </td>
+          ${renderKidsPriceCell(d, 'SK', false)}
+          ${renderKidsPriceCell(d, 'KT', false)}
+          ${renderKidsPriceCell(d, 'LG', true)}
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function handlePosterKidsCellPriceChange(deviceId, carrier, newVal, cellEl) {
+      const d = devices.find(x => x.id === deviceId);
+      if (!d) return;
+      const cleanVal = String(newVal || '')
+        .replace(/⚠️[^\n]*/g, '')
+        .replace(/⚠️/g, '')
+        .replace(/\[.*?\]/g, '')
+        .trim();
+      const oldVal = getBudgetAdData(d, carrier, posterMarginMode).new;
+      if (String(oldVal || '').trim() !== cleanVal) {
+        setBudgetAdValue(d, carrier, 'new', cleanVal, posterMarginMode);
+        renderPosterKidsSection();
+        if (typeof renderBudgetAdSection === 'function') renderBudgetAdSection();
+        if (typeof renderDetailSheet === 'function') renderDetailSheet();
+        if (typeof scheduleBudgetStoreSave === 'function') {
+          scheduleBudgetStoreSave('시세표 키즈폰 가격 수정', `[${currentStoreName}] ${d.name} (${carrier} 신규): ${oldVal || '-'} → ${cleanVal || '-'}만`);
+        }
+      }
+    }
+
+    function renderPosterKidsPlanTable() {
+      const planWrap = document.getElementById('posterKidsPlanWrap');
+      const tbody = document.getElementById('posterKidsPlanTableBody');
+      if (!planWrap || !tbody) return;
+
+      const enabledFeature = (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled());
+      if (!enabledFeature || !isPosterKidsEnabled) {
+        planWrap.classList.add('hidden');
+        return;
+      }
+      planWrap.classList.remove('hidden');
+
+      posterKidsPlans = normalizePosterKidsPlans(posterKidsPlans);
+      const editable = isPosterManualEditEnabled ? 'true' : 'false';
+      const rows = [
+        { carrier: 'SK', colorCls: 'text-orange-600 bg-orange-50/40' },
+        { carrier: 'KT', colorCls: 'text-red-600 bg-red-50/40' },
+        { carrier: 'LG', colorCls: 'text-pink-600 bg-pink-50/40' }
+      ];
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const p = posterKidsPlans[r.carrier];
+        const keepBorderAttr = idx > 0 ? 'data-keep-border-right="true"' : '';
+        const periodCell = idx === 0
+          ? `<td rowspan="3" data-kids-plan-field="period" class="poster-edge-right py-2 px-2 bg-slate-50 text-[11px] sm:text-xs font-bold leading-snug text-center align-middle break-keep" contenteditable="${editable}" onblur="onPosterKidsPlanCellChange('ALL', 'period', this.innerText)">${escapeHtml(posterKidsPlans.period)}</td>`
+          : '';
+        return `
+          <tr>
+            <td class="py-2 font-black ${r.colorCls} border-r border-slate-300 text-center align-middle select-none">${r.carrier}</td>
+            <td data-kids-plan-field="${r.carrier}_name" class="py-2 px-1.5 border-r border-slate-300 text-slate-900 font-black text-center align-middle break-keep" contenteditable="${editable}" onblur="onPosterKidsPlanCellChange('${r.carrier}', 'name', this.innerText)">${escapeHtml(p.name)}</td>
+            <td data-kids-plan-field="${r.carrier}_fee" ${keepBorderAttr} class="py-2 px-1.5 border-r border-slate-300 text-center align-middle tabular-nums" contenteditable="${editable}" onblur="onPosterKidsPlanCellChange('${r.carrier}', 'fee', this.innerText)">${escapeHtml(p.fee)}</td>
+            ${periodCell}
+          </tr>
+        `;
+      }).join('');
+
+      // 현재 시세표 테마 색상을 키즈폰 요금제 헤더에도 즉시 동기화
+      const themeHeader = planWrap.querySelector('.poster-theme-bg');
+      if (themeHeader && currentPosterThemeColor) {
+        themeHeader.style.backgroundColor = currentPosterThemeColor;
+      }
+    }
+
+    function onPosterKidsPlanCellChange(carrier, field, rawVal) {
+      posterKidsPlans = normalizePosterKidsPlans(posterKidsPlans);
+      const val = String(rawVal || '').replace(/\r?\n/g, ' ').trim();
+      if (field === 'period') {
+        posterKidsPlans.period = val || getDefaultPosterKidsPlans().period;
+      } else if (posterKidsPlans[carrier]) {
+        posterKidsPlans[carrier][field] = val || getDefaultPosterKidsPlans()[carrier][field];
+      }
+      const storeKey = currentStoreId || 'myeongji';
+      try { localStorage.setItem(`phone_poster_kids_plans_${storeKey}`, JSON.stringify(posterKidsPlans)); } catch (e) {}
+      saveAdPosterSettings(false);
+      if (typeof renderDetailSheet === 'function') renderDetailSheet();
     }
 
     
@@ -21756,6 +22118,20 @@ JSON 규격:
 
       const vasEtcTd = document.querySelector('#posterVasEtcRow td:last-child');
       if (vasEtcTd) vasEtcTd.contentEditable = isPosterManualEditEnabled ? 'true' : 'false';
+
+      document.querySelectorAll('#posterKidsMiniTableBody td[data-kids-price-cell="true"]').forEach(td => {
+        td.contentEditable = isPosterManualEditEnabled ? 'true' : 'false';
+        if (isPosterManualEditEnabled) {
+          td.classList.add('cursor-pointer');
+          td.classList.remove('cursor-default');
+        } else {
+          td.classList.remove('cursor-pointer');
+          td.classList.add('cursor-default');
+        }
+      });
+      document.querySelectorAll('#posterKidsPlanTableBody td[data-kids-plan-field]').forEach(td => {
+        td.contentEditable = isPosterManualEditEnabled ? 'true' : 'false';
+      });
     }
 
     function togglePosterDiscountHighlight() {
@@ -22176,7 +22552,9 @@ JSON 규격:
         marginMode: posterMarginMode || 'basic',
         deviceRows: posterDeviceRows || [],
         vasData: posterVasData || [],
-        vasEtcText: posterVasEtcText || ''
+        vasEtcText: posterVasEtcText || '',
+        showKidsSection: !!isPosterKidsEnabled,
+        kidsPlans: normalizePosterKidsPlans(posterKidsPlans)
       };
     }
 
@@ -22193,6 +22571,8 @@ JSON 규격:
         localStorage.setItem(`phone_ad_poster_vas_data_${storeKey}`, JSON.stringify(posterVasData));
         localStorage.setItem(`phone_ad_poster_vas_etc_${storeKey}`, posterVasEtcText);
         localStorage.setItem(`adPosterThemeColor_${storeKey}`, currentPosterThemeColor);
+        localStorage.setItem(`phone_poster_show_kids_${storeKey}`, isPosterKidsEnabled ? '1' : '0');
+        localStorage.setItem(`phone_poster_kids_plans_${storeKey}`, JSON.stringify(normalizePosterKidsPlans(posterKidsPlans)));
 
         // Firestore stores/${currentStoreId}에 독립 격리 동기화 (리베이트/단가 데이터 간섭 100% 원천 차단)
         if (db && isStoreDataLoaded) {
@@ -22297,6 +22677,20 @@ JSON 규격:
           if (s.themeColor) themeColor = s.themeColor;
           if (s.vasData && Array.isArray(s.vasData)) posterVasData = s.vasData;
           if (s.vasEtcText) posterVasEtcText = s.vasEtcText;
+          if (s.showKidsSection !== undefined) {
+            isPosterKidsEnabled = !!s.showKidsSection;
+          } else {
+            const localKidsFlag = localStorage.getItem(`phone_poster_show_kids_${sId}`);
+            isPosterKidsEnabled = (localKidsFlag !== null) ? (localKidsFlag === '1') : true;
+          }
+          if (s.kidsPlans && typeof s.kidsPlans === 'object') {
+            posterKidsPlans = normalizePosterKidsPlans(s.kidsPlans);
+          } else {
+            try {
+              const localKidsPlans = localStorage.getItem(`phone_poster_kids_plans_${sId}`);
+              posterKidsPlans = localKidsPlans ? normalizePosterKidsPlans(JSON.parse(localKidsPlans)) : getDefaultPosterKidsPlans();
+            } catch (e) { posterKidsPlans = getDefaultPosterKidsPlans(); }
+          }
         } else {
           if (document.getElementById('posterStoreTitle')) document.getElementById('posterStoreTitle').innerText = defaultTitle;
           if (document.getElementById('posterSubtitle')) document.getElementById('posterSubtitle').innerText = defaultSubtitle;
@@ -22308,11 +22702,20 @@ JSON 규격:
           if (localChecked) { try { checkedNoticeIds = JSON.parse(localChecked); } catch(e) {} }
           const localHigh = localStorage.getItem(`phone_poster_discount_highlight_${sId}`);
           isPosterDiscountHighlightEnabled = (localHigh !== null) ? (localHigh === '1') : true;
+          const localKidsFlag = localStorage.getItem(`phone_poster_show_kids_${sId}`);
+          isPosterKidsEnabled = (localKidsFlag !== null) ? (localKidsFlag === '1') : true;
+          try {
+            const localKidsPlans = localStorage.getItem(`phone_poster_kids_plans_${sId}`);
+            posterKidsPlans = localKidsPlans ? normalizePosterKidsPlans(JSON.parse(localKidsPlans)) : getDefaultPosterKidsPlans();
+          } catch (e) { posterKidsPlans = getDefaultPosterKidsPlans(); }
         }
         const savedManual = localStorage.getItem(`phone_poster_manual_edit_${sId}`);
         isPosterManualEditEnabled = (savedManual === '1');
 
         applyPosterDiscountHighlightState();
+        applyPosterKidsToggleState();
+        renderPosterKidsSection();
+        renderPosterKidsPlanTable();
         renderPosterNoticeChecklist();
         applyPosterManualEditState();
 
@@ -22353,10 +22756,20 @@ JSON 규격:
         currentPosterThemeColor = ps.themeColor;
         localStorage.setItem(`adPosterThemeColor_${storeKey}`, ps.themeColor);
       }
+      if (ps.showKidsSection !== undefined) {
+        isPosterKidsEnabled = !!ps.showKidsSection;
+        localStorage.setItem(`phone_poster_show_kids_${storeKey}`, isPosterKidsEnabled ? '1' : '0');
+      }
+      if (ps.kidsPlans && typeof ps.kidsPlans === 'object') {
+        posterKidsPlans = normalizePosterKidsPlans(ps.kidsPlans);
+        localStorage.setItem(`phone_poster_kids_plans_${storeKey}`, JSON.stringify(posterKidsPlans));
+      }
       loadAdPosterSettings(storeKey);
       if (currentTab === 'adtable') {
         renderAdPosterTable();
         renderPosterVasTable();
+      } else if (currentTab === 'detail' && typeof renderDetailSheet === 'function') {
+        renderDetailSheet();
       }
     }
 
@@ -22444,13 +22857,21 @@ JSON 규격:
       clone.querySelectorAll('button').forEach(el => el.remove());
       const discountBanner = clone.querySelector('#posterDiscountNoticeBanner');
       if (discountBanner) discountBanner.remove();
+      ['#posterKidsMiniWrap', '#posterKidsPlanWrap'].forEach(sel => {
+        const el = clone.querySelector(sel);
+        if (el && el.classList.contains('hidden')) el.remove();
+      });
 
       // 삭제 열 제거 후 마지막 visible 열의 우측 테두리 제거 (외곽 border-4와 겹쳐 2줄로 보이는 현상 차단)
+      // 단, rowspan 셀 왼쪽에 위치한 data-keep-border-right 셀은 세로 구분선 유지
       clone.querySelectorAll('table').forEach(tbl => {
         tbl.querySelectorAll('tr').forEach(tr => {
           const cells = tr.querySelectorAll('th, td');
           if (cells.length > 0) {
-            cells[cells.length - 1].style.borderRight = 'none';
+            const lastCell = cells[cells.length - 1];
+            if (!lastCell.hasAttribute('data-keep-border-right')) {
+              lastCell.style.borderRight = 'none';
+            }
           }
         });
       });
@@ -22534,42 +22955,42 @@ JSON 규격:
       clone.style.width = '760px';
       clone.style.maxWidth = '760px';
       clone.style.minWidth = '760px';
+      clone.style.height = 'auto';
       clone.style.margin = '0 auto';
       clone.style.zoom = '1';
       clone.style.transform = 'none';
       clone.style.transformOrigin = 'top left';
       clone.style.backgroundColor = '#ffffff';
       clone.style.borderColor = currentPosterThemeColor || '#e60012';
+      offscreen.style.height = 'auto';
       offscreen.style.zoom = '1';
       offscreen.style.transform = 'none';
 
       offscreen.appendChild(clone);
       document.body.appendChild(offscreen);
+      const captureHeight = Math.ceil(clone.scrollHeight);
 
       try {
         let blobData = null;
         let dataUrl = null;
 
         // 1순위: 브라우저 C++ 그래픽/PDF 네이티브 벡터 엔진 (html-to-image)
-        // Pretendard 한글 글꼴 높이 오차, 줄바꿈 처짐, 숫자 기준선 밀림 0% 무결점 캡처 & 100% 배율 격리
+        // Pretendard 한글 글꼴 높이 오차, 줄바꿈 처짐, 숫자 기준선 밀림 0% 무결점 캡처 & 100% 배율 격리 + 하단 잘림 방지
         if (typeof htmlToImage !== 'undefined') {
           try {
-            blobData = await htmlToImage.toBlob(clone, {
+            const htiOpts = {
+              width: 760,
+              height: captureHeight,
               pixelRatio: 2,
               backgroundColor: '#ffffff',
               style: {
                 zoom: '1',
-                transform: 'none'
+                transform: 'none',
+                margin: '0'
               }
-            });
-            dataUrl = await htmlToImage.toPng(clone, {
-              pixelRatio: 2,
-              backgroundColor: '#ffffff',
-              style: {
-                zoom: '1',
-                transform: 'none'
-              }
-            });
+            };
+            blobData = await htmlToImage.toBlob(clone, htiOpts);
+            dataUrl = await htmlToImage.toPng(clone, htiOpts);
           } catch (nativeErr) {
             console.warn("htmlToImage poster warning, fallback to canvas:", nativeErr);
           }
@@ -23202,7 +23623,10 @@ JSON 규격:
         rows = getInitialPosterDeviceRows();
       }
       const uniqueIds = [...new Set((rows || []).filter(id => id && id !== 'empty'))];
-      return uniqueIds.map(id => devices.find(d => d.id === id)).filter(Boolean);
+      const excludeBudget = (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled());
+      return uniqueIds
+        .map(id => devices.find(d => d.id === id))
+        .filter(d => d && (!excludeBudget || !isBudgetOrKidsDevice(d)));
     }
 
     function renderDetailSheet() {
@@ -23409,9 +23833,173 @@ JSON 규격:
           tbody.appendChild(tr);
         });
       });
+      if (typeof renderDetailKidsSection === 'function') {
+        renderDetailKidsSection(theme, showFinal, mode, DETAIL_EXTRA_SUPPORT_WON);
+      }
       const dateEl = document.getElementById('detailDateBadge');
       if (dateEl) dateEl.innerText = getTodayKstDateBadge();
       stampDetailLiveFooterTime();
+    }
+
+    function getKidsDetailPlanForCarrier(carrier) {
+      const plans = (typeof normalizePosterKidsPlans === 'function' && typeof posterKidsPlans !== 'undefined')
+        ? normalizePosterKidsPlans(posterKidsPlans)
+        : {
+          SK: { name: 'ZEM플랜 베스트', fee: '26,000원' },
+          KT: { name: '키즈29', fee: '28,000원' },
+          LG: { name: '데이터플랜750M(키즈+2.5GB)', fee: '29,000원' }
+        };
+      const entry = plans[carrier] || { name: '', fee: '0' };
+      const feeDigits = String(entry.fee || '').replace(/[^0-9]/g, '');
+      const feeWon = feeDigits ? parseInt(feeDigits, 10) : 0;
+      return {
+        planName: entry.name || '-',
+        planFee: feeWon
+      };
+    }
+
+    function renderDetailKidsSection(theme, showFinal, mode, DETAIL_EXTRA_SUPPORT_WON = 200000) {
+      const section = document.getElementById('detailKidsSection');
+      const thead = document.getElementById('detailKidsTableHead');
+      const tbody = document.getElementById('detailKidsTableBody');
+      const badge = document.getElementById('detailKidsBadge');
+      if (!section || !thead || !tbody) return;
+
+      const featureEnabled = (typeof isBudgetKidsSectionEnabled === 'function' && isBudgetKidsSectionEnabled());
+      const posterKidsOn = (typeof isPosterKidsEnabled !== 'undefined' && !!isPosterKidsEnabled);
+      if (!featureEnabled || !posterKidsOn) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+      if (badge && detailSettings && detailSettings.themeColor) {
+        badge.style.backgroundColor = detailSettings.themeColor;
+      }
+      if (typeof syncBudgetRowsWithDevices === 'function') syncBudgetRowsWithDevices(false);
+
+      const tableEl = document.getElementById('detailKidsTable');
+      let colEl = document.getElementById('detailKidsColGroup');
+      if (tableEl && !colEl) {
+        colEl = document.createElement('colgroup');
+        colEl.id = 'detailKidsColGroup';
+        tableEl.insertBefore(colEl, thead);
+      }
+      if (colEl) {
+        if (showFinal) {
+          colEl.innerHTML = `<col style="width:7%"><col style="width:19%"><col style="width:9%"><col style="width:17%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%">`;
+        } else {
+          colEl.innerHTML = `<col style="width:7.5%"><col style="width:21%"><col style="width:10%"><col style="width:19.5%"><col style="width:9%"><col style="width:11%"><col style="width:11%"><col style="width:11%">`;
+        }
+      }
+
+      const storeColSpan = 2 + (showFinal ? 1 : 0);
+      thead.innerHTML = `
+        <tr class="border-b border-slate-200 text-[11px] font-black text-slate-700" style="background-color: ${theme.thBg};">
+          <th rowspan="2" class="p-2 border-r border-slate-200 text-center align-middle">통신사</th>
+          <th rowspan="2" class="p-2 border-r border-slate-200 text-center align-middle">모델명</th>
+          <th rowspan="2" class="p-2 border-r border-slate-200 text-center align-middle">출고가</th>
+          <th rowspan="2" class="p-2 border-r border-slate-200 text-center align-middle">키즈 전용 요금제</th>
+          <th rowspan="2" class="p-2 border-r border-slate-200 text-center align-middle">기본료</th>
+          <th rowspan="2" class="p-2 border-r border-slate-200 text-center align-middle">신규 공통지원금</th>
+          <th colspan="${storeColSpan}" class="p-1.5 border-b border-slate-200 text-center align-middle" style="background-color: ${theme.storeThBg}; color: ${theme.storeThText};">매장지원금 (010 신규)</th>
+        </tr>
+        <tr class="border-b-2 border-slate-300 text-[10px] font-extrabold text-slate-600" style="background-color: ${theme.thBg};">
+          <th class="p-1.5 border-r border-slate-200 text-center align-middle" style="background-color: ${theme.storeThBg}; color: ${theme.storeThText};">추가지원금</th>
+          <th class="p-1.5 ${showFinal ? 'border-r border-slate-200' : ''} text-center align-middle" style="background-color: ${theme.storeThBg}; color: ${theme.storeThText};">010 신규</th>
+          ${showFinal ? `<th class="p-1.5 text-center align-middle bg-amber-50/70 text-amber-900">신규 완납가</th>` : ''}
+        </tr>
+      `;
+
+      tbody.innerHTML = '';
+
+      const carrierMeta = {
+        SK: { label: 'SKT', accent: '#f43f5e', text: '#e11d48', bg: '#fff1f2' },
+        KT: { label: 'KT', accent: '#334155', text: '#0f172a', bg: '#f8fafc' },
+        LG: { label: 'LG U+', accent: '#ec4899', text: '#db2777', bg: '#fdf2f8' }
+      };
+
+      const orderedKids = (typeof getOrderedPosterKidsDevices === 'function')
+        ? getOrderedPosterKidsDevices()
+        : devices.filter(d => d && d.id !== 'empty' && isKidsDevice(d));
+
+      let renderedCarrierGroups = 0;
+      ['SK', 'KT', 'LG'].forEach((carrier) => {
+        const meta = carrierMeta[carrier];
+        const planCfg = getKidsDetailPlanForCarrier(carrier);
+        const rows = [];
+
+        orderedKids.forEach(d => {
+          if (!isCarrierSupportedForBudgetDevice(d, carrier)) return;
+          const adData = getBudgetAdData(d, carrier, mode);
+          if (adData.hidden) return;
+
+          const isActive = isBudgetDeviceActiveInDaily(carrier, d.id);
+          const rawVal = (adData.new !== undefined && adData.new !== null) ? String(adData.new).trim() : '';
+          const newSoldOut = !isActive || rawVal === '품절';
+          const newNum = (rawVal === '' || rawVal === '-' || rawVal === '품절') ? NaN : parseFloat(rawVal.replace(/[^0-9.-]/g, ''));
+
+          const factoryWon = Math.round(getEffectiveDevicePrice(d, carrier) * 10000);
+          const subNewWon = Math.round(getBudgetDeviceSub(d, carrier, 'new') * 10000);
+          const newWon = (!newSoldOut && !isNaN(newNum)) ? Math.round(newNum * 10000) : null;
+          const totalStoreSubNew = (newWon !== null) ? (factoryWon - subNewWon - newWon) : null;
+          const netStoreNew = (totalStoreSubNew !== null) ? (totalStoreSubNew - DETAIL_EXTRA_SUPPORT_WON) : null;
+
+          rows.push({
+            d, factoryWon, subNewWon, newSoldOut, newWon, netStoreNew
+          });
+        });
+
+        if (rows.length === 0) return;
+        const isFirstGroup = (renderedCarrierGroups === 0);
+        renderedCarrierGroups++;
+
+        rows.forEach((row, rIdx) => {
+          const tr = document.createElement('tr');
+          tr.className = `hover:bg-slate-50/70 transition ${rIdx === 0 && !isFirstGroup ? 'border-t-2 border-slate-400' : 'border-t border-slate-100'}`;
+
+          const carrierTd = rIdx === 0
+            ? `<td rowspan="${rows.length}" class="p-2 font-black text-center align-middle border-r border-slate-200 text-xs" style="border-left: 4px solid ${meta.accent}; color: ${meta.text}; background-color: #ffffff;">${meta.label}</td>`
+            : '';
+          const planTds = rIdx === 0
+            ? `
+              <td rowspan="${rows.length}" class="p-2 text-center align-middle border-r border-slate-200 font-bold text-slate-700 text-[11px] leading-snug break-keep bg-white">${escapeHtml(planCfg.planName)}</td>
+              <td rowspan="${rows.length}" class="p-2 text-center align-middle border-r border-slate-200 font-bold text-slate-700 text-[11px] tabular-nums bg-white">${formatWon(planCfg.planFee)}</td>
+            `
+            : '';
+          const extraTd = rIdx === 0
+            ? `<td rowspan="${rows.length}" class="px-2 py-2 border-r border-slate-100 text-center align-middle font-black text-[11px] tabular-nums" style="background-color: ${theme.storeCellBg}; color: ${theme.storeNumText};">${formatWon(DETAIL_EXTRA_SUPPORT_WON)}</td>`
+            : '';
+
+          const storeSubDisp = row.newSoldOut
+            ? `<span class="text-slate-400 font-bold">품절</span>`
+            : (row.netStoreNew !== null ? formatWon(row.netStoreNew) : `<span class="text-slate-300 font-semibold">-</span>`);
+
+          const finalTd = showFinal
+            ? `<td class="p-1.5 text-center align-middle font-extrabold text-[11px] tabular-nums bg-amber-50/30 ${row.newSoldOut ? 'text-slate-400' : (row.newWon !== null && row.newWon < 0 ? 'text-rose-600' : 'text-slate-800')}">${row.newSoldOut ? '품절' : (row.newWon !== null ? formatWon(row.newWon) : '-')}</td>`
+            : '';
+
+          tr.innerHTML = `
+            ${carrierTd}
+            <td class="px-2.5 py-2 border-r border-slate-200 text-left align-middle">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-extrabold text-slate-900 text-[11px] truncate">${escapeHtml(row.d.name)}</span>
+              </div>
+            </td>
+            <td class="px-2 py-2 border-r border-slate-200 text-center align-middle font-bold text-slate-700 text-[11px] tabular-nums">${formatWon(row.factoryWon)}</td>
+            ${planTds}
+            <td class="px-2 py-2 border-r border-slate-200 text-center align-middle font-bold text-slate-700 text-[11px] tabular-nums">${formatWon(row.subNewWon)}</td>
+            ${extraTd}
+            <td class="px-2 py-2 ${showFinal ? 'border-r border-slate-200' : ''} text-center align-middle font-black text-[11px] tabular-nums" style="background-color: ${theme.storeCellBg}; color: ${theme.storeNumText};">${storeSubDisp}</td>
+            ${finalTd}
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+
+      if (renderedCarrierGroups === 0) {
+        const totalCols = 8 + (showFinal ? 1 : 0);
+        tbody.innerHTML = `<tr><td colspan="${totalCols}" class="p-4 text-center text-slate-400 text-[11px] font-semibold">표시 중인 키즈폰이 없습니다. [광고가격] 하단 저가·키즈 구역에서 신규 판매가를 입력해 주세요.</td></tr>`;
+      }
     }
 
     // 시세 상세내역 고해상도 클립보드 복사 (기존 시세표 포스터 캡처 방식 100% 동일: htmlToImage -> html2canvas -> ClipboardItem)
@@ -23443,6 +24031,8 @@ JSON 규격:
       const clone = sheet.cloneNode(true);
       clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
       clone.querySelectorAll('.detail-ui-action').forEach(el => el.remove());
+      const hiddenKidsClone = clone.querySelector('#detailKidsSection');
+      if (hiddenKidsClone && hiddenKidsClone.classList.contains('hidden')) hiddenKidsClone.remove();
 
       const offscreen = document.createElement('div');
       offscreen.style.position = 'fixed';
@@ -23451,6 +24041,7 @@ JSON 규격:
       offscreen.style.zIndex = '-9999';
       offscreen.style.pointerEvents = 'none';
       offscreen.style.width = '960px';
+      offscreen.style.height = 'auto';
       offscreen.style.padding = '0';
       offscreen.style.backgroundColor = '#ffffff';
       offscreen.style.zoom = '1';
@@ -23459,6 +24050,7 @@ JSON 규격:
       clone.style.width = '960px';
       clone.style.maxWidth = '960px';
       clone.style.minWidth = '960px';
+      clone.style.height = 'auto';
       clone.style.margin = '0 auto';
       clone.style.zoom = '1';
       clone.style.transform = 'none';
@@ -23466,6 +24058,7 @@ JSON 규격:
 
       offscreen.appendChild(clone);
       document.body.appendChild(offscreen);
+      const captureHeight = Math.ceil(clone.scrollHeight);
 
       try {
         let blobData = null;
@@ -23474,9 +24067,11 @@ JSON 규격:
         if (typeof htmlToImage !== 'undefined') {
           try {
             blobData = await htmlToImage.toBlob(clone, {
+              width: 960,
+              height: captureHeight,
               pixelRatio: 2,
               backgroundColor: '#ffffff',
-              style: { zoom: '1', transform: 'none' }
+              style: { zoom: '1', transform: 'none', margin: '0' }
             });
           } catch (nativeErr) {
             console.warn("htmlToImage detail warning, fallback to canvas:", nativeErr);

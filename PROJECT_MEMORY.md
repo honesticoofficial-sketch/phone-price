@@ -4513,3 +4513,31 @@ service cloud.firestore {
 4. **전수 문법 검사 & Edge CDP 샌드박스 검증 완료**:
    - `index.html` JS 문법, PS1 AST, JSON 무결성, 토큰 미노출 검사 통과.
    - Edge CDP(Firestore 차단 + mock `db` 격리)에서 전 계정 5종 PIN 잠금 해제, 기존 플래그십 데이터 100% 무손상, 마스터 설정 하단 표 키즈폰 3종 신규/번이 수치 표시 및 수기 수정 변동내역 연동, 탭 1~3 하단 신규/이동 계산·추천가·숨김·독립 저장, `test2` 완벽 격리(하단 3개 섹션 hidden), JS 콘솔 오류 `0건` 통과 후 GitHub `main` 푸시.
+
+
+---
+
+## 120. 👶 [제120장] [B단계] 시세표(Tab 4) 키즈폰 미니 표·전용 요금제 표 연동 & 시세상세내역(Tab 5) 키즈폰(010 신규) 블록 신설 (2026-12-12)
+
+1. **적용 대상 및 절대 격리 원칙**:
+   - 명지점(`myeongji`) · 광안점(`gwangan`) · 테스트매장1(`test1`) 3곳에만 적용 (`isBudgetKidsSectionEnabled()`, i.e. `currentStoreId !== 'test2'`).
+   - 테스트매장2(`test2`)에서는 토글 버튼(`#posterKidsToggleWrap`), 시세표 키즈폰 2개 표(`#posterKidsMiniWrap`, `#posterKidsPlanWrap`), 상세내역 키즈폰 블록(`#detailKidsSection`) 모두 비노출로 완벽 격리 유지.
+2. **시세표(Tab 4 · `#tab-adtable`) 키즈폰 미니 표 & 키즈폰 전용 요금제 표 신설**:
+   - **설정 바 토글 (`#posterKidsToggleBtn`)**: `[키즈폰 표시: ON / OFF]` 토글 스위치 추가 및 매장별 독립 저장(`posterSettings.showKidsSection` + `localStorage` `phone_poster_show_kids_${storeId}`).
+   - **키즈폰 미니 표 (`#posterKidsMiniWrap`)**: 메인 플래그십 표(`이동 | 기변`) 바로 아래 배치, 4열 `[키즈폰 | SK | KT | LG]` 단일가 구조.
+     - Tab 3 하단 저가·키즈 구역에 입력된 **신규 판매가**(`getBudgetAdData(d, c, posterMarginMode).new`) 자동 연동.
+     - 플래그십 표와 동일한 마이너스 차비·특가강조 빨간색 규칙 및 넷가 이하 역마진 경고(복사 시 제거) 적용, 미취급/숨김 칸은 `-` 표기, 수기 수정 ON 시 직접 수정 및 `budgetAds` 독립 저장 연동.
+     - 상단 플래그십 시세표(`renderAdPosterTable`)에서는 저가·키즈 기종 제외하여 혼재 방지.
+   - **키즈폰 전용 요금제 표 (`#posterKidsPlanWrap`)**: 하단 `▼ 요금제 ▼` 표 바로 아래 동일 테마 디자인(`.poster-theme-bg`)으로 추가.
+     - 기본값: SK `ZEM플랜 베스트` (`26,000원`) / KT `키즈29` (`28,000원`) / LG `데이터플랜750M(키즈+2.5GB)` (`29,000원`) / 유지기간 `공통지원금 186일 / 선택약정 186일` (**3행 병합 `rowspan="3"`**).
+     - 수기 수정 ON 시 상품·월정료·유지기간 직접 편집 및 매장별 `posterSettings.kidsPlans` 독립 저장, Tab 5 상세내역 자동 동기화.
+   - **클립보드 복사(`captureAdPosterImage`) 무결점 보정**:
+     - OFF 시 숨김 래퍼를 클론에서 제거, `data-keep-border-right="true"` 보호로 3행 병합 `유지기간` 좌측 세로 구분선을 유지하면서도 우측 외곽 2줄 테두리 0px 보장.
+     - `html-to-image` 캡처 옵션에 `width: 760, height: Math.ceil(clone.scrollHeight)` 명시해 하단 잘림·글자 밀림 없이 1장 선명 복사.
+3. **시세상세내역(Tab 5 · `#tab-detail`) 키즈폰 자동 분리 연동 (`#detailKidsSection`)**:
+   - 시세표 `[키즈폰 표시]`가 ON일 때 시세상세내역 최하단에 **`키즈폰 상세내역 (010 신규 기준)`** 블록을 자동 분리 렌더링 (상단 플래그십 상세내역에서는 저가·키즈 기종 제외하여 109/120/115 고가요금제 혼재 원천 차단).
+   - 통신사별 키즈 전용 요금제명·기본료(시세표 `posterKidsPlans` 실시간 연동), 출고가, 신규 공통지원금(`getBudgetDeviceSub(d, c, 'new')`), **매장지원금(추가지원금 `200,000원` 고정 분리 + `010 신규` = `출고가 - 신규공시 - 신규완납가 - 200,000`)** 및 선택 시 `신규 완납가` 정확 계산.
+   - `copyDetailSheetToClipboard()`에 `width: 960, height: Math.ceil(clone.scrollHeight)` 적용으로 하단 키즈폰 블록까지 잘림 없이 1장 복사 보장.
+4. **전수 문법 검사 & Edge CDP 샌드박스 검증 완료**:
+   - `index.html` JS 문법, `SITE_UPDATES_DATA` 비노출 정책(PIN·지점명·개인정보·`test2` 0건), 토큰 스캔 통과.
+   - Edge CDP(Firestore 차단 + mock `db` 격리)에서 전 계정 5종 PIN 잠금 해제, 키즈폰 표시 ON/OFF 연동 및 매장별 독립 저장, 시세표 키즈폰 미니 표(신규 판매가·빨간색 마이너스 차비·미취급 `-`), 키즈폰 전용 요금제 3행 병합·수기 수정, 캡처 클론 우측 2줄 테두리 0px·세로선 유지·`scrollHeight` 전체 캡처, 시세상세내역 키즈폰 블록 200,000원 분리 수학 검증, `test2` 완벽 격리, JS 콘솔 오류 `0건` 통과 후 GitHub `main` 푸시.
