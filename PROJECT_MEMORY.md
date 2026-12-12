@@ -4614,3 +4614,36 @@ service cloud.firestore {
    - `html-to-image` 클립보드 복사 이미지에서도 배지가 누락·겹침·줄바꿈 밀림 없이 온전히 포함됨 확인.
 6. **Edge CDP 전수 검증 & GitHub `main` 푸시 완료**:
    - 전 계정 5종 PIN 잠금 해제, 마스터 신규기종 추가 비자동삽입, 광고가격 일반/키즈 숨김·삭제·게시 실시간 연동, 시세표 삭제 열·행 추가 바 제거 및 잠금 상태 순서변경·복사 핸들 숨김, 전체/부분 `[선택약정]` 배지 표기 및 복사 포함, `test2` 격리, JS 오류 `0건` 통과 후 `main` 푸시.
+
+
+
+---
+
+## 124. 📋 [제124장] 대리점 단가 매장 간 복사(`#copyPriceModal`, `executeCopyPrices`) 전면 점검·보강 및 실시간 수신 동기화 완결 (2026-12-12)
+
+1. **적용 대상 및 절대 격리 원칙**:
+   - 명지점(`myeongji`) · 광안점(`gwangan`) · 테스트매장1(`test1`) 간 단가 복사 시 기존 실매장 **광고가격(`ads`, `budgetAds` 게시/숨김/공시·선약)**, **시세표 테마/제목/순서(`posterSettings`)**, **시세상세내역 설정(`detailSettings`)**, **제휴카드 설정(`cardSettings`)**, **매장 연락처**를 절대 덮어쓰지 않도록 보호.
+   - 테스트매장2(`test2`) 전용 실험 기능·데이터 100% 무변경 격리 (`isBothStandardStores` 가드).
+2. **[1] `#copyPriceModal` 부가 복사 옵션 4종 명확화**:
+   - `copyBudgetKidsCheck` (기본 ON): **저가 A기종 · 키즈폰 단가 및 단가처(신규/번이) 함께 복사** (광고가격·게시/숨김·선약 보존 안내 명시)
+   - `copyConditionCheck` (기본 ON): **통신사별 부가조건 함께 복사** (요금제명·요금제가격·부가서비스·올부가 추가할인액·키즈 전용 요금제 포함)
+   - `copyS26HikeCheck` (기본 ON): **갤럭시 S26 출고가인상반영 체크 설정 함께 복사**
+   - `copyOrderCheck` (기본 OFF): **단가표 행 배치 순서(상단 플래그십 + 하단 저가·키즈폰, 구분선 포함) 동일하게 맞추기**
+   - `openCopyPriceModal()` 호출 시 위 4종 체크박스를 기본값으로 초기화하고, 모달 내 보호 항목 안내 배너 추가.
+3. **[2] `executeCopyPrices()` 누락 항목 전수 보강 및 저장 충돌 방지 강화**:
+   - **사전 Flush & 충돌 가드**: 보내는 매장(`srcStore`)의 미저장 타이머(`storeSaveTimer` + `budgetStoreSaveTimer`)를 `flushPendingStoreSave(srcStore)`(`Promise.all`로 메인·저가/키즈 저장 모두 대기)로 완료 보장하고, 받는 매장(`tgtStore`)의 미저장 타이머(`storeSaveTimer`, `budgetStoreSaveTimer`)는 안전 취소하며 `lastStoreSavePromiseByStore` / `lastBudgetSavePromiseByStore` 완료를 모두 대기.
+   - **선택 통신사(`all` 또는 `current`) 기준 5개 항목 정밀 복사**:
+     1. 상단 플래그십 단가(`rates[id][c].mnp/.chg`) 및 단가처(`locs[id][c].mnp/.chg`)
+     2. (옵션 1 ON) 저가 A기종·키즈폰 단가(`budgetRates[id][c].new/.mnp` + `rates` 동기화) 및 단가처(`budgetLocs[id][c].new/.mnp` + `locs` 동기화) — `budgetAds`·`ads` 절대 미접촉
+     3. (옵션 2 ON) `carrierConditions[c]` 일체(`planName`, `plan`, `add1`~`add4`, `note`) + `allAddDiscounts[c]`(올부가 추가할인액) + 키즈 전용 요금제(`kidsPlans[c]` 최상위 필드 저장 및 기존 `posterSettings`가 있을 때만 하위 `kidsPlans` 안전 병합하여 테마·제목·행순서 100% 보존)
+     4. (옵션 3 ON) `s26HikeMap[c]` (매장별 S26 출고가인상반영 ON/OFF)
+     5. (옵션 4 ON) 상단 플래그십 `dailyCarrierRows[c]` + 하단 저가·키즈 `budgetDailyCarrierRows[c]` (구분선 `'empty'` 포함) 및 `knownDeviceIds` / `budgetKnownDeviceIds` 병합
+   - 체크 해제된 옵션 필드는 Firestore `payload`에서 완전히 제외하고 받는 매장의 기존 값을 100% 유지.
+4. **[3] 받는 매장 실시간 수신 동기화 & 로컬스토리지 반영 + 복사 결과 요약/감사 로그**:
+   - `subscribeStoreData()` 및 `schedulePendingRemoteCopyApply()`에서 `budgetStoreSaveTimer`까지 함께 감시하도록 보강.
+   - `applyFullStoreSnapshotData()`에서 `lastCopySyncId` 수신 시 `rates/locs`, `budgetRates/budgetLocs/budgetDailyCarrierRows`, `carrierConditions`, `allAddDiscounts`, `s26HikeMap`, `kidsPlans`, `dailyCarrierRows`를 모두 화면과 받는 매장 `localStorage`에 즉시 반영 (단, `applyStoreBudgetSnapshotData()`는 원격 부분 필드 누락 시 받는 매장 로컬 `budgetAds`/`budgetCalcRows`/`budgetAdCarrierOrders`가 지워지지 않도록 안전 폴백 적용).
+   - `saveAdPosterSettings()`에서도 최상위 `kidsPlans`를 동시 기록해 수기 수정과 매장 간 복사 경로를 100% 일원화.
+   - 복사 완료 시 구체적 요약 토스트/알림(예: `명지점 → 광안점 복사 완료 (플래그십 N종 · 저가/키즈 N종 · 부가조건/S26인상/행순서 반영)`) 및 상세 `audit_history` 감사 로그 기록.
+5. **[4] 샌드박스 Edge CDP 전수 검증 & GitHub `main` 푸시 완료**:
+   - JS 문법, `SITE_UPDATES_DATA` 비노출 정책(PIN·지점명·개인정보·`test2` 0건), 토큰 스캔 통과.
+   - Edge CDP(Firestore 차단 + mock `db` 격리, 52개 단언 전수 PASS): 마스터 로그인 및 4종 체크박스 기본값, 명지점→광안점 전체 옵션 ON 복사 및 광안점 광고가격·키즈선약·시세표 테마/제목·상세내역·제휴카드 100% 보존, 광안점 전환 및 실시간 `onSnapshot(lastCopySyncId)` 수신 반영, 체크박스 OFF 시 미복사 및 기존 값 유지, 단일 통신사(KT만) 격리 복사, 전 계정 5종 PIN 잠금 해제, `test2` 격리, JS 오류 `0건` 통과 후 `main` 푸시.

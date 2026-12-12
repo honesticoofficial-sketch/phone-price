@@ -2905,7 +2905,7 @@ service cloud.firestore {
 
     <!-- ==================== 대리점 단가 매장 간 복사 모달 (마스터 전용) ==================== -->
     <div id="copyPriceModal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 hidden">
-      <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 space-y-4">
+      <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 border border-slate-200 space-y-4">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
           <div class="flex items-center gap-2">
             <div class="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
@@ -2954,20 +2954,29 @@ service cloud.firestore {
           </div>
 
           <!-- 추가 옵션 -->
-          <div class="space-y-2 px-1">
-            <span class="block font-bold text-slate-700">부가 복사 옵션</span>
-            <label class="flex items-center gap-2 cursor-pointer text-slate-700">
-              <input type="checkbox" id="copyConditionCheck" checked class="rounded text-purple-600 focus:ring-purple-500" />
-              <span class="font-semibold">통신사별 부가조건(요금제, 부가서비스 유지기간 등)도 함께 복사</span>
+          <div class="space-y-2 p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
+            <span class="block font-bold text-slate-800 mb-1">부가 복사 옵션</span>
+            <label class="flex items-start gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
+              <input type="checkbox" id="copyBudgetKidsCheck" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500" />
+              <span class="font-semibold leading-snug">저가 A기종 · 키즈폰 단가 및 단가처(신규/번이) 함께 복사 <span class="block text-[10px] font-medium text-slate-500">받는 매장의 광고가격·게시/숨김·공시/선약 상태는 그대로 보존됩니다</span></span>
             </label>
-            <label class="flex items-center gap-2 cursor-pointer text-slate-700">
-              <input type="checkbox" id="copyOrderCheck" class="rounded text-purple-600 focus:ring-purple-500" />
-              <span class="font-semibold">단가표 행 배치 순서(구분선 포함)도 동일하게 맞추기</span>
+            <label class="flex items-start gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
+              <input type="checkbox" id="copyConditionCheck" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500" />
+              <span class="font-semibold leading-snug">통신사별 부가조건 함께 복사 <span class="block text-[10px] font-medium text-slate-500">요금제명·요금제가격·부가서비스·올부가 추가할인액·키즈 전용 요금제 포함</span></span>
+            </label>
+            <label class="flex items-start gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
+              <input type="checkbox" id="copyS26HikeCheck" checked class="mt-0.5 rounded text-purple-600 focus:ring-purple-500" />
+              <span class="font-semibold leading-snug">갤럭시 S26 출고가인상반영 체크 설정 함께 복사</span>
+            </label>
+            <label class="flex items-start gap-2 cursor-pointer text-slate-700 hover:text-slate-900">
+              <input type="checkbox" id="copyOrderCheck" class="mt-0.5 rounded text-purple-600 focus:ring-purple-500" />
+              <span class="font-semibold leading-snug">단가표 행 배치 순서(상단 플래그십 + 하단 저가·키즈폰, 구분선 포함) 동일하게 맞추기</span>
             </label>
           </div>
 
           <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-[11px] leading-relaxed">
-            ⚠️ <b>주의:</b> 복사 실행 시 받는 매장의 해당 통신사 단가가 덮어씌워지며, 구글 클라우드에 즉시 실시간 동기화됩니다.
+            ⚠️ <b>주의:</b> 복사 실행 시 받는 매장의 해당 통신사 단가 및 선택한 옵션이 덮어씌워지며 클라우드에 즉시 동기화됩니다.<br/>
+            🛡️ <b>보호 항목:</b> 받는 매장의 <b>광고가격 · 시세표 테마/설정 · 제휴카드 · 매장 연락처</b>는 절대 덮어쓰지 않습니다.
           </div>
         </div>
 
@@ -8927,6 +8936,7 @@ service cloud.firestore {
     let budgetStoreData = { rates: {}, locs: {}, ads: {} };
     let budgetStoreSaveTimer = null;
     let pendingBudgetSaveMeta = null;
+    const lastBudgetSavePromiseByStore = {};
 
     function getBudgetDevicesList() {
       return devices.filter(d => d && d.id !== 'empty' && isBudgetOrKidsDevice(d));
@@ -9129,23 +9139,50 @@ service cloud.firestore {
         return;
       }
 
+      let localBudgetData = { rates: {}, locs: {}, ads: {} };
+      let localBudgetLayouts = { calcRows: [], dailyCarrierRows: { SK: [], KT: [], LG: [] }, adCarrierOrders: { SK: [], KT: [], LG: [] }, knownDeviceIds: [] };
+      try {
+        const dSaved = localStorage.getItem(`phone_budget_store_data_${sId}`);
+        if (dSaved) {
+          const parsedD = JSON.parse(dSaved);
+          if (parsedD && typeof parsedD === 'object') localBudgetData = parsedD;
+        }
+        const lSaved = localStorage.getItem(`phone_budget_layouts_${sId}`);
+        if (lSaved) {
+          const parsedL = JSON.parse(lSaved);
+          if (parsedL && typeof parsedL === 'object') localBudgetLayouts = parsedL;
+        }
+      } catch (e) {}
+
       budgetStoreData = {
-        rates: (data.budgetRates && typeof data.budgetRates === 'object') ? JSON.parse(JSON.stringify(data.budgetRates)) : {},
-        locs: (data.budgetLocs && typeof data.budgetLocs === 'object') ? JSON.parse(JSON.stringify(data.budgetLocs)) : {},
-        ads: (data.budgetAds && typeof data.budgetAds === 'object') ? JSON.parse(JSON.stringify(data.budgetAds)) : {}
+        rates: (data.budgetRates && typeof data.budgetRates === 'object')
+          ? JSON.parse(JSON.stringify(data.budgetRates))
+          : JSON.parse(JSON.stringify(localBudgetData.rates || {})),
+        locs: (data.budgetLocs && typeof data.budgetLocs === 'object')
+          ? JSON.parse(JSON.stringify(data.budgetLocs))
+          : JSON.parse(JSON.stringify(localBudgetData.locs || {})),
+        ads: (data.budgetAds && typeof data.budgetAds === 'object')
+          ? JSON.parse(JSON.stringify(data.budgetAds))
+          : JSON.parse(JSON.stringify(localBudgetData.ads || {}))
       };
-      budgetCalcRows = Array.isArray(data.budgetCalcRows) ? [...data.budgetCalcRows] : [];
+      budgetCalcRows = Array.isArray(data.budgetCalcRows)
+        ? [...data.budgetCalcRows]
+        : (Array.isArray(localBudgetLayouts.calcRows) ? [...localBudgetLayouts.calcRows] : []);
+      const localDaily = localBudgetLayouts.dailyCarrierRows || {};
       budgetDailyCarrierRows = {
-        SK: (data.budgetDailyCarrierRows && Array.isArray(data.budgetDailyCarrierRows.SK)) ? [...data.budgetDailyCarrierRows.SK] : [],
-        KT: (data.budgetDailyCarrierRows && Array.isArray(data.budgetDailyCarrierRows.KT)) ? [...data.budgetDailyCarrierRows.KT] : [],
-        LG: (data.budgetDailyCarrierRows && Array.isArray(data.budgetDailyCarrierRows.LG)) ? [...data.budgetDailyCarrierRows.LG] : []
+        SK: (data.budgetDailyCarrierRows && Array.isArray(data.budgetDailyCarrierRows.SK)) ? [...data.budgetDailyCarrierRows.SK] : (Array.isArray(localDaily.SK) ? [...localDaily.SK] : []),
+        KT: (data.budgetDailyCarrierRows && Array.isArray(data.budgetDailyCarrierRows.KT)) ? [...data.budgetDailyCarrierRows.KT] : (Array.isArray(localDaily.KT) ? [...localDaily.KT] : []),
+        LG: (data.budgetDailyCarrierRows && Array.isArray(data.budgetDailyCarrierRows.LG)) ? [...data.budgetDailyCarrierRows.LG] : (Array.isArray(localDaily.LG) ? [...localDaily.LG] : [])
       };
+      const localAdOrders = localBudgetLayouts.adCarrierOrders || {};
       budgetAdCarrierOrders = {
-        SK: (data.budgetAdCarrierOrders && Array.isArray(data.budgetAdCarrierOrders.SK)) ? [...data.budgetAdCarrierOrders.SK] : [],
-        KT: (data.budgetAdCarrierOrders && Array.isArray(data.budgetAdCarrierOrders.KT)) ? [...data.budgetAdCarrierOrders.KT] : [],
-        LG: (data.budgetAdCarrierOrders && Array.isArray(data.budgetAdCarrierOrders.LG)) ? [...data.budgetAdCarrierOrders.LG] : []
+        SK: (data.budgetAdCarrierOrders && Array.isArray(data.budgetAdCarrierOrders.SK)) ? [...data.budgetAdCarrierOrders.SK] : (Array.isArray(localAdOrders.SK) ? [...localAdOrders.SK] : []),
+        KT: (data.budgetAdCarrierOrders && Array.isArray(data.budgetAdCarrierOrders.KT)) ? [...data.budgetAdCarrierOrders.KT] : (Array.isArray(localAdOrders.KT) ? [...localAdOrders.KT] : []),
+        LG: (data.budgetAdCarrierOrders && Array.isArray(data.budgetAdCarrierOrders.LG)) ? [...data.budgetAdCarrierOrders.LG] : (Array.isArray(localAdOrders.LG) ? [...localAdOrders.LG] : [])
       };
-      budgetKnownDeviceIds = Array.isArray(data.budgetKnownDeviceIds) ? [...data.budgetKnownDeviceIds] : [];
+      budgetKnownDeviceIds = Array.isArray(data.budgetKnownDeviceIds)
+        ? [...data.budgetKnownDeviceIds]
+        : (Array.isArray(localBudgetLayouts.knownDeviceIds) ? [...localBudgetLayouts.knownDeviceIds] : []);
 
       syncBudgetRowsWithDevices(false);
       saveBudgetLocalBackup(sId);
@@ -9210,7 +9247,7 @@ service cloud.firestore {
         budgetUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
-      return db.collection('stores').doc(sId).set(payload, { merge: true })
+      const savePromise = db.collection('stores').doc(sId).set(payload, { merge: true })
         .then(() => {
           if (!isCloudQuotaExhausted && !isCloudPermissionError) {
             setSyncStatus('online', '클라우드 동기화 완료');
@@ -9225,6 +9262,8 @@ service cloud.firestore {
             handleCloudSyncError(err, '저가·키즈 데이터 저장');
           }
         });
+      lastBudgetSavePromiseByStore[sId] = savePromise;
+      return savePromise;
     }
 
     function scheduleBudgetStoreSave(category = '', description = '', delayMs = 400) {
@@ -10837,6 +10876,15 @@ service cloud.firestore {
         tgtSelect.value = firstOther.id;
       }
 
+      const budgetKidsChk = document.getElementById('copyBudgetKidsCheck');
+      const condChk = document.getElementById('copyConditionCheck');
+      const s26Chk = document.getElementById('copyS26HikeCheck');
+      const orderChk = document.getElementById('copyOrderCheck');
+      if (budgetKidsChk) budgetKidsChk.checked = true;
+      if (condChk) condChk.checked = true;
+      if (s26Chk) s26Chk.checked = true;
+      if (orderChk) orderChk.checked = false;
+
       modal.classList.remove('hidden');
     }
 
@@ -10866,20 +10914,31 @@ service cloud.firestore {
 
       const scopeRadio = document.querySelector('input[name="copyCarrierScope"]:checked');
       const scope = scopeRadio ? scopeRadio.value : 'all';
-      const copyConditions = document.getElementById('copyConditionCheck').checked;
-      const copyOrder = document.getElementById('copyOrderCheck').checked;
+      const copyBudgetKids = document.getElementById('copyBudgetKidsCheck') ? document.getElementById('copyBudgetKidsCheck').checked : true;
+      const copyConditions = document.getElementById('copyConditionCheck') ? document.getElementById('copyConditionCheck').checked : true;
+      const copyS26Hike = document.getElementById('copyS26HikeCheck') ? document.getElementById('copyS26HikeCheck').checked : true;
+      const copyOrder = document.getElementById('copyOrderCheck') ? document.getElementById('copyOrderCheck').checked : false;
 
       const srcName = getStoreMeta(srcStore).name;
       const tgtName = getStoreMeta(tgtStore).name;
       const carriersToCopy = scope === 'all' ? ['SK', 'KT', 'LG'] : [activeInputCarrier];
       const carriersLabel = scope === 'all' ? '전체 통신사(SK·KT·LG)' : `${activeInputCarrier} 통신사만`;
+      const isBothStandardStores = (srcStore !== 'test2' && tgtStore !== 'test2');
+      const shouldCopyBudgetKids = copyBudgetKids && isBothStandardStores;
+      const shouldCopyBudgetOrder = copyOrder && isBothStandardStores;
+
+      const confirmOptList = ['상단 플래그십 단가/단가처'];
+      if (shouldCopyBudgetKids) confirmOptList.push('저가 A기종·키즈폰 단가/단가처');
+      if (copyConditions) confirmOptList.push('부가조건(요금제명·가격·부가서비스·올부가할인·키즈요금제)');
+      if (copyS26Hike) confirmOptList.push('갤럭시 S26 출고가인상반영');
+      if (copyOrder) confirmOptList.push('단가표 행 배치 순서(구분선 포함)');
 
       const confirmMsg = `📋 [대리점 단가 복사 확인]\n\n` +
         `• 출발 매장: ${srcName}\n` +
         `• 도착 매장: ${tgtName}\n` +
         `• 복사 통신사: ${carriersLabel}\n` +
-        `• 부가 옵션: ${copyConditions ? '부가조건 포함, ' : ''}${copyOrder ? '단가표 순서 동일화' : '단가/단가처'}\n\n` +
-        `${tgtName}의 기존 해당 단가가 ${srcName} 단가로 덮어씌워집니다.\n정말 복사하여 동기화하시겠습니까?`;
+        `• 복사 항목: ${confirmOptList.join(', ')}\n\n` +
+        `${tgtName}의 기존 해당 단가·설정이 ${srcName} 기준으로 덮어씌워집니다.\n(받는 매장의 광고가격·시세표 설정·제휴카드는 유지됩니다)\n\n정말 복사하여 동기화하시겠습니까?`;
 
       if (!confirm(confirmMsg)) return;
 
@@ -10887,80 +10946,241 @@ service cloud.firestore {
         setSyncStatus('syncing', '단가 복사 동기화 중...');
 
         // 0. 출발/도착 매장 미저장 타이머 및 진행 중 저장 충돌 방지
-        if (storeSaveTimer && pendingStoreSaveMeta) {
-          if (pendingStoreSaveMeta.storeId === srcStore && srcStore !== currentStoreId) {
-            await flushPendingStoreSave(srcStore);
-          } else if (pendingStoreSaveMeta.storeId === tgtStore && tgtStore === currentStoreId) {
-            clearTimeout(storeSaveTimer);
-            storeSaveTimer = null;
-            pendingStoreSaveMeta = null;
-          }
+        const hasSrcMainPending = !!(storeSaveTimer && pendingStoreSaveMeta && pendingStoreSaveMeta.storeId === srcStore);
+        const hasSrcBudgetPending = !!(typeof budgetStoreSaveTimer !== 'undefined' && budgetStoreSaveTimer && pendingBudgetSaveMeta && pendingBudgetSaveMeta.storeId === srcStore);
+        if (hasSrcMainPending || hasSrcBudgetPending) {
+          await flushPendingStoreSave(srcStore);
         }
-        if (srcStore !== currentStoreId && lastStoreSavePromiseByStore[srcStore]) {
+        if (storeSaveTimer && pendingStoreSaveMeta && pendingStoreSaveMeta.storeId === tgtStore) {
+          clearTimeout(storeSaveTimer);
+          storeSaveTimer = null;
+          pendingStoreSaveMeta = null;
+        }
+        if (typeof budgetStoreSaveTimer !== 'undefined' && budgetStoreSaveTimer && pendingBudgetSaveMeta && pendingBudgetSaveMeta.storeId === tgtStore) {
+          clearTimeout(budgetStoreSaveTimer);
+          budgetStoreSaveTimer = null;
+          pendingBudgetSaveMeta = null;
+        }
+        if (lastStoreSavePromiseByStore[srcStore]) {
           try { await lastStoreSavePromiseByStore[srcStore]; } catch (e) {}
+        }
+        if (typeof lastBudgetSavePromiseByStore !== 'undefined' && lastBudgetSavePromiseByStore[srcStore]) {
+          try { await lastBudgetSavePromiseByStore[srcStore]; } catch (e) {}
         }
         if (lastStoreSavePromiseByStore[tgtStore]) {
           try { await lastStoreSavePromiseByStore[tgtStore]; } catch (e) {}
         }
+        if (typeof lastBudgetSavePromiseByStore !== 'undefined' && lastBudgetSavePromiseByStore[tgtStore]) {
+          try { await lastBudgetSavePromiseByStore[tgtStore]; } catch (e) {}
+        }
+
+        const defConds = (typeof getDefaultCarrierConditions === 'function') ? getDefaultCarrierConditions() : {};
+        const defPlanNames = { SK: '베스트 109', KT: '초이스 더블', LG: '프리미어 슈퍼' };
+        const isBudgetFn = (d) => (typeof isBudgetOrKidsDevice === 'function' && isBudgetOrKidsDevice(d));
 
         // 1. Fetch Source Data
         let srcRates = {}, srcLocs = {}, srcConds = {}, srcRows = {};
+        let srcBudgetRates = {}, srcBudgetLocs = {}, srcBudgetDailyRows = {};
+        let srcAllAddDiscounts = { SK: 15, KT: 15, LG: 15 };
+        let srcS26Hike = { SK: false, KT: false, LG: false };
+        let srcKidsPlans = (typeof getDefaultPosterKidsPlans === 'function') ? getDefaultPosterKidsPlans() : null;
+
         if (srcStore === currentStoreId) {
           devices.forEach(d => {
             srcRates[d.id] = JSON.parse(JSON.stringify(d.rate || {}));
             srcLocs[d.id] = JSON.parse(JSON.stringify(d.loc || {}));
           });
-          srcConds = JSON.parse(JSON.stringify(carrierConditions));
-          srcRows = JSON.parse(JSON.stringify(dailyCarrierRows));
+          srcConds = JSON.parse(JSON.stringify(carrierConditions || {}));
+          srcRows = JSON.parse(JSON.stringify(dailyCarrierRows || {}));
+          srcBudgetRates = JSON.parse(JSON.stringify((budgetStoreData && budgetStoreData.rates) || {}));
+          srcBudgetLocs = JSON.parse(JSON.stringify((budgetStoreData && budgetStoreData.locs) || {}));
+          srcBudgetDailyRows = JSON.parse(JSON.stringify(budgetDailyCarrierRows || { SK: [], KT: [], LG: [] }));
+          srcAllAddDiscounts = {
+            SK: (allAddDiscounts && allAddDiscounts.SK !== undefined) ? Number(allAddDiscounts.SK) : 15,
+            KT: (allAddDiscounts && allAddDiscounts.KT !== undefined) ? Number(allAddDiscounts.KT) : 15,
+            LG: (allAddDiscounts && allAddDiscounts.LG !== undefined) ? Number(allAddDiscounts.LG) : 15
+          };
+          srcS26Hike = {
+            SK: !!(storeS26Hike && storeS26Hike.SK),
+            KT: !!(storeS26Hike && storeS26Hike.KT),
+            LG: !!(storeS26Hike && storeS26Hike.LG)
+          };
+          if (typeof normalizePosterKidsPlans === 'function') {
+            srcKidsPlans = normalizePosterKidsPlans(posterKidsPlans);
+          }
         } else {
           const srcDoc = await db.collection('stores').doc(srcStore).get();
           if (!srcDoc.exists) throw new Error(`${srcName} 데이터가 클라우드에 존재하지 않습니다.`);
-          const dData = srcDoc.data();
+          const dData = srcDoc.data() || {};
           srcRates = dData.rates || {};
           srcLocs = dData.locs || {};
           srcConds = dData.carrierConditions || {};
           srcRows = dData.dailyCarrierRows || {};
+          srcBudgetRates = dData.budgetRates || {};
+          srcBudgetLocs = dData.budgetLocs || {};
+          srcBudgetDailyRows = dData.budgetDailyCarrierRows || {};
+          srcAllAddDiscounts = {
+            SK: (dData.allAddDiscounts && dData.allAddDiscounts.SK !== undefined) ? Number(dData.allAddDiscounts.SK) : 15,
+            KT: (dData.allAddDiscounts && dData.allAddDiscounts.KT !== undefined) ? Number(dData.allAddDiscounts.KT) : 15,
+            LG: (dData.allAddDiscounts && dData.allAddDiscounts.LG !== undefined) ? Number(dData.allAddDiscounts.LG) : 15
+          };
+          srcS26Hike = {
+            SK: !!(dData.s26HikeMap && dData.s26HikeMap.SK),
+            KT: !!(dData.s26HikeMap && dData.s26HikeMap.KT),
+            LG: !!(dData.s26HikeMap && dData.s26HikeMap.LG)
+          };
+          if (typeof normalizePosterKidsPlans === 'function') {
+            const rawSrcKidsPlans = dData.kidsPlans || (dData.posterSettings && dData.posterSettings.kidsPlans) || null;
+            srcKidsPlans = normalizePosterKidsPlans(rawSrcKidsPlans);
+          }
         }
 
-        // 2. Fetch Target Data
+        // 2. Fetch Target Data (받는 매장의 광고가·시세표 테마·제휴카드·연락처 등은 절대 덮어쓰지 않음)
         const tgtDoc = await db.collection('stores').doc(tgtStore).get();
-        let tgtData = tgtDoc.exists ? tgtDoc.data() : {};
+        let tgtData = tgtDoc.exists ? (tgtDoc.data() || {}) : {};
         let tgtRates = tgtData.rates ? JSON.parse(JSON.stringify(tgtData.rates)) : {};
         let tgtLocs = tgtData.locs ? JSON.parse(JSON.stringify(tgtData.locs)) : {};
-        let tgtConds = tgtData.carrierConditions ? JSON.parse(JSON.stringify(tgtData.carrierConditions)) : {};
+        let tgtBudgetRates = tgtData.budgetRates ? JSON.parse(JSON.stringify(tgtData.budgetRates)) : {};
+        let tgtBudgetLocs = tgtData.budgetLocs ? JSON.parse(JSON.stringify(tgtData.budgetLocs)) : {};
+        let tgtBudgetDailyRows = tgtData.budgetDailyCarrierRows
+          ? JSON.parse(JSON.stringify(tgtData.budgetDailyCarrierRows))
+          : { SK: [], KT: [], LG: [] };
+        let tgtConds = tgtData.carrierConditions
+          ? JSON.parse(JSON.stringify(tgtData.carrierConditions))
+          : JSON.parse(JSON.stringify(defConds));
+        let tgtAllAddDiscounts = {
+          SK: (tgtData.allAddDiscounts && tgtData.allAddDiscounts.SK !== undefined) ? Number(tgtData.allAddDiscounts.SK) : 15,
+          KT: (tgtData.allAddDiscounts && tgtData.allAddDiscounts.KT !== undefined) ? Number(tgtData.allAddDiscounts.KT) : 15,
+          LG: (tgtData.allAddDiscounts && tgtData.allAddDiscounts.LG !== undefined) ? Number(tgtData.allAddDiscounts.LG) : 15
+        };
+        let tgtS26Hike = {
+          SK: !!(tgtData.s26HikeMap && tgtData.s26HikeMap.SK),
+          KT: !!(tgtData.s26HikeMap && tgtData.s26HikeMap.KT),
+          LG: !!(tgtData.s26HikeMap && tgtData.s26HikeMap.LG)
+        };
+        let tgtKidsPlans = (typeof normalizePosterKidsPlans === 'function')
+          ? normalizePosterKidsPlans(tgtData.kidsPlans || (tgtData.posterSettings && tgtData.posterSettings.kidsPlans) || null)
+          : null;
         let tgtDailyRows = tgtData.dailyCarrierRows ? JSON.parse(JSON.stringify(tgtData.dailyCarrierRows)) : {};
 
         // 3. Deep-merge for selected carriers
+        const flagshipDevices = devices.filter(d => d && d.id !== 'empty' && !isBudgetFn(d));
+        const budgetDevices = devices.filter(d => d && d.id !== 'empty' && isBudgetFn(d));
+        const budgetDeviceIdSet = new Set([
+          ...budgetDevices.map(d => d.id),
+          ...Object.keys(srcBudgetRates || {}),
+          ...Object.keys(srcBudgetLocs || {})
+        ]);
+        const copiedFlagshipIds = new Set();
+        const copiedBudgetIds = new Set();
+
         carriersToCopy.forEach(c => {
-          devices.forEach(d => {
+          // 3-1. 상단 플래그십 단가 및 단가처 (번이/기변)
+          flagshipDevices.forEach(d => {
             if (!tgtRates[d.id]) tgtRates[d.id] = { SK: { chg: 0, mnp: 0 }, KT: { chg: 0, mnp: 0 }, LG: { chg: 0, mnp: 0 } };
             if (!tgtLocs[d.id]) tgtLocs[d.id] = { SK: { chg: '도매', mnp: '도매' }, KT: { chg: '도매', mnp: '도매' }, LG: { chg: '도매', mnp: '도매' } };
 
             if (srcRates[d.id] && srcRates[d.id][c]) {
               tgtRates[d.id][c] = { ...srcRates[d.id][c] };
+              copiedFlagshipIds.add(d.id);
             }
             if (srcLocs[d.id] && srcLocs[d.id][c]) {
               tgtLocs[d.id][c] = { ...srcLocs[d.id][c] };
+              copiedFlagshipIds.add(d.id);
             }
           });
 
-          if (copyConditions && srcConds[c]) {
-            if (!tgtConds[c]) tgtConds[c] = {};
-            tgtConds[c] = { ...srcConds[c] };
+          // 3-2. (옵션 1) 저가 A기종 · 키즈폰 단가 및 단가처 (신규/번이만 복사, 광고가격/게시·숨김/선약 미접촉)
+          if (shouldCopyBudgetKids) {
+            budgetDeviceIdSet.forEach(bId => {
+              if (!tgtBudgetRates[bId]) {
+                tgtBudgetRates[bId] = { SK: { new: 0, mnp: 0 }, KT: { new: 0, mnp: 0 }, LG: { new: 0, mnp: 0 } };
+              }
+              if (!tgtBudgetLocs[bId]) {
+                tgtBudgetLocs[bId] = { SK: { new: '도매', mnp: '도매' }, KT: { new: '도매', mnp: '도매' }, LG: { new: '도매', mnp: '도매' } };
+              }
+
+              const srcBRateC = (srcBudgetRates[bId] && srcBudgetRates[bId][c]) || (srcRates[bId] && srcRates[bId][c]);
+              if (srcBRateC) {
+                tgtBudgetRates[bId][c] = {
+                  new: (srcBRateC.new !== undefined && srcBRateC.new !== null) ? srcBRateC.new : 0,
+                  mnp: (srcBRateC.mnp !== undefined && srcBRateC.mnp !== null) ? srcBRateC.mnp : 0
+                };
+                if (!tgtRates[bId]) tgtRates[bId] = { SK: { new: 0, mnp: 0, chg: 0 }, KT: { new: 0, mnp: 0, chg: 0 }, LG: { new: 0, mnp: 0, chg: 0 } };
+                tgtRates[bId][c] = { ...(tgtRates[bId][c] || {}), ...tgtBudgetRates[bId][c] };
+                copiedBudgetIds.add(bId);
+              }
+
+              const srcBLocC = (srcBudgetLocs[bId] && srcBudgetLocs[bId][c]) || (srcLocs[bId] && srcLocs[bId][c]);
+              if (srcBLocC) {
+                tgtBudgetLocs[bId][c] = {
+                  new: srcBLocC.new || '도매',
+                  mnp: srcBLocC.mnp || '도매'
+                };
+                if (!tgtLocs[bId]) tgtLocs[bId] = { SK: { new: '도매', mnp: '도매', chg: '도매' }, KT: { new: '도매', mnp: '도매', chg: '도매' }, LG: { new: '도매', mnp: '도매', chg: '도매' } };
+                tgtLocs[bId][c] = { ...(tgtLocs[bId][c] || {}), ...tgtBudgetLocs[bId][c] };
+                copiedBudgetIds.add(bId);
+              }
+            });
           }
 
+          // 3-3. (옵션 2) 통신사별 부가조건 일체 (요금제명·요금제가격·부가서비스·올부가 추가할인액·키즈 전용 요금제)
+          if (copyConditions) {
+            if (srcConds[c]) {
+              const mergedCond = { ...(defConds[c] || {}), ...srcConds[c] };
+              if (mergedCond.planName === undefined) {
+                mergedCond.planName = (typeof extractCleanPlanNameFromLegacy === 'function')
+                  ? extractCleanPlanNameFromLegacy(mergedCond.plan, defPlanNames[c] || '')
+                  : (defPlanNames[c] || '');
+              }
+              tgtConds[c] = mergedCond;
+            }
+            if (srcAllAddDiscounts[c] !== undefined) {
+              tgtAllAddDiscounts[c] = Number(srcAllAddDiscounts[c]);
+            }
+            if (isBothStandardStores && tgtKidsPlans && srcKidsPlans && srcKidsPlans[c]) {
+              tgtKidsPlans[c] = {
+                name: srcKidsPlans[c].name,
+                fee: srcKidsPlans[c].fee
+              };
+            }
+          }
+
+          // 3-4. (옵션 3) 갤럭시 S26 출고가인상반영 체크 상태
+          if (copyS26Hike) {
+            tgtS26Hike[c] = !!srcS26Hike[c];
+          }
+
+          // 3-5. (옵션 4) 단가표 행 배치 순서 (상단 플래그십 + 하단 저가·키즈폰, 구분선 포함)
           if (copyOrder) {
-            const rawRows = Array.isArray(srcRows[c]) ? srcRows[c] : devices.map(d => d.id);
+            const rawRows = Array.isArray(srcRows[c]) ? srcRows[c] : flagshipDevices.map(d => d.id);
             tgtDailyRows[c] = rawRows.filter(id => id === 'empty' || devices.some(d => d.id === id));
+
+            if (shouldCopyBudgetOrder) {
+              const rawBudgetRows = Array.isArray(srcBudgetDailyRows[c]) ? srcBudgetDailyRows[c] : [];
+              tgtBudgetDailyRows[c] = rawBudgetRows.filter(id => id === 'empty' || budgetDeviceIdSet.has(id));
+            }
           }
         });
 
-        // 4. Save to target store in Firestore
+        if (copyConditions && isBothStandardStores && tgtKidsPlans && srcKidsPlans && scope === 'all' && srcKidsPlans.period) {
+          tgtKidsPlans.period = srcKidsPlans.period;
+        }
+        if (copyConditions && isBothStandardStores && tgtKidsPlans && typeof normalizePosterKidsPlans === 'function') {
+          tgtKidsPlans = normalizePosterKidsPlans(tgtKidsPlans);
+        }
+
+        // 4. Save to target store in Firestore (선택된 옵션 필드만 선택적으로 반영)
         const copySyncId = 'copy_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         const mergedTargetKnownIds = [...new Set([
           ...(Array.isArray(tgtData.knownDeviceIds) ? tgtData.knownDeviceIds : []),
           ...devices.map(d => d.id)
         ])];
+        const mergedTargetBudgetKnownIds = [...new Set([
+          ...(Array.isArray(tgtData.budgetKnownDeviceIds) ? tgtData.budgetKnownDeviceIds : []),
+          ...budgetDevices.map(d => d.id)
+        ])];
+
         const payload = {
           storeId: tgtStore,
           storeName: tgtName,
@@ -10971,51 +11191,173 @@ service cloud.firestore {
           rates: tgtRates,
           locs: tgtLocs
         };
-        if (copyConditions) payload.carrierConditions = tgtConds;
-        if (copyOrder) payload.dailyCarrierRows = tgtDailyRows;
+        if (shouldCopyBudgetKids) {
+          payload.budgetRates = tgtBudgetRates;
+          payload.budgetLocs = tgtBudgetLocs;
+          payload.budgetKnownDeviceIds = mergedTargetBudgetKnownIds;
+        }
+        if (copyConditions) {
+          payload.carrierConditions = tgtConds;
+          payload.allAddDiscounts = tgtAllAddDiscounts;
+          if (isBothStandardStores && tgtKidsPlans) {
+            payload.kidsPlans = tgtKidsPlans;
+            // 받는 매장에 기존 posterSettings가 이미 존재할 때만 kidsPlans 하위 필드만 안전 병합 (테마/제목/행순서 등 보존)
+            if (tgtData.posterSettings && typeof tgtData.posterSettings === 'object' && Object.keys(tgtData.posterSettings).length > 0) {
+              payload.posterSettings = {
+                ...JSON.parse(JSON.stringify(tgtData.posterSettings)),
+                kidsPlans: tgtKidsPlans
+              };
+            }
+          }
+        }
+        if (copyS26Hike) {
+          payload.s26HikeMap = tgtS26Hike;
+        }
+        if (copyOrder) {
+          payload.dailyCarrierRows = tgtDailyRows;
+          if (shouldCopyBudgetOrder) {
+            payload.budgetDailyCarrierRows = tgtBudgetDailyRows;
+            payload.budgetKnownDeviceIds = mergedTargetBudgetKnownIds;
+          }
+        }
 
         await db.collection('stores').doc(tgtStore).set(payload, { merge: true });
 
-        // 받는 매장의 로컬 스토리지 백업도 즉시 최신화 (매장 전환/새로고침 시 구형 캐시 방지)
+        // 받는 매장의 로컬 스토리지 백업도 즉시 최신화 (매장 전환/새로고침 시 구형 캐시 방지, 미복사 항목/광고가격 보존)
         try {
           localStorage.setItem('phone_rates_backup_' + tgtStore, JSON.stringify(tgtRates));
           localStorage.setItem('phone_locs_backup_' + tgtStore, JSON.stringify(tgtLocs));
-          if (copyConditions) localStorage.setItem('phone_carrier_conditions_' + tgtStore, JSON.stringify(tgtConds));
-          if (copyOrder) localStorage.setItem('phone_daily_carrier_rows_' + tgtStore, JSON.stringify(tgtDailyRows));
+          if (shouldCopyBudgetKids) {
+            let existingLocalBudget = { rates: {}, locs: {}, ads: {} };
+            try {
+              const rawLocalB = localStorage.getItem('phone_budget_store_data_' + tgtStore);
+              if (rawLocalB) existingLocalBudget = JSON.parse(rawLocalB) || existingLocalBudget;
+            } catch (e) {}
+            const preservedAds = (tgtData.budgetAds && typeof tgtData.budgetAds === 'object')
+              ? tgtData.budgetAds
+              : (existingLocalBudget.ads || {});
+            localStorage.setItem('phone_budget_store_data_' + tgtStore, JSON.stringify({
+              rates: tgtBudgetRates,
+              locs: tgtBudgetLocs,
+              ads: preservedAds
+            }));
+          }
+          if (copyConditions) {
+            localStorage.setItem('phone_carrier_conditions_' + tgtStore, JSON.stringify(tgtConds));
+            localStorage.setItem('phone_all_add_discounts_' + tgtStore, JSON.stringify(tgtAllAddDiscounts));
+            if (isBothStandardStores && tgtKidsPlans) {
+              localStorage.setItem('phone_poster_kids_plans_' + tgtStore, JSON.stringify(tgtKidsPlans));
+              try {
+                const rawPosterCustom = localStorage.getItem('phone_ad_poster_custom_' + tgtStore);
+                if (rawPosterCustom) {
+                  const parsedPosterCustom = JSON.parse(rawPosterCustom);
+                  if (parsedPosterCustom && typeof parsedPosterCustom === 'object') {
+                    parsedPosterCustom.kidsPlans = tgtKidsPlans;
+                    localStorage.setItem('phone_ad_poster_custom_' + tgtStore, JSON.stringify(parsedPosterCustom));
+                  }
+                }
+              } catch (e) {}
+            }
+          }
+          if (copyS26Hike) {
+            localStorage.setItem('phone_s26_hike_' + tgtStore, JSON.stringify(tgtS26Hike));
+          }
+          if (copyOrder) {
+            localStorage.setItem('phone_daily_carrier_rows_' + tgtStore, JSON.stringify(tgtDailyRows));
+            if (shouldCopyBudgetOrder) {
+              let existingLocalLayouts = { calcRows: [], dailyCarrierRows: { SK: [], KT: [], LG: [] }, adCarrierOrders: { SK: [], KT: [], LG: [] }, knownDeviceIds: [] };
+              try {
+                const rawLocalL = localStorage.getItem('phone_budget_layouts_' + tgtStore);
+                if (rawLocalL) existingLocalLayouts = JSON.parse(rawLocalL) || existingLocalLayouts;
+              } catch (e) {}
+              localStorage.setItem('phone_budget_layouts_' + tgtStore, JSON.stringify({
+                calcRows: Array.isArray(tgtData.budgetCalcRows) ? tgtData.budgetCalcRows : (existingLocalLayouts.calcRows || []),
+                dailyCarrierRows: tgtBudgetDailyRows,
+                adCarrierOrders: (tgtData.budgetAdCarrierOrders && typeof tgtData.budgetAdCarrierOrders === 'object') ? tgtData.budgetAdCarrierOrders : (existingLocalLayouts.adCarrierOrders || { SK: [], KT: [], LG: [] }),
+                knownDeviceIds: mergedTargetBudgetKnownIds
+              }));
+            }
+          }
         } catch (e) {}
 
-        // 5. Audit History Log
-        const optLabels = ['단가/단가처'];
-        if (copyConditions) optLabels.push('부가조건');
-        if (copyOrder) optLabels.push('단가표 행 배치순서');
-        const auditDesc = `[${srcName} → ${tgtName}] ${carriersLabel} ${optLabels.join(' · ')} 복사 적용`;
+        // 5. 복사 완료 요약 문구 & Audit History Log
+        const summaryParts = [`플래그십 ${copiedFlagshipIds.size}종`];
+        if (shouldCopyBudgetKids) summaryParts.push(`저가/키즈 ${copiedBudgetIds.size}종`);
+        const extraTags = [];
+        if (copyConditions) extraTags.push('부가조건');
+        if (copyS26Hike) extraTags.push('S26인상');
+        if (copyOrder) extraTags.push('행순서');
+        if (extraTags.length > 0) summaryParts.push(`${extraTags.join('/')} 반영`);
+
+        const copySummaryText = `${srcName} → ${tgtName} 복사 완료 (${summaryParts.join(' · ')})`;
+        const auditDetailTags = ['플래그십 단가/단가처'];
+        if (shouldCopyBudgetKids) auditDetailTags.push(`저가·키즈 단가/단가처(${copiedBudgetIds.size}종)`);
+        if (copyConditions) auditDetailTags.push('부가조건(요금제·부가서비스·올부가할인·키즈요금제)');
+        if (copyS26Hike) auditDetailTags.push('S26 출고가인상반영');
+        if (copyOrder) auditDetailTags.push('단가표 행 배치순서(상단+하단)');
+        const auditDesc = `[${srcName} → ${tgtName}] ${carriersLabel} · ${auditDetailTags.join(' · ')} (플래그십 ${copiedFlagshipIds.size}종${shouldCopyBudgetKids ? ` / 저가·키즈 ${copiedBudgetIds.size}종` : ''})`;
         logAudit('대리점 단가 복사', auditDesc);
 
         // 6. If target store is currently viewed by Master, update local memory & re-render!
         if (currentStoreId === tgtStore) {
           lastAppliedCopySyncIdByStore[tgtStore] = copySyncId;
           knownDeviceIds = mergedTargetKnownIds;
-          devices.forEach(d => {
+          flagshipDevices.forEach(d => {
             if (tgtRates[d.id]) d.rate = JSON.parse(JSON.stringify(tgtRates[d.id]));
             if (tgtLocs[d.id]) d.loc = JSON.parse(JSON.stringify(tgtLocs[d.id]));
           });
+          if (shouldCopyBudgetKids) {
+            budgetStoreData.rates = JSON.parse(JSON.stringify(tgtBudgetRates));
+            budgetStoreData.locs = JSON.parse(JSON.stringify(tgtBudgetLocs));
+            budgetKnownDeviceIds = mergedTargetBudgetKnownIds;
+            budgetDevices.forEach(d => {
+              if (tgtRates[d.id]) d.rate = JSON.parse(JSON.stringify(tgtRates[d.id]));
+              if (tgtLocs[d.id]) d.loc = JSON.parse(JSON.stringify(tgtLocs[d.id]));
+            });
+            if (typeof syncBudgetRowsWithDevices === 'function') syncBudgetRowsWithDevices(false);
+          }
           if (copyConditions) {
             carrierConditions = JSON.parse(JSON.stringify(tgtConds));
+            allAddDiscounts.SK = Number(tgtAllAddDiscounts.SK);
+            allAddDiscounts.KT = Number(tgtAllAddDiscounts.KT);
+            allAddDiscounts.LG = Number(tgtAllAddDiscounts.LG);
             if (typeof syncCarrierConditionInputs === 'function') syncCarrierConditionInputs();
+            if (typeof syncDiscountInputs === 'function') syncDiscountInputs();
+            if (isBothStandardStores && tgtKidsPlans) {
+              posterKidsPlans = JSON.parse(JSON.stringify(tgtKidsPlans));
+              if (typeof renderPosterKidsPlanTable === 'function') renderPosterKidsPlanTable();
+            }
+          }
+          if (copyS26Hike) {
+            storeS26Hike = {
+              SK: !!tgtS26Hike.SK,
+              KT: !!tgtS26Hike.KT,
+              LG: !!tgtS26Hike.LG
+            };
           }
           if (copyOrder) {
             dailyCarrierRows = JSON.parse(JSON.stringify(tgtDailyRows));
             ['SK', 'KT', 'LG'].forEach(c => {
-              if (!Array.isArray(dailyCarrierRows[c])) dailyCarrierRows[c] = devices.map(d => d.id);
+              if (!Array.isArray(dailyCarrierRows[c])) dailyCarrierRows[c] = flagshipDevices.map(d => d.id);
             });
+            if (shouldCopyBudgetOrder) {
+              budgetDailyCarrierRows = JSON.parse(JSON.stringify(tgtBudgetDailyRows));
+              if (typeof syncBudgetRowsWithDevices === 'function') syncBudgetRowsWithDevices(false);
+            }
           }
           if (typeof saveStoreLocalBackups === 'function') saveStoreLocalBackups(tgtStore);
+          if ((shouldCopyBudgetKids || shouldCopyBudgetOrder) && typeof saveBudgetLocalBackup === 'function') {
+            saveBudgetLocalBackup(tgtStore);
+          }
           render();
         }
 
         closeCopyPriceModal();
         setSyncStatus('online', '클라우드 동기화 완료');
-        alert(`✅ [단가 복사 완료]\n\n${srcName}의 ${carriersLabel} 대리점 단가가 ${tgtName}에 성공적으로 복사·적용되었습니다!`);
+        if (typeof showGeneralToast === 'function') {
+          showGeneralToast(`✅ ${copySummaryText}`);
+        }
+        alert(`✅ [단가 복사 완료]\n\n${copySummaryText}\n• 적용 범위: ${carriersLabel}\n• 받는 매장의 광고가격·시세표 설정·제휴카드는 그대로 보존되었습니다.`);
       } catch (err) {
         console.error("Error executing price copy:", err);
         alert('단가 복사 중 오류가 발생했습니다: ' + err.message);
@@ -12250,6 +12592,22 @@ service cloud.firestore {
       } else if (typeof loadAdPosterSettings === 'function') {
         loadAdPosterSettings(currentStoreId);
       }
+      // 매장 간 복사 등으로 전달된 키즈폰 전용 요금제 조건 동기화 (시세표 테마/제목/기타 설정 훼손 없음)
+      if (currentStoreId !== 'test2' && data.kidsPlans && typeof data.kidsPlans === 'object' && typeof normalizePosterKidsPlans === 'function') {
+        posterKidsPlans = normalizePosterKidsPlans(data.kidsPlans);
+        try {
+          localStorage.setItem(`phone_poster_kids_plans_${currentStoreId}`, JSON.stringify(posterKidsPlans));
+          const rawPosterCustom = localStorage.getItem(`phone_ad_poster_custom_${currentStoreId}`);
+          if (rawPosterCustom) {
+            const parsedPosterCustom = JSON.parse(rawPosterCustom);
+            if (parsedPosterCustom && typeof parsedPosterCustom === 'object') {
+              parsedPosterCustom.kidsPlans = posterKidsPlans;
+              localStorage.setItem(`phone_ad_poster_custom_${currentStoreId}`, JSON.stringify(parsedPosterCustom));
+            }
+          }
+        } catch (e) {}
+        if (typeof renderPosterKidsPlanTable === 'function') renderPosterKidsPlanTable();
+      }
       if (data.detailSettings && typeof applyStoreDetailSettings === 'function') {
         applyStoreDetailSettings(data.detailSettings);
       } else if (typeof loadDetailSettings === 'function') {
@@ -12268,6 +12626,11 @@ service cloud.firestore {
       }
 
       render();
+      if (currentTab === 'detail' && typeof renderDetailSheet === 'function') {
+        renderDetailSheet();
+      } else if (currentTab === 'adtable' && typeof renderAdPosterTable === 'function') {
+        renderAdPosterTable();
+      }
     }
 
     function schedulePendingRemoteCopyApply(storeId, data, retryCount = 0) {
@@ -12290,7 +12653,8 @@ service cloud.firestore {
           activeEl.isContentEditable ||
           activeEl.getAttribute('contenteditable') === 'true'
         );
-        if (!isTyping && !storeSaveTimer) {
+        const hasPendingLocalSave = !!storeSaveTimer || !!(typeof budgetStoreSaveTimer !== 'undefined' && budgetStoreSaveTimer);
+        if (!isTyping && !hasPendingLocalSave) {
           const payload = pendingRemoteCopyData.data;
           pendingRemoteCopyData = null;
           if (payload && payload.lastCopySyncId) {
@@ -12363,11 +12727,12 @@ service cloud.firestore {
               activeEl.isContentEditable ||
               activeEl.getAttribute('contenteditable') === 'true'
             );
-            const isUserInteracting = !isFirstLoadForStore && (isTyping || (Date.now() - lastUserActionTime < 3000) || !!storeSaveTimer);
+            const hasPendingLocalSave = !!storeSaveTimer || !!(typeof budgetStoreSaveTimer !== 'undefined' && budgetStoreSaveTimer);
+            const isUserInteracting = !isFirstLoadForStore && (isTyping || (Date.now() - lastUserActionTime < 3000) || hasPendingLocalSave);
             const incomingCopySyncId = data.lastCopySyncId || '';
             const isNewMasterCopy = !isFirstLoadForStore && !!incomingCopySyncId && incomingCopySyncId !== lastAppliedCopySyncIdByStore[subscribedStoreId];
 
-            if (isFirstLoadForStore || (isNewMasterCopy && !isTyping && !storeSaveTimer) || !isUserInteracting) {
+            if (isFirstLoadForStore || (isNewMasterCopy && !isTyping && !hasPendingLocalSave) || !isUserInteracting) {
               clearPendingRemoteCopy();
               if (incomingCopySyncId) lastAppliedCopySyncIdByStore[subscribedStoreId] = incomingCopySyncId;
               applyFullStoreSnapshotData(data);
@@ -12604,19 +12969,22 @@ service cloud.firestore {
           }
         }
       }
-      if (typeof flushPendingBudgetStoreSave === 'function') {
-        flushPendingBudgetStoreSave(targetStoreId);
-      }
+      const budgetFlushPromise = (typeof flushPendingBudgetStoreSave === 'function')
+        ? flushPendingBudgetStoreSave(targetStoreId)
+        : Promise.resolve();
+      let mainFlushPromise = null;
       if (storeSaveTimer) {
         clearTimeout(storeSaveTimer);
         storeSaveTimer = null;
         const meta = pendingStoreSaveMeta || {};
         pendingStoreSaveMeta = null;
         const sId = meta.storeId || targetStoreId || currentStoreId;
-        return executeStoreSave(sId, meta.category || '', meta.description || '');
+        mainFlushPromise = executeStoreSave(sId, meta.category || '', meta.description || '');
+      } else {
+        const sId = targetStoreId || currentStoreId;
+        mainFlushPromise = lastStoreSavePromiseByStore[sId] || Promise.resolve();
       }
-      const sId = targetStoreId || currentStoreId;
-      return lastStoreSavePromiseByStore[sId] || Promise.resolve();
+      return Promise.all([budgetFlushPromise, mainFlushPromise]);
     }
 
     function scheduleStoreSave(category = '', description = '', delayMs = 400) {
@@ -13709,6 +14077,16 @@ service cloud.firestore {
 
     // ==================== 5.6. 사이트 업데이트 내역 모달 ====================
     const SITE_UPDATES_DATA = [
+      {
+        date: '2026. 12. 12',
+        tag: '기능 개선',
+        title: '대리점 단가 매장 간 복사 기능 전면 보강 (저가·키즈폰 · 부가조건 · S26 인상반영 · 행 순서 선택 복사)',
+        items: [
+          '대리점 단가 매장 간 복사 창에 부가 복사 옵션 4종([저가 A기종·키즈폰 단가 및 단가처(신규/번이)], [통신사별 부가조건(요금제명·요금제가격·부가서비스·올부가 추가할인액·키즈 전용 요금제)], [갤럭시 S26 출고가인상반영 체크 설정], [단가표 상단·하단 행 배치 순서(구분선 포함)])을 명확히 구분해 원하는 항목만 정확히 선택 복사할 수 있도록 개편했습니다.',
+          '복사 시 받는 매장의 기존 광고가격(일반 및 키즈폰 게시·숨김·선약 상태), 시세표 테마·설정, 시세상세내역 설정, 제휴카드 설정 및 연락처는 절대 덮어쓰지 않고 안전하게 보존되도록 보호 로직을 강화했습니다.',
+          '복사 완료 시 받는 매장의 화면과 로컬 저장소에도 새로 추가된 항목(저가·키즈 단가/단가처/행순서, S26 인상 설정, 올부가 할인액, 요금제명, 키즈 전용 요금제)이 실시간으로 즉시 동기화되며, 복사 결과 요약 알림(복사 기종 수 및 반영 옵션)과 상세 감사 기록이 함께 남도록 개선했습니다.'
+        ]
+      },
       {
         date: '2026. 12. 12',
         tag: '기능 개선',
@@ -22842,6 +23220,7 @@ JSON 규격:
           const actor = currentRole === 'master' ? '본사 (마스터)' : currentStoreName;
           db.collection('stores').doc(storeKey).set({
             posterSettings: settings,
+            kidsPlans: settings.kidsPlans,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
             updatedBy: actor
           }, { merge: true })
@@ -22937,8 +23316,12 @@ JSON 규격:
 
           if (document.getElementById('posterPlanTableBody') && s.planHtml) document.getElementById('posterPlanTableBody').innerHTML = s.planHtml;
           if (s.themeColor) themeColor = s.themeColor;
-          if (s.vasData && Array.isArray(s.vasData)) posterVasData = s.vasData;
-          if (s.vasEtcText) posterVasEtcText = s.vasEtcText;
+          if (s.vasData && Array.isArray(s.vasData)) {
+            posterVasData = s.vasData;
+          } else if (typeof getDefaultPosterVasData === 'function') {
+            posterVasData = JSON.parse(JSON.stringify(getDefaultPosterVasData()));
+          }
+          if (s.vasEtcText !== undefined) posterVasEtcText = s.vasEtcText;
           if (s.showKidsSection !== undefined) {
             isPosterKidsEnabled = !!s.showKidsSection;
           } else {
