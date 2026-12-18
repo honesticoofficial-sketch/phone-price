@@ -1964,7 +1964,7 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-          <button onclick="copyCardToClipboard()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-black shadow-xs transition flex items-center gap-1.5 cursor-pointer" title="클립보드에 안내서 이미지 복사 (Ctrl+V 붙여넣기)">
+          <button id="cardCopyBtn" type="button" onclick="copyCardToClipboard()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-black shadow-xs transition flex items-center gap-1.5 cursor-pointer" title="클립보드에 안내서 이미지 복사 (Ctrl+V 붙여넣기)">
             <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
             <span>안내서 클립보드 복사</span>
           </button>
@@ -3710,6 +3710,31 @@ service cloud.firestore {
       </div>
     </div>
 
+    <!-- 클립보드 권한 차단 시 대체 이미지 복사/저장 안내 모달 -->
+    <div id="imageCopyFallbackModal" class="fixed inset-0 z-[10010] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+      <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+          <div>
+            <h3 id="imageCopyFallbackTitle" class="text-sm sm:text-base font-black text-slate-900">브라우저 클립보드 권한 안내</h3>
+            <p class="text-[11px] sm:text-xs font-bold text-slate-500 mt-0.5">브라우저에서 자동 복사가 차단된 경우, 아래 이미지에서 <span class="text-purple-700">우클릭 → [이미지 복사]</span>를 눌러 바로 붙여넣기 하실 수 있습니다.</p>
+          </div>
+          <button type="button" onclick="closeImageCopyFallbackModal()" class="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer transition shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="my-3 overflow-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 flex justify-center items-start min-h-[160px] flex-1">
+          <img id="imageCopyFallbackPreview" alt="복사용 고화질 이미지" class="max-w-full h-auto rounded-lg shadow-sm border border-slate-200 bg-white">
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 shrink-0">
+          <span class="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">💡 주소창 왼쪽 자물쇠/설정에서 [클립보드]를 허용하면 다음부터 1초 만에 자동 복사됩니다</span>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="downloadFallbackCopiedImage()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black transition cursor-pointer">PNG 파일로 저장</button>
+            <button type="button" onclick="retryFallbackImageCopy()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black shadow-xs transition cursor-pointer">다시 클립보드 복사</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 색상 이름 저장 팝업 모달 (시세표 / 시세상세내역 공용) -->
     <div id="colorPresetSaveModal" class="fixed inset-0 z-[9990] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
       <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
@@ -4166,6 +4191,233 @@ service cloud.firestore {
         card.classList.add('scale-95');
       }
       modal.classList.add('hidden');
+    }
+
+    let _lastFallbackImageBlob = null;
+    let _lastFallbackImageUrl = '';
+    let _lastFallbackFilename = 'dankok_image.png';
+
+    function closeImageCopyFallbackModal() {
+      const modal = document.getElementById('imageCopyFallbackModal');
+      if (modal) modal.classList.add('hidden');
+      const img = document.getElementById('imageCopyFallbackPreview');
+      if (img) img.src = '';
+      if (_lastFallbackImageUrl) {
+        try { URL.revokeObjectURL(_lastFallbackImageUrl); } catch (e) {}
+        _lastFallbackImageUrl = '';
+      }
+      _lastFallbackImageBlob = null;
+    }
+
+    function openImageCopyFallbackModal(blob, filename, titleText) {
+      const modal = document.getElementById('imageCopyFallbackModal');
+      const img = document.getElementById('imageCopyFallbackPreview');
+      const titleEl = document.getElementById('imageCopyFallbackTitle');
+      if (!modal || !img || !blob) {
+        alert("클립보드 복사 권한이 차단되어 있습니다.\n브라우저 주소창 왼쪽의 자물쇠/설정 아이콘에서 클립보드 권한을 '허용'해주세요.");
+        return;
+      }
+      if (_lastFallbackImageUrl) {
+        try { URL.revokeObjectURL(_lastFallbackImageUrl); } catch (e) {}
+      }
+      _lastFallbackImageBlob = blob;
+      _lastFallbackFilename = filename || 'dankok_image.png';
+      _lastFallbackImageUrl = URL.createObjectURL(blob);
+      img.src = _lastFallbackImageUrl;
+      if (titleEl && titleText) titleEl.innerText = titleText;
+      modal.classList.remove('hidden');
+    }
+
+    function downloadFallbackCopiedImage() {
+      if (!_lastFallbackImageBlob) return;
+      const url = URL.createObjectURL(_lastFallbackImageBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = _lastFallbackFilename || 'dankok_image.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 3000);
+    }
+
+    async function retryFallbackImageCopy() {
+      if (!_lastFallbackImageBlob) return;
+      if (!(navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined')) {
+        alert('현재 브라우저는 직접 이미지 클립보드 쓰기를 지원하지 않습니다.\n위 이미지에서 [마우스 오른쪽 클릭 → 이미지 복사] 또는 [PNG 파일로 저장]을 이용해 주세요.');
+        return;
+      }
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': _lastFallbackImageBlob })]);
+        closeImageCopyFallbackModal();
+        updateSaveProgressDone('클립보드 복사 완료!', '카카오톡이나 메신저에 바로 붙여넣기(Ctrl+V) 하실 수 있습니다.');
+      } catch (err) {
+        console.warn('Retry clipboard write failed:', err);
+        alert('브라우저 클립보드 권한이 여전히 차단되어 있습니다.\n위 이미지에서 [마우스 오른쪽 클릭 → 이미지 복사] 또는 [PNG 파일로 저장]을 바로 이용하실 수 있습니다.');
+      }
+    }
+
+    /**
+     * DOM 요소를 고화질 PNG Blob으로 변환합니다 (html-to-image 우선 -> html2canvas 폴백).
+     */
+    async function renderElementToPngBlob(el, htiOpts = {}, canvasOpts = {}) {
+      if (document.fonts && document.fonts.ready && document.fonts.status !== 'loaded') {
+        try { await document.fonts.ready; } catch (e) {}
+      }
+      let blobData = null;
+      if (typeof htmlToImage !== 'undefined') {
+        try {
+          blobData = await htmlToImage.toBlob(el, Object.assign({
+            pixelRatio: 2,
+            backgroundColor: '#ffffff',
+            style: { zoom: '1', transform: 'none' }
+          }, htiOpts));
+        } catch (nativeErr) {
+          console.warn('htmlToImage export warning, fallback to canvas:', nativeErr);
+        }
+      }
+      if (!blobData && typeof html2canvas !== 'undefined') {
+        const canvas = await html2canvas(el, Object.assign({
+          scale: 2,
+          windowWidth: 1200,
+          scrollX: 0,
+          scrollY: 0,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false
+        }, canvasOpts));
+        blobData = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      }
+      return blobData;
+    }
+
+    /**
+     * 클릭 즉시 동기적으로 ClipboardItem(Promise<Blob>)을 호출해
+     * 5초 사용자 동작 만료 및 await 후 권한 거부(NotAllowedError)를 방지합니다.
+     */
+    async function writeImageBlobPromiseToClipboard(blobFactory, opts = {}) {
+      const {
+        buttonEl = null,
+        loadingText = '고화질 복사 중...',
+        progressTitle = '복사 중',
+        progressSubtitle = '고화질 이미지를 생성하고 있습니다',
+        doneTitle = '복사 완료!',
+        doneSubtitle = '클립보드에 이미지가 복사되었습니다. (Ctrl+V로 바로 붙여넣기)',
+        fallbackTitle = '클립보드 권한 제한 안내',
+        filename = 'dankok_image.png',
+        errorLabel = '이미지'
+      } = opts;
+
+      let generatedBlob = null;
+      let renderError = null;
+
+      const blobPromise = (async () => {
+        try {
+          const blob = await blobFactory();
+          if (!blob) throw new Error('이미지 데이터를 생성하지 못했습니다.');
+          generatedBlob = blob;
+          return blob;
+        } catch (err) {
+          renderError = err;
+          throw err;
+        }
+      })();
+
+      const hasClipboardApi = !!(navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined');
+      let writePromise = null;
+      let syncTypeError = false;
+
+      // 1순위: 버튼 비활성화/모달 표시보다 먼저 클릭 시점(0ms)에 동기적으로 clipboard.write 호출
+      if (hasClipboardApi) {
+        try {
+          writePromise = navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blobPromise })
+          ]);
+        } catch (syncErr) {
+          syncTypeError = true;
+          console.warn('ClipboardItem promise constructor fallback:', syncErr);
+        }
+      }
+
+      const originalBtnHtml = buttonEl ? buttonEl.innerHTML : '';
+      if (buttonEl) {
+        buttonEl.disabled = true;
+        buttonEl.innerHTML = `
+          <svg class="w-4 h-4 text-white animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+          <span>${loadingText}</span>
+        `;
+      }
+      showSaveProgress(progressTitle, progressSubtitle);
+
+      try {
+        if (hasClipboardApi && !syncTypeError && writePromise) {
+          try {
+            await writePromise;
+            updateSaveProgressDone(doneTitle, doneSubtitle);
+            return true;
+          } catch (writeErr) {
+            if (renderError) {
+              hideSaveProgress();
+              console.error(`${errorLabel} render error:`, renderError);
+              alert(`${errorLabel} 이미지 생성 중 오류가 발생했습니다: ${renderError.message || renderError}`);
+              return false;
+            }
+            console.warn(`${errorLabel} clipboard write rejected:`, writeErr);
+          }
+        } else if (hasClipboardApi && syncTypeError) {
+          // 2순위: ClipboardItem이 Promise<Blob>을 받지 못하는 구형 브라우저용
+          try {
+            const blob = await blobPromise;
+            await navigator.clipboard.write([
+              new ClipboardItem({ 'image/png': blob })
+            ]);
+            updateSaveProgressDone(doneTitle, doneSubtitle);
+            return true;
+          } catch (fallbackErr) {
+            if (renderError) {
+              hideSaveProgress();
+              console.error(`${errorLabel} render error:`, renderError);
+              alert(`${errorLabel} 이미지 생성 중 오류가 발생했습니다: ${renderError.message || renderError}`);
+              return false;
+            }
+            console.warn(`${errorLabel} fallback clipboard write rejected:`, fallbackErr);
+          }
+        } else {
+          try {
+            await blobPromise;
+          } catch (err) {
+            hideSaveProgress();
+            console.error(`${errorLabel} render error:`, err);
+            alert(`${errorLabel} 이미지 생성 중 오류가 발생했습니다: ${err.message || err}`);
+            return false;
+          }
+        }
+
+        // 3순위: clipboard.write가 즉시 거부된 경우에도 이미지 생성 완료까지 대기 후 우클릭 복사 + PNG 저장 안내 모달 제공
+        if (!generatedBlob && !renderError) {
+          try {
+            generatedBlob = await blobPromise;
+          } catch (waitErr) {
+            renderError = waitErr;
+          }
+        }
+        hideSaveProgress();
+        if (renderError) {
+          console.error(`${errorLabel} render error:`, renderError);
+          alert(`${errorLabel} 이미지 생성 중 오류가 발생했습니다: ${renderError.message || renderError}`);
+          return false;
+        }
+        if (generatedBlob) {
+          openImageCopyFallbackModal(generatedBlob, filename, fallbackTitle);
+        } else {
+          alert(`${errorLabel} 클립보드 복사 권한이 차단되어 있습니다.\n브라우저 주소창 왼쪽의 자물쇠/설정 아이콘에서 클립보드 권한을 '허용'해주세요.`);
+        }
+        return false;
+      } finally {
+        if (buttonEl) {
+          buttonEl.disabled = false;
+          buttonEl.innerHTML = originalBtnHtml;
+        }
+      }
     }
 
     function getDefaultPosterVasData() {
@@ -14075,6 +14327,16 @@ service cloud.firestore {
     // ==================== 5.6. 사이트 업데이트 내역 모달 ====================
     const SITE_UPDATES_DATA = [
       {
+        date: '2026. 12. 18',
+        tag: '오류 수정',
+        title: '시세표 · 시세상세내역 · 제휴카드 안내서 · 넷가표 클립보드 이미지 복사 오류 해결',
+        items: [
+          '시세표, 시세상세내역, 제휴카드 안내서, 넷가표에서 고화질 이미지 생성 대기 중 브라우저 클립보드 복사 권한이 시간 초과로 만료되어 복사가 실패하던 문제를 클릭 즉시 복사 예약 방식으로 근본 해결했습니다.',
+          '시세표 복사 시 불필요한 중복 이미지 변환을 제거해 복사 속도를 약 2배 빠르게 단축했습니다.',
+          '브라우저 설정으로 자동 클립보드가 차단된 환경에서도 생성된 이미지를 바로 우클릭 복사하거나 PNG 파일로 저장할 수 있는 안내 창을 추가했습니다.'
+        ]
+      },
+      {
         date: '2026. 12. 12',
         tag: '기능 개선',
         title: '시세상세내역 키즈폰 구역 문구 정돈 및 LG U+ 키즈 요금제 2줄 줄바꿈 개선',
@@ -19656,12 +19918,6 @@ function handleSelectAffiliateCard(cardId) {
       const sheet = document.getElementById('cardA4Sheet');
       if (!sheet) return;
 
-      showSaveProgress('안내서 복사 중', 'A4 제휴카드 안내서 고화질 이미지를 생성하고 있습니다');
-
-      if (document.fonts && document.fonts.ready) {
-        try { await document.fonts.ready; } catch(e) {}
-      }
-
       // A4 96DPI 표준 규격(794px)의 오프스크린 클론 생성
       const clone = sheet.cloneNode(true);
       clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
@@ -19702,60 +19958,37 @@ function handleSelectAffiliateCard(cardId) {
       offscreen.style.transform = 'none';
       offscreen.appendChild(clone);
       document.body.appendChild(offscreen);
+      const captureHeight = Math.ceil(clone.scrollHeight);
 
-      try {
-        let blobData = null;
+      const safeCardName = (cardData && cardData.cardName ? cardData.cardName : '제휴카드안내서').replace(/[^가-힣a-zA-Z0-9]/g, '');
+      const filename = `단콕_제휴카드안내서_${safeCardName || '안내서'}.png`;
+      const copyBtn = document.getElementById('cardCopyBtn');
 
-        // 1순위: 브라우저 C++ 네이티브 벡터/PDF 그래픽 엔진 (html-to-image)
-        // 폰트 baseline 처짐, 줄바꿈 비틀림, 숫자 기준선 밀림 원천 차단 & 100% 배율 격리
-        if (typeof htmlToImage !== 'undefined') {
-          try {
-            blobData = await htmlToImage.toBlob(clone, {
-              pixelRatio: 2,
-              backgroundColor: '#ffffff',
-              style: {
-                zoom: '1',
-                transform: 'none'
-              }
-            });
-          } catch (nativeErr) {
-            console.warn("htmlToImage card export warning, fallback to canvas:", nativeErr);
-          }
-        }
-
-        // 예비용 2순위: html2canvas
-        if (!blobData && typeof html2canvas !== 'undefined') {
-          const canvas = await html2canvas(clone, {
-            scale: 2,
-            width: 794,
-            height: clone.scrollHeight,
-            windowWidth: 1200,
-            scrollX: 0,
-            scrollY: 0,
-            useCORS: true,
+      return writeImageBlobPromiseToClipboard(async () => {
+        try {
+          return await renderElementToPngBlob(clone, {
+            pixelRatio: 2,
             backgroundColor: '#ffffff',
-            logging: false
+            style: { zoom: '1', transform: 'none' }
+          }, {
+            width: 794,
+            height: captureHeight,
+            windowWidth: 1200
           });
-          blobData = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        } finally {
+          if (offscreen.parentNode) document.body.removeChild(offscreen);
         }
-
-        if (offscreen.parentNode) document.body.removeChild(offscreen);
-
-        if (blobData && navigator.clipboard && navigator.clipboard.write) {
-          await navigator.clipboard.write([
-            new ClipboardItem({ 'image/png': blobData })
-          ]);
-          updateSaveProgressDone('안내서 복사 완료!', '카카오톡이나 메신저에 바로 붙여넣기(Ctrl+V) 하실 수 있습니다.');
-        } else {
-          hideSaveProgress();
-          alert('클립보드 복사 권한이 차단되어 있습니다.');
-        }
-      } catch (err) {
-        if (offscreen.parentNode) document.body.removeChild(offscreen);
-        hideSaveProgress();
-        console.error("Card copy error:", err);
-        alert("이미지 복사 중 오류가 발생했습니다: " + err.message);
-      }
+      }, {
+        buttonEl: copyBtn,
+        loadingText: '고화질 복사 중...',
+        progressTitle: '안내서 복사 중',
+        progressSubtitle: 'A4 제휴카드 안내서 고화질 이미지를 생성하고 있습니다',
+        doneTitle: '안내서 복사 완료!',
+        doneSubtitle: '카카오톡이나 메신저에 바로 붙여넣기(Ctrl+V) 하실 수 있습니다.',
+        fallbackTitle: '제휴카드 안내서 복사 안내',
+        filename,
+        errorLabel: '제휴카드 안내서'
+      });
     }
 
     async function downloadCardPng() {
@@ -21746,52 +21979,31 @@ JSON 규격:
       host.appendChild(wrap);
       document.body.appendChild(host);
 
-      try {
-        let blobData = null;
+      const safeStore = (targetStoreLabel || '단콕').replace(/[^가-힣a-zA-Z0-9]/g, '');
+      const filename = `단콕_넷가표_${safeStore}_${new Date().toISOString().slice(0, 10)}.png`;
 
-        // 1순위: 브라우저 C++ 네이티브 벡터/PDF 그래픽 엔진 (html-to-image)
-        // 넷가표 글자 밀림 및 컬럼 오차 원천 방지 & 100% 배율 격리
-        if (typeof htmlToImage !== 'undefined') {
-          try {
-            blobData = await htmlToImage.toBlob(wrap, {
-              pixelRatio: 2,
-              backgroundColor: '#ffffff',
-              style: {
-                zoom: '1',
-                transform: 'none'
-              }
-            });
-          } catch (nativeErr) {
-            console.warn("htmlToImage net table warning, fallback to canvas:", nativeErr);
-          }
-        }
-
-        // 예비용 2순위: html2canvas
-        if (!blobData && typeof html2canvas !== 'undefined') {
-          const canvas = await html2canvas(wrap, {
-            scale: 2,
-            useCORS: true,
+      return writeImageBlobPromiseToClipboard(async () => {
+        try {
+          return await renderElementToPngBlob(wrap, {
+            pixelRatio: 2,
             backgroundColor: '#ffffff',
-            logging: false
+            style: { zoom: '1', transform: 'none' }
+          }, {
+            useCORS: true,
+            backgroundColor: '#ffffff'
           });
-          blobData = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        } finally {
+          if (host.parentNode) document.body.removeChild(host);
         }
-
-        if (host.parentNode) document.body.removeChild(host);
-
-        if (blobData && navigator.clipboard && navigator.clipboard.write) {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobData })]);
-          updateSaveProgressDone('넷가표 복사 완료!', '클립보드에 복사되었습니다. (Ctrl+V로 바로 붙여넣기)');
-        } else {
-          hideSaveProgress();
-          alert('클립보드 복사 권한이 차단되어 있습니다.');
-        }
-      } catch (err) {
-        if (host.parentNode) document.body.removeChild(host);
-        hideSaveProgress();
-        console.error("Net table capture error:", err);
-        alert("넷가표 복사 중 오류가 발생했습니다: " + err.message);
-      }
+      }, {
+        progressTitle: '넷가표 복사 중',
+        progressSubtitle: '선택된 기종의 넷가표 고해상도 이미지를 생성하고 있습니다',
+        doneTitle: '넷가표 복사 완료!',
+        doneSubtitle: '클립보드에 복사되었습니다. (Ctrl+V로 바로 붙여넣기)',
+        fallbackTitle: '넷가표 복사 안내',
+        filename,
+        errorLabel: '넷가표'
+      });
     }
 
     async function captureNetTableImage() {
@@ -23449,22 +23661,6 @@ JSON 규격:
       }
 
       const copyBtn = document.getElementById('posterCopyBtn');
-      const originalBtnHtml = copyBtn ? copyBtn.innerHTML : '';
-      if (copyBtn && action === 'copy') {
-        copyBtn.disabled = true;
-        copyBtn.innerHTML = `
-          <svg class="w-4 h-4 text-white animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-          <span>고화질 복사 중...</span>
-        `;
-        showSaveProgress('시세표 복사 중', '선명한 고화질 시세표 이미지를 생성하고 있습니다');
-      }
-
-      // 폰트 메트릭 계산 오차 방지를 위해 웹 폰트(Pretendard) 로딩 완료 보장 대기
-      if (document.fonts && document.fonts.ready) {
-        try {
-          await document.fonts.ready;
-        } catch(e) {}
-      }
 
       // 오프스크린 760px 고정너비 클론 생성
       const clone = sheet.cloneNode(true);
@@ -23638,91 +23834,60 @@ JSON 규격:
       document.body.appendChild(offscreen);
       const captureHeight = Math.ceil(clone.scrollHeight);
 
-      try {
-        let blobData = null;
-        let dataUrl = null;
+      const storeName = (document.getElementById('posterStoreTitle')?.innerText || currentStoreName || '단콕').replace(/[^가-힣a-zA-Z0-9]/g, '');
+      const dateStr = (document.getElementById('posterDateText')?.innerText || '').replace(/[^0-9가-힣]/g, '');
+      const filename = `단콕특가_시세표_${storeName}_${dateStr || new Date().toISOString().slice(0,10)}.png`;
 
-        // 1순위: 브라우저 C++ 그래픽/PDF 네이티브 벡터 엔진 (html-to-image)
-        // Pretendard 한글 글꼴 높이 오차, 줄바꿈 처짐, 숫자 기준선 밀림 0% 무결점 캡처 & 100% 배율 격리 + 하단 잘림 방지
-        if (typeof htmlToImage !== 'undefined') {
-          try {
-            const htiOpts = {
-              width: 760,
-              height: captureHeight,
-              pixelRatio: 2,
-              backgroundColor: '#ffffff',
-              style: {
-                zoom: '1',
-                transform: 'none',
-                margin: '0'
-              }
-            };
-            blobData = await htmlToImage.toBlob(clone, htiOpts);
-            dataUrl = await htmlToImage.toPng(clone, htiOpts);
-          } catch (nativeErr) {
-            console.warn("htmlToImage poster warning, fallback to canvas:", nativeErr);
-          }
-        }
-
-        // 예비용 2순위: html2canvas
-        if (!blobData && typeof html2canvas !== 'undefined') {
-          const canvas = await html2canvas(clone, {
-            scale: 2,
+      const renderPosterBlob = async () => {
+        try {
+          return await renderElementToPngBlob(clone, {
             width: 760,
-            height: clone.scrollHeight,
-            windowWidth: 1200,
-            scrollX: 0,
-            scrollY: 0,
-            useCORS: true,
-            letterRendering: true,
+            height: captureHeight,
+            pixelRatio: 2,
             backgroundColor: '#ffffff',
-            logging: false
+            style: { zoom: '1', transform: 'none', margin: '0' }
+          }, {
+            width: 760,
+            height: captureHeight,
+            letterRendering: true
           });
-          blobData = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-          dataUrl = canvas.toDataURL('image/png');
+        } finally {
+          if (offscreen.parentNode) document.body.removeChild(offscreen);
         }
+      };
 
-        if (offscreen.parentNode) document.body.removeChild(offscreen);
-
-        const storeName = (document.getElementById('posterStoreTitle')?.innerText || currentStoreName || '단콕').replace(/[^가-힣a-zA-Z0-9]/g, '');
-        const dateStr = (document.getElementById('posterDateText')?.innerText || '').replace(/[^0-9가-힣]/g, '');
-        const filename = `단콕특가_시세표_${storeName}_${dateStr || new Date().toISOString().slice(0,10)}.png`;
-
-        if (action === 'download') {
+      if (action === 'download') {
+        try {
+          const blobData = await renderPosterBlob();
+          if (!blobData) throw new Error('이미지 데이터를 생성하지 못했습니다.');
+          const objUrl = URL.createObjectURL(blobData);
           const link = document.createElement('a');
           link.download = filename;
-          link.href = dataUrl;
+          link.href = objUrl;
+          document.body.appendChild(link);
           link.click();
-        } else if (action === 'copy') {
-          // 파일 다운로드로 넘어가지 않고 오직 클립보드 복사만 수행!
-          if (navigator.clipboard && navigator.clipboard.write && blobData) {
-            try {
-              await navigator.clipboard.write([
-                new ClipboardItem({ 'image/png': blobData })
-              ]);
-              updateSaveProgressDone('시세표 복사 완료!', '시세표 이미지가 클립보드에 복사되었습니다. (Ctrl+V로 바로 붙여넣기)');
-            } catch (clipboardErr) {
-              console.warn("Clipboard write error:", clipboardErr);
-              hideSaveProgress();
-              alert("클립보드 복사 권한이 차단되어 있습니다.\n브라우저 주소창 왼쪽의 자물쇠/설정 아이콘에서 클립보드 권한을 '허용'해주세요.");
-            }
-          } else {
-            hideSaveProgress();
-            alert("현재 브라우저 환경에서 이미지 클립보드 복사 기능을 지원하지 않거나 권한이 차단되어 있습니다.\n최신 Chrome 또는 Edge 브라우저를 이용해주세요.");
-          }
+          document.body.removeChild(link);
+          setTimeout(() => { try { URL.revokeObjectURL(objUrl); } catch (e) {} }, 3000);
+        } catch (err) {
+          console.error('Poster download error:', err);
+          alert('시세표 이미지 저장 중 오류가 발생했습니다: ' + err.message);
+        } finally {
+          if (offscreen.parentNode) document.body.removeChild(offscreen);
         }
-      } catch (err) {
-        if (offscreen.parentNode) document.body.removeChild(offscreen);
-        hideSaveProgress();
-        console.error("Poster capture error:", err);
-        alert("시세표 이미지 캡처 중 오류가 발생했습니다: " + err.message);
-      } finally {
-        if (offscreen.parentNode) document.body.removeChild(offscreen);
-        if (copyBtn && action === 'copy') {
-          copyBtn.disabled = false;
-          copyBtn.innerHTML = originalBtnHtml;
-        }
+        return;
       }
+
+      return writeImageBlobPromiseToClipboard(renderPosterBlob, {
+        buttonEl: copyBtn,
+        loadingText: '고화질 복사 중...',
+        progressTitle: '시세표 복사 중',
+        progressSubtitle: '선명한 고화질 시세표 이미지를 생성하고 있습니다',
+        doneTitle: '시세표 복사 완료!',
+        doneSubtitle: '시세표 이미지가 클립보드에 복사되었습니다. (Ctrl+V로 바로 붙여넣기)',
+        fallbackTitle: '시세표 이미지 복사 안내',
+        filename,
+        errorLabel: '시세표'
+      });
     }
 
     
@@ -24725,7 +24890,7 @@ JSON 규격:
       }
     }
 
-    // 시세 상세내역 고해상도 클립보드 복사 (기존 시세표 포스터 캡처 방식 100% 동일: htmlToImage -> html2canvas -> ClipboardItem)
+    // 시세 상세내역 고해상도 클립보드 복사 (동기 ClipboardItem Promise로 권한 만료 방지)
     async function copyDetailSheetToClipboard() {
       const sheet = document.getElementById('detailSheetCard');
       if (!sheet) {
@@ -24737,19 +24902,6 @@ JSON 규격:
       stampDetailLiveFooterTime();
 
       const copyBtn = document.getElementById('detailCopyBtn');
-      const originalBtnHtml = copyBtn ? copyBtn.innerHTML : '';
-      if (copyBtn) {
-        copyBtn.disabled = true;
-        copyBtn.innerHTML = `
-          <svg class="w-4 h-4 text-white animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-          <span>고화질 복사 중...</span>
-        `;
-        showSaveProgress('시세 상세내역 복사 중', '선명한 고화질 상세내역 이미지를 생성하고 있습니다');
-      }
-
-      if (document.fonts && document.fonts.ready) {
-        try { await document.fonts.ready; } catch(e) {}
-      }
 
       const clone = sheet.cloneNode(true);
       clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
@@ -24783,70 +24935,36 @@ JSON 규격:
       document.body.appendChild(offscreen);
       const captureHeight = Math.ceil(clone.scrollHeight);
 
-      try {
-        let blobData = null;
+      const safeStore = (currentStoreName || '단콕').replace(/[^가-힣a-zA-Z0-9]/g, '');
+      const filename = `단콕_시세상세내역_${safeStore}_${new Date().toISOString().slice(0, 10)}.png`;
 
-        // 1순위: html-to-image 네이티브 벡터 캡처
-        if (typeof htmlToImage !== 'undefined') {
-          try {
-            blobData = await htmlToImage.toBlob(clone, {
-              width: 960,
-              height: captureHeight,
-              pixelRatio: 2,
-              backgroundColor: '#ffffff',
-              style: { zoom: '1', transform: 'none', margin: '0' }
-            });
-          } catch (nativeErr) {
-            console.warn("htmlToImage detail warning, fallback to canvas:", nativeErr);
-          }
-        }
-
-        // 2순위: html2canvas 폴백
-        if (!blobData && typeof html2canvas !== 'undefined') {
-          const canvas = await html2canvas(clone, {
-            scale: 2,
+      return writeImageBlobPromiseToClipboard(async () => {
+        try {
+          return await renderElementToPngBlob(clone, {
             width: 960,
-            height: clone.scrollHeight,
-            windowWidth: 1200,
-            scrollX: 0,
-            scrollY: 0,
-            useCORS: true,
-            letterRendering: true,
+            height: captureHeight,
+            pixelRatio: 2,
             backgroundColor: '#ffffff',
-            logging: false
+            style: { zoom: '1', transform: 'none', margin: '0' }
+          }, {
+            width: 960,
+            height: captureHeight,
+            letterRendering: true
           });
-          blobData = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        } finally {
+          if (offscreen.parentNode) document.body.removeChild(offscreen);
         }
-
-        if (offscreen.parentNode) document.body.removeChild(offscreen);
-
-        if (navigator.clipboard && navigator.clipboard.write && blobData) {
-          try {
-            await navigator.clipboard.write([
-              new ClipboardItem({ 'image/png': blobData })
-            ]);
-            updateSaveProgressDone('상세내역 복사 완료!', '시세 상세내역 이미지가 클립보드에 복사되었습니다. (Ctrl+V로 바로 붙여넣기)');
-          } catch (clipboardErr) {
-            console.warn("Detail clipboard write error:", clipboardErr);
-            hideSaveProgress();
-            alert("클립보드 복사 권한이 차단되어 있습니다.\n브라우저 주소창 왼쪽의 자물쇠/설정 아이콘에서 클립보드 권한을 '허용'해주세요.");
-          }
-        } else {
-          hideSaveProgress();
-          alert("현재 브라우저 환경에서 이미지 클립보드 복사 기능을 지원하지 않거나 권한이 차단되어 있습니다.\n최신 Chrome 또는 Edge 브라우저를 이용해주세요.");
-        }
-      } catch (err) {
-        if (offscreen.parentNode) document.body.removeChild(offscreen);
-        hideSaveProgress();
-        console.error("Detail capture error:", err);
-        alert("시세 상세내역 이미지 캡처 중 오류가 발생했습니다: " + err.message);
-      } finally {
-        if (offscreen.parentNode) document.body.removeChild(offscreen);
-        if (copyBtn) {
-          copyBtn.disabled = false;
-          copyBtn.innerHTML = originalBtnHtml;
-        }
-      }
+      }, {
+        buttonEl: copyBtn,
+        loadingText: '고화질 복사 중...',
+        progressTitle: '시세 상세내역 복사 중',
+        progressSubtitle: '선명한 고화질 상세내역 이미지를 생성하고 있습니다',
+        doneTitle: '상세내역 복사 완료!',
+        doneSubtitle: '시세 상세내역 이미지가 클립보드에 복사되었습니다. (Ctrl+V로 바로 붙여넣기)',
+        fallbackTitle: '시세 상세내역 복사 안내',
+        filename,
+        errorLabel: '시세 상세내역'
+      });
     }
 
     function printDetailSheet() {
