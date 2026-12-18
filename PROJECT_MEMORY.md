@@ -4675,3 +4675,25 @@ service cloud.firestore {
    - `PROJECT_MEMORY.md` 상단 핵심 수칙(체크 7)에 **공시지원금·출고가·요금제는 자동 반영 금지, 사용자 요청 → 수동 확인 → 수집 결과 표 보고 → 사용자 승인 후 반영** 원칙을 영구 명문화.
 4. **[3] 샌드박스 Edge CDP 검증 & GitHub `main` 푸시 완료**:
    - Edge CDP(Firestore 차단 + mock `db` 격리)에서 키즈폰 상세내역 제목(`키즈폰 상세내역`), `(010 신규 기준)` 및 우측 안내 문구 완전 제거, SKT·KT 1줄 / LG U+ 2줄(`데이터플랜750M` + `(키즈+2.5GB)`) 및 클립보드 캡처 클론 검증, 전 계정(5종) PIN 잠금 해제, `test2` 격리, JS 콘솔 오류·예외 `0건` 확인 후 `main` 푸시.
+
+
+---
+
+## 126. 📋 [제126장] 시세표 · 시세상세내역 · 제휴카드 안내서 · 넷가표 클립보드 이미지 복사 오류 근본 해결 (2026-12-18)
+
+1. **원인 규명 (Chrome/Edge 실측 검증)**:
+   - 기존 `captureAdPosterImage`, `copyDetailSheetToClipboard`, `copyCardToClipboard`, `copyNetTableToClipboard`가 모두 `await document.fonts.ready` → `await htmlToImage.toBlob(...)` (및 시세표의 경우 불필요한 `await htmlToImage.toPng(...)` 중복 호출까지 합쳐 **5.8~6.7초** 소요) → `await html2canvas(...)`를 모두 기다린 **뒤에** `navigator.clipboard.write(...)`를 호출하고 있었음.
+   - Chrome/Edge의 일시적 사용자 동작(Transient User Activation)은 클릭 후 **5초**가 지나거나 모달/버튼 비활성화로 포커스가 흔들리면 만료되어 `NotAllowedError: Failed to execute 'write' on 'Clipboard': Write permission denied.` / `Document is not focused` 오류로 복사가 차단됨 (Safari 등에서는 단 1회 `await` 직후 즉시 만료).
+   - 또한 `copyCardToClipboard()`에는 `clipboard.write` 전용 `try/catch`가 없었고, 권한 차단 시 이미 생성된 이미지를 바로 버려 대체 수단이 없었음.
+2. **해결 반영 내역 (`index.html`)**:
+   - **공통 이미지 렌더링 및 동기 클립보드 쓰기 헬퍼 신설 (`renderElementToPngBlob` · `writeImageBlobPromiseToClipboard`)**:
+     - 클릭 즉시(약 11~27ms, 첫 `await` 이전 동기 실행) `navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])`를 호출해 5초 사용자 동작 만료 및 포커스 상실에 의한 `NotAllowedError`를 원천 차단 (6초 지연 상황에서도 정상 통과 확인).
+     - `ClipboardItem`에 `Promise<Blob>` 전달을 미지원하는 구형 브라우저에서는 동기 `TypeError` 폴백 후 `Blob` 직접 전달 수행.
+   - **시세표 복사 속도 약 2배 이상 단축 (`captureAdPosterImage`)**:
+     - `action === 'copy'`일 때 불필요하게 중복 호출하던 `htmlToImage.toPng()`를 제거해 단일 `toBlob()`만 실행하고, `action === 'download'`도 단일 `toBlob()` + `URL.createObjectURL`로 통합 (실측 6.7초 → **1.69초** 단축).
+   - **브라우저 클립보드 권한 영구 차단 시 대체 안내 모달 신설 (`#imageCopyFallbackModal`)**:
+     - `clipboard.write`가 거부되더라도 `blobPromise` 완료까지 대기한 뒤 생성된 고화질 PNG(`1588×2150` 등)를 버리지 않고 미리보기 모달을 열어 **우클릭 → 이미지 복사**, **[다시 클립보드 복사]**, **[PNG 파일로 저장]** 버튼 제공 (`openImageCopyFallbackModal` · `retryFallbackImageCopy` · `downloadFallbackCopiedImage` · `closeImageCopyFallbackModal`).
+   - **4개 이미지 복사 기능 일괄 적용**: `captureAdPosterImage('copy')`, `copyDetailSheetToClipboard()`, `copyCardToClipboard()`(`#cardCopyBtn` 추가), `copyNetTableToClipboard()` 모두 공통 헬퍼 기반으로 통일.
+3. **`SITE_UPDATES_DATA` 기록 & 전체 E2E 검증 완료**:
+   - `2026. 12. 18` 업데이트 내역 추가(PIN·지점명·개인정보·토큰 비노출 검증 완료).
+   - Chrome Headless 샌드박스(로컬 HTTP + Firestore 차단 격리)에서 PIN 3종(`103105`, `152411`, `152422`) 잠금 해제, 넷가표·시세표·시세상세내역·제휴카드 안내서 실클릭 시 동기 `ClipboardItem(Promise)` 27ms 이내 호출 및 복사 완료, 권한 거부 시 `#imageCopyFallbackModal` 미리보기·닫기 및 JS 콘솔 오류 `0건` 통과 후 GitHub `main` 푸시.
